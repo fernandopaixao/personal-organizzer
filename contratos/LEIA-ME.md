@@ -1,6 +1,6 @@
 # Contratos de integração · Remessa
 
-*Contratos 1.6 · 15/12/2026 · vale para Revisão de Orçamento 1.3, Pedido de Orçamento 1.1, Central v15.22, Quadro do Time 2.9.0, Hub 2.3, Finanças do Grupo 1.7, Finanças do Time 1.5 e Mapa de Férias 1.5 (dentro da Central)*
+*Contratos 1.7 · 15/12/2026 · vale para Revisão de Orçamento 1.4, Pedido de Orçamento 1.2, Central v15.22, Quadro do Time 2.9.0, Hub 2.3, Finanças do Grupo 1.7, Finanças do Time 1.5 e Mapa de Férias 1.5 (dentro da Central)*
 
 A solução se chama **Remessa** ([ADR-0037](../docs/adr/0037-nome-remessa.md)): cada arquivo desta pasta é um envelope lacrado com a chave do time, deixado na caixa postal (a pasta compartilhada). Nas ferramentas, um arquivo que chegou e ainda não foi aplicado aparece como **nova remessa**.
 
@@ -18,13 +18,14 @@ Ela é autossuficiente: não depende de rede, servidor, pacote npm nem do reposi
 | Saber como nomear times, códigos e versões | [04 · Versionamento, identificadores e códigos](04-versionamento-e-codigos.md) |
 | Integrar na prática, passo a passo | [05 · Como integrar](05-como-integrar.md) |
 | Gerar um pedido de orçamento (ou fazer o de-para de outro sistema) | [06 · Pedido de orçamento](06-pedido-de-orcamento.md) |
+| Ler ou gerar o arquivo da ferramenta do time de finanças (`{ v, rows }`) | [07 · Modelo de finanças](07-modelo-de-financas.md) |
 
 ## O que tem aqui
 
 ```
 contratos/
   LEIA-ME.md                     este índice
-  01-arquitetura.md … 06-pedido-de-orcamento.md
+  01-arquitetura.md … 07-modelo-de-financas.md
   schemas/                       JSON Schema (2020-12) de cada arquivo trocado
     gestao-envelope-1.schema.json        envelope cifrado (todo arquivo da pasta)
     gestao-catalogo-1.schema.json        iniciativas e features da Central para um time
@@ -93,4 +94,5 @@ O validador sai com código 1 quando há erro (bom para usar em CI ou num agente
 | 15/12/2026 | Contratos 1.4 (aditivo). `gestao-orcamento-pedido/1` e `gestao-orcamento-revisao/1`, da Revisão de Orçamento ([ADR-0046](../docs/adr/0046-revisao-de-orcamento.md)): não passam pela pasta compartilhada e não são cifrados; dicionário em `06-pedido-de-orcamento.md`, exemplos em `exemplos/orcamento/`, regras no validador. Nada mudou nos arquivos da pasta |
 | 15/12/2026 | Contratos 1.5 (aditivo). A Revisão de Orçamento 1.2 lê sozinha o `revisao-orcamento-dados.js` da pasta onde está: `window.REVISAO_ORCAMENTO_DADOS = <pedido, lista de pedidos ou exercício de revisão>;`. Os formatos `gestao-orcamento-pedido/1` e `gestao-orcamento-revisao/1` não mudaram ([06](06-pedido-de-orcamento.md)). |
 | 15/12/2026 | Contratos 1.6 (aditivo). `gestao-orcamento-pedido/1` ganhou `grupoOrcamento` (um grupo de orçamento com várias linhas) e `responsavel` na linha e `orcadoAnoAnterior` na raiz (ponto de partida); `id` repetido passa de erro a aviso. `gestao-orcamento-revisao/1` ganhou `revisao.orcadoAnoAnterior` (orçado do ano anterior × solicitado × revisado), `_revisao.grupoOrcamento`, `_revisao.responsavel`, `pedidos[].responsavelRevisado` e `revisao.recorte` (arquivo de um time só). Revisão de Orçamento 1.3 e Pedido de Orçamento 1.1 ([ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)) |
+| 15/12/2026 | Contratos 1.7 (aditivo). Novo [07 · Modelo de finanças](07-modelo-de-financas.md): o `{ v, rows }` da ferramenta do time de finanças, com schema `modelo-financas/1` (reconhecido pela forma, sem campo `schema`), de-para com o dicionário 06 e exemplo em `exemplos/orcamento/modelo-financas/`. Na base da Revisão, `pedidos[].conteudo` pode ser um arquivo de finanças (`rows` com `_revisao` por linha e `_revisao.mesesRevisados`). O validador reconhece o modelo, confere `minItems` e soma `conteudo.rows` no total revisado. |
 Mudou um contrato? Atualize nesta pasta o schema, o exemplo (`exemplos/gerar.js`), a regra no `validar.js` e esta tabela, no mesmo PR da ferramenta ([ADR-0022](../docs/adr/0022-documentacao-no-mesmo-pr.md)).

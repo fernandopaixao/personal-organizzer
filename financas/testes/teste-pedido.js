@@ -185,6 +185,35 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   await r.click('#dlg [data-r="ok"]');
   ok(await r.evaluate(n => linhas().length === n, out.linhas.length), 'todas as linhas entram na Revisão');
 
+  console.log('Modelo de finanças ({ v, rows })');
+  const FINARQ = path.join(RAIZ, 'contratos', 'exemplos', 'orcamento', 'modelo-financas', 'pessoas-e-cultura.json');
+  const fin0 = JSON.parse(fs.readFileSync(FINARQ, 'utf8'));
+  const pf = await ctxB.newPage(); pf.on('pageerror', e => erros.push(e.message));
+  await pf.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await pf.goto(url);
+  await pf.evaluate(() => { db = novoDb(); hist = []; });
+  await pf.setInputFiles('#arqs', FINARQ); await pf.waitForSelector('#dlg [data-r="ok"]');
+  const dF = await pf.textContent('#dlg');
+  ok(/Modelo de finanças/.test(dF) && /3 linhas vazias/.test(dF), 'abre o arquivo do modelo de finanças e diz que reconheceu o modelo');
+  await pf.click('#dlg [data-r="ok"]');
+  const lsF = await pf.evaluate(() => LS().map(l => ({ id: l.id, grp: l.grupoOrcamento, resp: l.responsavel, ob: !!l.obrigatorio, pt: l.prioridadeTime, forn: l.fornecedor })));
+  ok(lsF.length === 8 && lsF.find(l => l.id === 'T3').ob && lsF.find(l => l.id === 'T1').pt === 1 && lsF.find(l => l.id === 'T1').grp === 'Consultorias', 'as 8 linhas preenchidas viram despesas com grupo, responsável, régua e fornecedor');
+  await pf.click('.nv[data-v="gerar"]');
+  ok(await pf.$$eval('[data-fmt]', b => b.length) === 2 && await pf.$eval('[data-fmt="financas"]', b => b.classList.contains('on')), 'Gerar o JSON oferece os dois modelos e já vem no de finanças');
+  await tela(pf, '5-modelo-financas');
+  const fFin = await baixado(pf, '#gBaixar');
+  ok(/-modelo-financas\.json$/.test(fFin), 'nome do arquivo indica o modelo de finanças');
+  const outF = JSON.parse(fs.readFileSync(fFin, 'utf8'));
+  ok(JSON.stringify(outF) === JSON.stringify(fin0), 'ida e volta sem mudar nada: o arquivo sai idêntico ao que entrou');
+  ok(validar(fFin).status === 0, 'o JSON no modelo de finanças confere no validador dos contratos');
+  await pf.click('.nv[data-v="linhas"]');
+  await pf.evaluate(() => mudar(() => { LS().push({ _k: uid('l-'), descricao: 'Mentoria externa', valor: 24000, natureza: 'OPEX', grupoOrcamento: 'Treinamento', responsavel: 'Rui Teles', prioridadeTime: 2 }); }));
+  await pf.click('.nv[data-v="gerar"]');
+  const outF2 = JSON.parse(fs.readFileSync(await baixado(pf, '#gBaixar'), 'utf8')), nova1 = outF2.rows.find(r => r.desc === 'Mentoria externa');
+  ok(outF2.rows.length === 12 && nova1 && /^N\d+$/.test(nova1.id) && nova1.novo && nova1.tipo === 'Prioridade 2' && nova1.m.reduce((a, v) => a + v, 0) === 24000 && nova1.lider === 'Paula Ramos', 'despesa nova sai como linha N com 12 meses, a régua e o líder do arquivo');
+  await pf.click('[data-fmt="remessa"]');
+  const fRem = await baixado(pf, '#gBaixar'), outR = JSON.parse(fs.readFileSync(fRem, 'utf8'));
+  ok(outR.schema === 'gestao-orcamento-pedido/1' && outR.linhas.length === 9 && validar(fRem).status === 0, 'o mesmo pedido também sai no dicionário da Remessa');
+
   ok(!erros.length, 'sem erros no console' + (erros.length ? ': ' + erros.join(' | ') : ''));
   await browser.close(); srv.close();
   console.log(falhas ? `\n${falhas} falha(s).` : '\nTudo certo.');

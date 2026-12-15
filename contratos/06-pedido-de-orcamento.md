@@ -1,6 +1,6 @@
 # 06 · Pedido de orçamento: dicionário do JSON de entrada e do exportado
 
-Formatos: `gestao-orcamento-pedido/1` (entrada) e `gestao-orcamento-revisao/1` (saída) · 15/12/2026 · ferramentas: Revisão de Orçamento 1.3 ([ADR-0046](../docs/adr/0046-revisao-de-orcamento.md)) e Pedido de Orçamento 1.1 ([ADR-0047](../docs/adr/0047-pedido-de-orcamento.md)) · grupos de orçamento e arquivo por time: [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)
+Formatos: `gestao-orcamento-pedido/1` (entrada) e `gestao-orcamento-revisao/1` (saída) · 15/12/2026 · ferramentas: Revisão de Orçamento 1.4 ([ADR-0046](../docs/adr/0046-revisao-de-orcamento.md)) e Pedido de Orçamento 1.2 ([ADR-0047](../docs/adr/0047-pedido-de-orcamento.md)) · grupos de orçamento e arquivo por time: [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)
 
 Diferente dos outros contratos desta pasta, o pedido de orçamento **não passa pela pasta compartilhada nem é cifrado**: cada time (ou uma IA que faz o de-para do sistema de origem) entrega um JSON, e quem revisa importa na ferramenta. Schemas: [`schemas/gestao-orcamento-pedido-1.schema.json`](schemas/gestao-orcamento-pedido-1.schema.json) e [`schemas/gestao-orcamento-revisao-1.schema.json`](schemas/gestao-orcamento-revisao-1.schema.json). Confira um arquivo com `node contratos/validar.js conteudo pedido.json`.
 
@@ -71,6 +71,8 @@ Um relatório por arquivo: linhas lidas, total pedido, avisos (sem categoria, na
 ## Também lido sem de-para
 
 O `plano.json` que os times da Remessa já publicam (`gestao-financas-plano/1`) entra direto: cada linha vira uma linha do pedido com `valor` = soma do `budget` dos meses do ano escolhido (centavos convertidos para reais), `categoria`, `natureza` (`kind`), `iniciativa`, `fornecedor` e `centroCusto`.
+
+O arquivo da ferramenta do **time de finanças** (`{ v, rows }`, sem campo `schema`) também entra direto, e a Revisão e o Pedido também exportam nele: de-para e regras em [07 · Modelo de finanças](07-modelo-de-financas.md) ([ADR-0049](../docs/adr/0049-dois-modelos-de-orcamento.md)).
 
 ## Exemplo mínimo
 
@@ -158,3 +160,4 @@ window.REVISAO_ORCAMENTO_DADOS = [ { "schema": "gestao-orcamento-pedido/1", "exe
 - 1 (15/12/2026): primeira versão, com a Revisão de Orçamento 1.0. No mesmo dia, o Pedido de Orçamento 1.0 passou a gerar este formato (sem mudança no contrato).
 - 15/12/2026, Revisão de Orçamento 1.2: os pedidos também podem chegar no `revisao-orcamento-dados.js` da pasta da ferramenta. O formato do pedido não mudou.
 - 15/12/2026, contratos 1.6 (aditivo, [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)): campos de linha `grupoOrcamento` (um grupo com várias linhas) e `responsavel`; na raiz, `orcadoAnoAnterior` (total orçado no ano anterior, ponto de partida); `id` repetido passa de erro a aviso; no exportado, `revisao.orcadoAnoAnterior`, `_revisao.grupoOrcamento`, `_revisao.responsavel`, `pedidos[].responsavelRevisado` e `revisao.recorte` (arquivo de um time só). Revisão de Orçamento 1.3 e Pedido de Orçamento 1.1.
+- 15/12/2026, contratos 1.7 (aditivo, [ADR-0049](../docs/adr/0049-dois-modelos-de-orcamento.md)): a Revisão 1.4 e o Pedido 1.2 leem e escrevem também o modelo de finanças ([07](07-modelo-de-financas.md)). Na base exportada, `pedidos[].conteudo` pode ser esse arquivo, com `_revisao` (e `_revisao.mesesRevisados`) nas linhas de `rows`. O formato do pedido não mudou.

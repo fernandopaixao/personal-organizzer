@@ -106,6 +106,7 @@ body.arrastando::after{content:'Solte o arquivo para abrir';position:fixed;inset
 <datalist id="dlCat"></datalist><datalist id="dlGrp"></datalist><datalist id="dlObj"></datalist>
 <script>
 /*NUCLEO-JS*/
+/*ORCAMENTO-MODELOS*/
 </script>
 <script>
 /* =====================================================================
@@ -115,7 +116,7 @@ body.arrastando::after{content:'Solte o arquivo para abrir';position:fixed;inset
    - Campos que a ferramenta não conhece (de um pedido aberto ou de colunas extras da planilha) são preservados.
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, no próprio arquivo do pedido.
    ===================================================================== */
-const TOOL = 'pedido-orcamento', TOOL_NOME = 'Pedido de Orçamento', TOOL_VERSION = '1.1.0';
+const TOOL = 'pedido-orcamento', TOOL_NOME = 'Pedido de Orçamento', TOOL_VERSION = '1.2.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', MONTAGEM = 'gestao-orcamento-montagem/1', PLANO = 'gestao-financas-plano/1', REVISAO = 'gestao-orcamento-revisao/1';
 const RASCUNHO = 'pedido-orcamento.rascunho', ARQ_KV = 'pedido-orcamento.arquivo';
 const EXEMPLO = /*EXEMPLO*/null/*FIM-EXEMPLO*/;
@@ -251,8 +252,18 @@ function montarPedido(envio = true) {
   });
   return o;
 }
-const textoPedido = (envio = true) => JSON.stringify(montarPedido(envio), null, 2);
-function nomeArquivo() { const o = P().origem || {}; const t = o.timeId || slugify(o.time || '') || 'time'; return `pedido-orcamento-${P().exercicio}-${t}.json`; }
+// Mesmo pedido no modelo do time de finanças ({ v, rows }): linhas com id T/N, 12 meses, régua Comprometido/Prioridade.
+// As linhas vazias que vieram no arquivo voltam como vieram; a ordem segue os ids do modelo (T antes de N).
+function montarFinancas() {
+  const ano = +P().exercicio, org = P().origem || {};
+  const rows = LS().map(l => { const c = {}; for (const [k, v] of Object.entries(l)) if (!vazio(v)) c[k] = v; if (!temMeses(l)) c.valor = reais(valorDe(l)); return linhaParaFinancas(c, { ano, origem: org, chave: (org.timeId || org.time || '') + '|' + (l.id || l._k) }); });
+  const ord = r => { const m = /^([TN])(\d+)$/.exec(r.id || ''); return m ? [m[1] === 'T' ? 0 : 1, +m[2]] : [2, 0]; };
+  const todas = [...rows, ...clone(db.finVazias || [])].map((r, i) => [ord(r), i, r]).sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[1] - b[1]).map(x => x[2]);
+  return { ...(db.finRaiz || {}), v: db.finRaiz?.v ?? 1, rows: todas };
+}
+const formatoSaida = () => db.formatoSaida === 'financas' ? 'financas' : 'remessa';
+const textoPedido = (envio = true) => formatoSaida() === 'financas' ? finJson(montarFinancas()) : JSON.stringify(montarPedido(envio), null, 2);
+function nomeArquivo() { const o = P().origem || {}; const t = o.timeId || slugify(o.time || '') || 'time'; return `pedido-orcamento-${P().exercicio}-${t}${formatoSaida() === 'financas' ? '-modelo-financas' : ''}.json`; }
 
 /* ------------------------- mudanças, desfazer e salvar ------------------------- */
 function mudar(fn, { rend = true, msg = '' } = {}) {
@@ -322,6 +333,7 @@ async function abrirArquivo(f) {
     catch (e) { return toast(e.message, 6000); }
   }
   if (o?.schema === PLANO) return trazerDoPlano(o, f.name);
+  if (ehModeloFinancas(o)) { const ano = db?.pedido?.exercicio || new Date().getFullYear() + 1, r = pedidoDeFinancas(o, { ano, nome: f.name }); const raiz = clone(o); delete raiz.rows; return abrirPedido(r.pedido, f.name, { vazias: r.vazias, raiz, total: o.rows.length }); }
   if (o?.schema === REVISAO) return toast('Este é o arquivo exportado pela Revisão de Orçamento (vários times). Abra aqui o pedido de um time só.', 7000);
   if (o?.schema === MONTAGEM) return toast('Arquivo interno de rascunho: use “Continuar de onde parei”.', 6000);
   if (!o || !Array.isArray(o.linhas)) return toast('Não achei a lista "linhas" na raiz: este arquivo não é um pedido de orçamento.', 7000);
@@ -332,7 +344,7 @@ async function pedirChave(time) {
     <div class="field"><span>Chave do time</span><input class="sin" id="chT" autocomplete="off" placeholder="GK1.…"></div>`, [['no', 'Cancelar'], ['ok', 'Ler o plano', 'pri']]);
   return r === 'ok' ? ($('#chT')?.value || '').trim() || null : null;
 }
-function abrirPedido(o, nome) {
+function abrirPedido(o, nome, fin = null) {
   const avisos = [], extras = new Set();
   extrasDe(o, RAIZ_OK).forEach(k => extras.add(k)); extrasDe(o.origem, ORIGEM_OK).forEach(k => extras.add('origem.' + k));
   const ls = o.linhas.filter(l => l && typeof l === 'object').map(l => { const c = clone(l); if ('_revisao' in c) { delete c._revisao; avisos.push(`Linha ${c.id || c.descricao || ''}: tirei _revisao (decisão de uma revisão anterior).`); } extrasDe(c, CAMPOS).forEach(k => extras.add(k)); return { ...c, _k: uid('l-') }; });
@@ -341,11 +353,14 @@ function abrirPedido(o, nome) {
     const org = { time: '', timeId: '', grupo: '', responsavel: '', ...(o.origem || {}) }; delete org.enviadoEm;
     db.pedido = { ...clone(o), schema: PEDIDO, exercicio: +o.exercicio || db.pedido.exercicio, moeda: o.moeda || 'BRL', origem: org, linhas: ls };
     db.arquivoOrigem = nome;
+    // Veio no modelo de finanças: guarda as linhas vazias e a raiz do arquivo para devolver no mesmo modelo
+    if (fin) { db.finVazias = clone(fin.vazias); db.finRaiz = fin.raiz; db.formatoSaida = 'financas'; } else { delete db.finVazias; delete db.finRaiz; db.formatoSaida = db.formatoSaida || 'remessa'; }
   };
   const temAtual = db && LS().length;
   hist = hist || []; if (temAtual) mudar(aplicar, { rend: false }); else { aplicar(); salvar(); }
   view = 'linhas'; render();
-  perguntar('Pedido aberto', `<p style="margin-top:0"><b>${esc(o.origem?.time || nome)}</b> · ${plural(ls.length, 'linha')} · ${fm(totais().total)}</p>
+  perguntar('Pedido aberto', `<p style="margin-top:0">${fin ? '<span class="chip">Modelo de finanças</span> ' : ''}<b>${esc(o.origem?.time || nome)}</b> · ${plural(ls.length, 'linha')} · ${fm(totais().total)}</p>
+    ${fin ? `<p class="small">Arquivo no modelo do time de finanças (<span class="code">{ v, rows }</span>). Li grupo, responsável, classe, fornecedor, os 12 meses e a régua (Comprometido vira obrigatório, Prioridade n vira prioridade do time). ${fin.vazias.length ? `As ${fin.vazias.length} linhas vazias do modelo ficam guardadas e voltam no arquivo gerado.` : ''} O ano lido é ${esc(P().exercicio)}: confira em Sobre o pedido. Em Gerar o JSON, escolha devolver no modelo de finanças ou no da Remessa.</p>` : ''}
     ${extras.size ? `<p class="small"><span class="muted">Campos fora do dicionário, preservados como vieram no JSON gerado:</span> ${[...extras].map(k => `<span class="chip code">${esc(k)}</span>`).join(' ')}</p>` : ''}
     ${avisos.length ? `<ul class="small muted">${avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}`, [['ok', 'Continuar', 'pri']]);
 }
@@ -724,7 +739,7 @@ function montarEml() {
     <p>Segue o pedido de orçamento ${P().exercicio}${o.time ? ` do time <b>${esc(o.time)}</b>` : ''}${o.responsavel ? `, por ${esc(o.responsavel)}` : ''}.</p>
     <p>Total: <b>${fm(t.total)}</b> em ${plural(t.n, 'despesa')}<br>OPEX: ${fm(t.opex)} · CAPEX: ${fm(t.capex)}${t.comp ? `<br>Compromissos já assumidos: ${fm(t.comp)}` : ''}${t.novo ? `<br>Gastos novos: ${fm(t.novo)}` : ''}</p>
     <table style="border-collapse:collapse;font-size:13px">${cats}</table>
-    <p style="color:#6f7689;font-size:12px">Anexo: ${esc(nome)}, no formato ${PEDIDO}. Importe na Revisão de Orçamento (Importar pedidos).</p></div>`;
+    <p style="color:#6f7689;font-size:12px">Anexo: ${esc(nome)}, no formato ${formatoSaida() === 'financas' ? 'do modelo de finanças ({ v, rows })' : PEDIDO}. Importe na Revisão de Orçamento (Importar pedidos).</p></div>`;
   const B = 'ped-' + Math.random().toString(36).slice(2), enc = s => `=?UTF-8?B?${b64.enc(te.encode(s))}?=`;
   return [`To: ${db.emailPara.trim()}`, `Subject: ${enc(assunto)}`, 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`, '',
     `--${B}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64utf8(corpo)}\r\n`
@@ -738,21 +753,23 @@ function vGerar(el, c) {
   const txt = textoPedido(false), nome = nomeArquivo(), nL = txt.split('\n').length, kb = Math.max(1, Math.round(new Blob([txt]).size / 1024));
   const marcar = () => { db.geradoEm = new Date().toISOString(); salvar(); };
   el.innerHTML = `<div class="g21">
-    <div class="card" style="min-width:0"><div class="row"><h2>O JSON</h2><span class="grow"></span><span class="chip ${c.ok ? 'ok' : 'late'}">${c.ok ? '✓ confere com ' + PEDIDO : plural(c.erros.length, 'problema') + ' a corrigir'}</span></div>
-      <p class="small muted" style="margin:2px 0 10px">Exatamente o que vai no arquivo. A hora de envio (<span class="code">origem.enviadoEm</span>) entra quando você baixa ou gera o e-mail.</p>
+    <div class="card" style="min-width:0"><div class="row"><h2>O JSON</h2><span class="grow"></span><span class="chip ${c.ok ? 'ok' : 'late'}">${c.ok ? '✓ confere com ' + (formatoSaida() === 'financas' ? 'o modelo de finanças' : PEDIDO) : plural(c.erros.length, 'problema') + ' a corrigir'}</span></div>
+      <div class="row" style="margin:8px 0 4px"><span class="small muted">Modelo do arquivo</span><div class="sg">${[['remessa', 'Remessa (dicionário)'], ['financas', 'Modelo de finanças · { v, rows }']].map(([k, n]) => `<button class="${formatoSaida() === k ? 'on' : ''}" data-fmt="${k}">${n}</button>`).join('')}</div></div>
+      <p class="small muted" style="margin:2px 0 10px">${formatoSaida() === 'financas' ? `O arquivo de preenchimento do time de finanças: uma linha por despesa, com os 12 meses de ${esc(P().exercicio)}, a régua (Comprometido ou Prioridade 1 a 3) e ids T/N.${(db.finVazias || []).length ? ` As ${db.finVazias.length} linhas vazias do modelo voltam como vieram.` : ''} Campos que o modelo não tem (natureza, justificativa, objetivo) não vão: use o modelo da Remessa para levar tudo.` : 'Exatamente o que vai no arquivo. A hora de envio (<span class="code">origem.enviadoEm</span>) entra quando você baixa ou gera o e-mail.'}</p>
       <pre class="json" id="gJson">${realcar(txt)}</pre></div>
     <div>
       ${c.ok ? '' : `<div class="pronto er" style="margin-bottom:16px"><span class="ic">!</span><div><b>Ainda há o que corrigir</b><span>${c.erros.map(x => esc(x.t)).join(' · ')}</span></div><button class="btn sm" data-ir2="conferir">Conferir</button></div>`}
       <div class="card"><h2>Baixar</h2>
         <div class="arq"><span class="ic">JSON</span><div class="grow" style="min-width:0"><b class="code" style="word-break:break-all">${esc(nome)}</b><span>${plural(LS().length, 'despesa')} · ${fm(totais().total)} · ${kb} KB · ${nL} linhas</span></div></div>
         <div class="row"><button class="btn pri" id="gBaixar">Baixar o JSON</button><button class="btn" id="gCopiar">Copiar</button><button class="btn ghost" id="gArq">${arqH ? 'Gravando em ' + esc(arqH.name) : 'Gravar direto num arquivo'}</button></div>
-        <p class="small muted" style="margin:10px 0 0">Na Revisão de Orçamento: <b>Importar pedidos</b> e escolha este arquivo. Se mandar de novo depois de mudar, o time é atualizado e as decisões nas linhas de mesmo id continuam.</p></div>
+        <p class="small muted" style="margin:10px 0 0">Na Revisão de Orçamento: <b>Importar pedidos</b> e escolha este arquivo (ela reconhece os dois modelos). Se mandar de novo depois de mudar, o time é atualizado e as decisões nas linhas de mesmo id continuam.</p></div>
       <div class="card"><h2>Mandar para quem revisa</h2>
         <p class="small muted" style="margin-top:2px">Gera um e-mail pronto com o JSON anexo e o resumo no corpo. Dê dois cliques no arquivo: ele abre no Outlook como mensagem nova; confira e clique em Enviar.</p>
         <div class="field"><span>Para</span><input class="sin" id="gPara" type="email" value="${esc(db.emailPara || '')}" placeholder="e-mail de quem revisa os pedidos"></div>
         <div class="row"><button class="btn" id="gEml">Gerar e-mail com o JSON (.eml)</button></div></div>
     </div></div>`;
   $$('[data-ir2]', el).forEach(b => b.onclick = () => irPara(b.dataset.ir2));
+  $$('[data-fmt]', el).forEach(b => b.onclick = () => mudar(() => { db.formatoSaida = b.dataset.fmt; }));
   $('#gBaixar').onclick = async () => { if (!await confirmarComErros(c)) return; baixar(nome, textoPedido(), 'application/json'); marcar(); render(); toast('JSON baixado. Leve o arquivo para a Revisão de Orçamento ou mande por e-mail.', 6000); };
   $('#gCopiar').onclick = async () => { try { await navigator.clipboard.writeText(textoPedido()); toast('JSON copiado.'); } catch { const r = document.createRange(); r.selectNodeContents($('#gJson')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Selecionado: tecle Ctrl+C para copiar.'); } };
   $('#gArq').onclick = () => arqH ? toast(`Cada mudança já é gravada em ${arqH.name}.`) : escolherArquivo();
