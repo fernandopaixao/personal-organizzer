@@ -26,7 +26,7 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   // Sistema em modo escuro: a Revisão de Orçamento começa no claro mesmo assim (data-tema-padrao).
   const ctxB = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const erros = [];
-  const nova = async () => { const p = await ctxB.newPage(); p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error') erros.push(m.text()); }); await p.goto(url); return p; };
+  const nova = async () => { const p = await ctxB.newPage(); p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) erros.push(m.text()); }); await p.goto(url); return p; };
   const telas = process.env.TELAS; if (telas) fs.mkdirSync(telas, { recursive: true });
   const tela = async (p, nome) => { if (!telas) return; await semToasts(p); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: path.join(telas, nome + '.png'), fullPage: true }); };
 
@@ -184,6 +184,33 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   await p4.setInputFiles('#arqs', [path.join(RAIZ, 'contratos', 'exemplos', 'conteudo', 'times', 'pagamentos', 'financas', 'plano.json')]);
   await p4.waitForSelector('#dlg [data-r="ok"]'); await btn(p4, 'ok');
   ok(await p4.evaluate(() => db.pedidos[0]?.ehPlano && linhas().length > 0), 'o plano.json do time entra direto como pedido');
+
+  console.log('Arquivo de dados na mesma pasta (revisao-orcamento-dados.js)');
+  const HTML = fs.readFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'));
+  const pasta = (nome, dados) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'revisao-' + nome + '-')); fs.writeFileSync(path.join(d, 'revisao_orcamento.html'), HTML); if (dados) fs.writeFileSync(path.join(d, 'revisao-orcamento-dados.js'), dados); return d; };
+  const abrePasta = async (d, c) => { c = c || await browser.newContext({ viewport: { width: 1440, height: 900 } }); const q = await c.newPage(); q.on('pageerror', e => erros.push('pasta: ' + e.message)); await q.goto('file://' + d + '/revisao_orcamento.html'); return q; };
+  const peds = arquivos.map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
+  const d1 = pasta('pedidos', '// pedidos dos times\nwindow.REVISAO_ORCAMENTO_DADOS = ' + JSON.stringify(peds) + ';\n');
+  const q1 = await abrePasta(d1); await q1.waitForSelector('#dlg [data-r="ok"]');
+  ok(await q1.evaluate(() => db.pedidos.length) === 5, 'pedidos na pasta: importados sozinhos ao abrir, com o relatório de importação');
+  await btn(q1, 'ok'); await q1.click('.nv[data-v="revisao"]'); await q1.click('.rv [data-dec="cortado"] >> nth=0').catch(() => {});
+  const txtDados = await q1.evaluate(async () => { db.grupo = 'Grupo da pasta'; salvar(); await filaGrava; return textoDados(); });
+  ok(/^\/\/ Dados da Revisão de Orçamento/.test(txtDados) && /window\.REVISAO_ORCAMENTO_DADOS = \{"schema":"gestao-orcamento-trabalho\/1"/.test(txtDados), 'a ferramenta gera o arquivo de dados com o exercício inteiro');
+  const q1b = await abrePasta(d1, q1.context()); await q1b.waitForSelector('#wPasta');
+  ok(await q1b.isVisible('#wCont'), 'com rascunho no navegador, os dados da pasta ficam oferecidos e não substituem nada sozinhos');
+  const d2 = pasta('trabalho', txtDados);
+  const q2 = await abrePasta(d2); await q2.waitForSelector('nav.rail');
+  ok(await q2.evaluate(() => db.grupo === 'Grupo da pasta' && db.pedidos.length === 5 && view === 'revisao'), 'exercício na pasta: abre direto, no passo em que estava');
+  await q2.evaluate(async () => { db.revisor = 'Mais novo'; salvar(); await filaGrava; });
+  const q2b = await abrePasta(d2, q2.context()); await q2b.waitForSelector('nav.rail');
+  ok(await q2b.evaluate(() => db.revisor === 'Mais novo'), 'rascunho do navegador mais novo que o arquivo da pasta: vale o mais novo');
+  await q1.evaluate(async s => { ctx = await novoCtx(s); }, SENHA);
+  const d3 = pasta('cifrado', await q1.evaluate(() => textoDados()));
+  ok(/gestao-local-cifrado\/1/.test(fs.readFileSync(path.join(d3, 'revisao-orcamento-dados.js'), 'utf8')), 'com senha ligada, o arquivo de dados sai cifrado');
+  const q3 = await abrePasta(d3); await q3.waitForSelector('#dlg input[type="password"]'); await q3.fill('#dlg input[type="password"]', SENHA); await q3.keyboard.press('Enter'); await q3.waitForSelector('nav.rail');
+  ok(await q3.evaluate(() => db.grupo === 'Grupo da pasta' && !!ctx), 'arquivo de dados cifrado: pede a senha e abre');
+  const q4 = await abrePasta(pasta('vazia')); await q4.waitForSelector('#wImp');
+  ok(!(await q4.isVisible('#wPasta')), 'sem arquivo de dados na pasta: abre normalmente');
 
   ok(!erros.length, 'sem erros de JavaScript' + (erros.length ? ': ' + erros.join(' | ') : ''));
   await browser.close(); srv.close();

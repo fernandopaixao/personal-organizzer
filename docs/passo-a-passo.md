@@ -1,6 +1,6 @@
 # Passo a passo · como lidar com a solução
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.1.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.5 · visual experimental em `experimental/`*
 
 Guia prático, na ordem em que as coisas costumam acontecer. Cada seção é independente. Antes de começar: use **Edge ou Chrome** no computador, abrindo o arquivo com dois cliques (não pela pré-visualização do Outlook, Teams ou OneDrive, nem de dentro do .zip), e tenha à mão um **cofre de senhas** (o gerenciador de senhas da empresa).
 
@@ -307,6 +307,11 @@ Ferramenta: **Revisão de Orçamento** (`revisao_orcamento.html`, no pacote). De
 4. **Decidir:** em cada linha, **Aprovar**, **Ajustar** (digite o valor ou "−15%" e tecle Enter para ir à próxima), **Em espera** ou **Reprovar**, e escreva o comentário ao lado. Use **Colunas** para escolher o que aparece na linha. O nome da despesa abre os detalhes.
 5. **Priorizar** (se houver orçamento) e **Comparar A-B**.
 6. **Fechar a rodada:** informe o e-mail de destino e clique em **Gerar e-mail com anexos**. Dê dois cliques no `.eml`: ele abre no Outlook com a base, a planilha e o resumo executivo; confira e clique em Enviar. Se não abrir, use o **Plano B**.
+
+**Para a ferramenta abrir já com os dados:**
+1. Em **Ajustes › Abrir já com os dados**, clique em **Gravar na pasta da ferramenta** e escolha a pasta onde está o `revisao_orcamento.html`. A partir daí cada mudança é gravada em `revisao-orcamento-dados.js`. Sem Chrome ou Edge, use **Baixar o arquivo de dados** e ponha o arquivo nessa pasta.
+2. Leve a pasta inteira (ou um .zip dela). Quem abrir o `revisao_orcamento.html` cai direto na revisão, sem importar nada.
+3. Para começar pelos pedidos, a IA do de-para pode gerar o próprio `revisao-orcamento-dados.js` com a lista de pedidos (veja o [dicionário](../contratos/06-pedido-de-orcamento.md)): a ferramenta importa ao abrir.
 
 **Quando a empresa decidir (passo 7):**
 1. Abra **Decisão final** no trilho ("Depois da rodada").
