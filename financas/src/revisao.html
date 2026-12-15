@@ -146,7 +146,7 @@ body.arrastando::after{content:'Solte os arquivos para importar';position:fixed;
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.7.0';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.8.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 // Arquivo de dados ao lado do HTML, lido sozinho ao abrir (ADR-0046, item 9), e a pasta onde ele é gravado.
@@ -216,6 +216,11 @@ function descontinuadasPorTime(ls) {
   return agrupado(ls.filter(descontinuada), 'time').map(g => ({ nome: g.nome, ls: g.ls, ant: g.ls.reduce((s, r) => s + (r.ant || 0), 0) })).sort((a, b) => b.ant - a.ant || b.ls.length - a.ls.length);
 }
 const respOrigTime = p => p.ehPlano ? '' : p.formato === 'financas' ? finLider(p.conteudo) : p.conteudo.origem?.responsavel || '';
+// Nome do time nas telas: único por timeId. Dois times com o mesmo nome (ex.: o mesmo líder) aparecem com o responsável.
+function rotuloTime(p) {
+  const dup = db.pedidos.some(x => x !== p && x.timeId !== p.timeId && String(x.time).trim().toLowerCase() === String(p.time).trim().toLowerCase());
+  return dup ? `${p.time} · ${respDoTime(p) || p.arquivo}` : p.time;
+}
 const respDoTime = p => (db.timeResp || {})[p.timeId] ?? respOrigTime(p);
 // Nome do time como veio no arquivo (p.time pode ter sido renomeado no Preparar; db.timeNome guarda a troca por timeId)
 const timeOrig = p => p.timeOrig || p.time;
@@ -228,7 +233,7 @@ function renomearTime(timeId, nome) {
 // Renomear um grupo de orçamento e trocar o responsável dele (ou só o responsável de um time). O pedido original
 // não muda: o novo nome e o novo responsável saem em _revisao (e em responsavelRevisado, no time).
 async function editarGrupo(dim, nome, ls) {
-  const g = ls.filter(r => dim === 'grupo' ? r.grp === nome : r.time === nome); if (!g.length) return;
+  const g = ls.filter(r => dim === 'grupo' ? r.grp === nome : r.time === nome || r.timeId === nome); if (!g.length) return;
   const orig = dim === 'grupo' ? g[0].grpOrig : '', respAtual = dim === 'grupo' ? (g.find(r => r.resp)?.resp || '') : g[0].respTime;
   const res = await perguntar(dim === 'grupo' ? 'Grupo de orçamento' : `Time ${nome}`, `${dim === 'grupo' ? `<div class="field"><span>Nome do grupo</span><input class="sin" id="gNome" maxlength="80" value="${esc(nome)}"></div>${orig !== nome ? `<p class="small muted" style="margin:-4px 0 10px">No pedido do time: “${esc(orig)}”.</p>` : ''}` : ''}
     <div class="field"><span>Responsável</span><input class="sin" id="gResp" maxlength="80" value="${esc(respAtual)}" placeholder="quem responde por ${dim === 'grupo' ? 'este grupo' : 'este time'}"></div>
@@ -259,7 +264,7 @@ function linhas() {
       const d = db.dec[key] || (db.dec[key] = { B: A, on: true, st: '', pr: 0, com: '', tocado: false });
       if (d.obj === undefined) d.obj = objPorNome(!p.ehPlano && l.objetivoEstrategico);
       const grpOrig = r.grpOrig || '', ed = grpOrig ? (db.grupoEd || {})[grpOrig] : null;
-      out.push({ key, i, p, l, time: p.time, timeId: p.timeId, A, avisos, d, ...r, grpOrig, grp: ed?.nome || grpOrig, resp: (ed?.resp ?? '') || r.respOrig || '', respTime: respDoTime(p), extras: p.ehPlano ? [] : extrasDe(l, LINHA_OK) });
+      out.push({ key, i, p, l, time: rotuloTime(p), timeId: p.timeId, A, avisos, d, ...r, grpOrig, grp: ed?.nome || grpOrig, resp: (ed?.resp ?? '') || r.respOrig || '', respTime: respDoTime(p), extras: p.ehPlano ? [] : extrasDe(l, LINHA_OK) });
     });
   }
   return out;
@@ -279,7 +284,10 @@ function objetivosDosPedidos() {
 }
 function catPlano(p, id) { const c = (p.conteudo.categories || []).find(x => x.id === id); return c ? c.name : (id || 'Sem categoria'); }
 function extrasDe(o, ok) { return Object.keys(o || {}).filter(k => !ok.includes(k) && k !== '_revisao'); }
-const efetivo = r => r.d.on && r.d.st !== 'espera' ? r.d.B : 0;
+// Valor que entra no revisado. Em espera e despriorizada (passo Priorizar) ficam fora: valem zero no total e no exportado.
+const efetivo = r => r.d.on && r.d.st !== 'espera' && !r.d.desp ? r.d.B : 0;
+// Valor que a linha teria se voltasse a ser priorizada (para mostrar no Priorizar)
+const valorDesp = r => r.d.desp && r.d.on && r.d.st !== 'espera' ? r.d.B : 0;
 function situacao(r) {
   if (!r.d.on || (r.d.B === 0 && r.A > 0)) return 'cortado';
   if (r.d.st === 'espera') return 'espera';
@@ -307,8 +315,8 @@ const dimsExtras = ls => [...(ls.some(r => r.resp) ? [['responsavel', 'Responsá
 function agrupado(ls, dim) {
   const m = new Map();
   for (const r of ls) {
-    const k = dim === 'objetivo' ? nomeObj(r.d.obj) : dim === 'time' ? r.time : dim === 'grupo' ? (r.grp || 'Sem grupo de orçamento') : dim === 'fornecedor' ? (r.forn || 'Sem fornecedor') : dim === 'classificacao' ? regua(r) : dim === 'responsavel' ? (r.resp || r.respTime || 'Sem responsável') : dim === 'categoria' ? r.cat : dim === 'natureza' ? r.nat : dim === 'iniciativa' ? (r.ini || 'Sem iniciativa') : r.desc;
-    if (!m.has(k)) m.set(k, { nome: k, ls: [], A: 0, B: 0, obj: dim === 'objetivo' ? r.d.obj : undefined });
+    const k = dim === 'objetivo' ? nomeObj(r.d.obj) : dim === 'time' ? r.time + '\u0000' + r.timeId : dim === 'grupo' ? (r.grp || 'Sem grupo de orçamento') : dim === 'fornecedor' ? (r.forn || 'Sem fornecedor') : dim === 'classificacao' ? regua(r) : dim === 'responsavel' ? (r.resp || r.respTime || 'Sem responsável') : dim === 'categoria' ? r.cat : dim === 'natureza' ? r.nat : dim === 'iniciativa' ? (r.ini || 'Sem iniciativa') : r.desc;
+    if (!m.has(k)) m.set(k, { nome: dim === 'time' ? r.time : k, ls: [], A: 0, B: 0, obj: dim === 'objetivo' ? r.d.obj : undefined, ...(dim === 'time' ? { timeId: r.timeId } : {}) });
     const g = m.get(k); g.ls.push(r); g.A += r.A; g.B += efetivo(r);
   }
   return [...m.values()];
@@ -322,7 +330,7 @@ function ordenadas(ls = linhas()) {
 }
 // Onde a ordem de prioridade cruza o teto
 function linhaDagua(ls = linhas()) {
-  const ord = ordenadas(ls).filter(r => efetivo(r) > 0); let acc = 0, corte = ord.length;
+  const ord = ordenadas(ls).filter(r => efetivo(r) > 0 || valorDesp(r) > 0); let acc = 0, corte = ord.length;
   ord.forEach((r, i) => { acc += efetivo(r); r.acum = acc; if (corte === ord.length && (r.d.desp || (db.teto.total && acc > db.teto.total))) corte = i; });
   return { ord, corte };
 }
@@ -375,6 +383,15 @@ function salvar() {
    mas consegue carregar um .js vizinho. Por isso o arquivo de dados é o mesmo conteúdo do arquivo de trabalho (aberto ou
    cifrado) dentro de uma atribuição: window.REVISAO_ORCAMENTO_DADOS = {...}. Também vale um pedido ou uma lista de pedidos. */
 let pastaH = null, pastaPend = null, pastaT = null, daPasta = null, ultimaSenha = null;
+// Botão "Salvar o exercício": gera o arquivo de dados do exercício inteiro (pedidos, nomes, decisões, prioridades),
+// para enviar junto com o HTML. Na mesma pasta, a ferramenta abre direto nele. Com senha ligada, sai cifrado.
+async function salvarExercicio() {
+  if (!db?.pedidos?.length) return toast('Importe os pedidos antes de salvar o exercício.');
+  if (pastaH) await gravarPasta();
+  baixar(DADOS_JS, await textoDados(), 'text/javascript');
+  perguntar('Exercício salvo', `<p style="margin-top:0">Baixei o <span class="code">${DADOS_JS}</span> com o exercício como está agora: ${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'}, nomes, decisões, prioridades e decisão final.</p>
+    <ol class="small" style="padding-left:18px;margin:0"><li>Envie o <b>${DADOS_JS}</b> junto com o <b>revisao_orcamento.html</b> (por exemplo, num .zip com os dois).</li><li>Quem receber deixa os dois arquivos <b>na mesma pasta</b> e abre o HTML: o exercício abre direto, no ponto em que está.</li>${ctx ? '<li>Este exercício está protegido com senha: o arquivo sai cifrado e quem abrir precisa da senha.</li>' : ''}</ol>`, [['ok', 'Entendi', 'pri']]);
+}
 const textoDados = async () => `// Dados da Revisão de Orçamento (Remessa). Deixe este arquivo na mesma pasta do revisao_orcamento.html:\n// a ferramenta lê sozinha ao abrir. Não edite à mão.\nwindow.${DADOS_VAR} = ${await serializar()};\n`;
 async function gravarPasta() {
   try { const f = await pastaH.getFileHandle(DADOS_JS, { create: true }); const w = await f.createWritable(); await w.write(await textoDados()); await w.close(); }
@@ -562,6 +579,7 @@ async function importarArquivos(files) {
   const nomes = await relatorioImportacao(res);
   if (!nomes) return;
   ok.forEach(({ ped }, k) => { const n = nomes[k]; if (n) nomearPedido(ped, n.time); });
+  separarPorResponsavel(ok.map(r => r.ped), nomes);
   if (ok.length) mudar(() => {
     ok.forEach(({ ped }, k) => {
       const n = nomes[k] || {}, ro = respOrigTime(ped);
@@ -588,6 +606,20 @@ async function importarArquivos(files) {
   render();
   const at = ok.filter(r => r.ped.substituiu).length, jn = ok.filter(r => r.ped.juntou).length;
   if (ok.length) toast(`${ok.length} arquivo${ok.length === 1 ? '' : 's'} importado${ok.length === 1 ? '' : 's'}${at ? ` · ${at} atualiz${at === 1 ? 'ou' : 'aram'} um time que já estava` : ''}${jn ? ` · ${jn} juntado${jn === 1 ? '' : 's'} pelo id da linha` : ''}.`, 5000);
+}
+// Arquivos com o mesmo nome de time e responsáveis diferentes não são o mesmo time (ex.: vários arquivos de finanças
+// do mesmo líder, cada um com o seu responsável): cada um vira "Nome · Responsável", com timeId próprio.
+// Vale também contra um time que já está na revisão com outro responsável.
+function separarPorResponsavel(peds, nomes) {
+  const respDe = (p, k) => (nomes[k]?.resp ?? respDoTime(p) ?? '').trim();
+  const porId = new Map();
+  peds.forEach((p, k) => { const id = p.timeId; if (!porId.has(id)) porId.set(id, []); porId.get(id).push(k); });
+  for (const [id, ks] of porId) {
+    const ja = db.pedidos.find(x => x.timeId === id);
+    const resps = new Set(ks.map(k => respDe(peds[k], k)).filter(Boolean)); if (ja && respDoTime(ja)) resps.add(respDoTime(ja).trim());
+    if (resps.size < 2) continue;
+    ks.forEach(k => { const p = peds[k], r = respDe(p, k); if (!r || (ja && r === respDoTime(ja).trim() && ks.length === 1)) return; nomearPedido(p, `${p.time} · ${r}`); });
+  }
 }
 // Dá a um pedido o nome de time escolhido na importação. O timeId sai do nome: nomes diferentes = times separados.
 function nomearPedido(ped, nome) {
@@ -616,16 +648,21 @@ function relatorioImportacao(res) {
   const d = $('#dlg'), vals = () => peds.map((p, i) => ({ time: clamp(($(`[data-nt="${i}"]`, d)?.value || '').trim(), 80) || p.timeOrig || p.time, resp: clamp(($(`[data-nr="${i}"]`, d)?.value || '').trim(), 80) }));
   const idDe = (p, t) => t === (p.timeOrig || p.time) ? (p.timeIdOrig || p.timeId) : slugify(t) || p.timeId;
   const pintar = () => {
-    const v = vals(), ids = peds.map((p, i) => idDe(p, v[i].time));
+    const v = vals(), base = peds.map((p, i) => idDe(p, v[i].time));
+    // mesmo nome com responsáveis diferentes: vão separados ("Nome · Responsável")
+    const ids = base.map((id, i) => { const mesmos = base.map((x, j) => x === id ? j : -1).filter(j => j >= 0), ja = db.pedidos.find(p => p.timeId === id);
+      const rs = new Set(mesmos.map(j => v[j].resp).filter(Boolean)); if (ja && respDoTime(ja)) rs.add(respDoTime(ja)); return rs.size > 1 && v[i].resp ? id + '|' + slugify(v[i].resp) : id; });
     ids.forEach((id, i) => {
-      const outros = ids.map((x, j) => x === id && j !== i ? j : -1).filter(j => j >= 0), ja = db.pedidos.find(p => p.timeId === id);
+      const outros = ids.map((x, j) => x === id && j !== i ? j : -1).filter(j => j >= 0), ja = db.pedidos.find(p => p.timeId === base[i]) && ids[i] === base[i] ? db.pedidos.find(p => p.timeId === base[i]) : null;
       const st = $(`[data-st="${i}"]`, d), dj = $(`[data-dj="${i}"]`, d); if (!st || !dj) return;
       st.textContent = ja ? 'Atualiza o time' : outros.length ? 'Junta' : 'Importar';
       dj.className = 'small ' + (ja || outros.length ? 'latec' : 'muted');
+      const sep = ids[i] !== base[i];
+      if (sep) { st.textContent = 'Time separado'; dj.className = 'small muted'; dj.textContent = `Mesmo nome de outro time, com outro responsável: entra como “${v[i].time} · ${v[i].resp}”.`; return; }
       dj.textContent = ja ? `Já existe o time ${ja.time} na revisão: este arquivo atualiza (ou junta com) ele.` : outros.length ? `Mesmo time de ${outros.map(j => peds[j].arquivo).join(', ')}: ${peds[i].formato === 'financas' && outros.every(j => peds[j].formato === 'financas') ? 'as linhas são juntadas pelo id' : 'o último arquivo vale'}.` : '';
     });
   };
-  if (d) { $$('[data-nt]', d).forEach(x => x.oninput = pintar); pintar(); }
+  if (d) { $$('[data-nt],[data-nr]', d).forEach(x => x.oninput = pintar); pintar(); }
   let ultimo = vals(); if (d) d.addEventListener('input', () => { ultimo = vals(); });
   return resp.then(r => r === 'no' ? null : ultimo);
 }
@@ -1067,7 +1104,7 @@ function topo(ls) {
   const t = totais(ls), teto = db.teto.total, dif = teto ? t.B - teto : 0, max = Math.max(t.A, teto, t.B, 1) * 1.02, pc = v => (v / max * 100).toFixed(2) + '%';
   const i = PASSOS.findIndex(p => p[0] === view);
   $('#topo').innerHTML = `<div><div class="passo-t">${i >= 0 ? `Passo ${i + 1} de ${PASSOS.length}` : ''}</div><h1>${esc(i >= 0 ? PASSOS[i][2] : TITULO[view])}</h1>${i >= 0 ? `<div class="serve">${esc(PASSOS[i][3])}</div>` : ''}<div class="sub">Orçamento ${db.exercicio}${db.grupo ? ' · ' + esc(db.grupo) : ''} · ${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} · ${db.moeda}</div></div>
-    <span class="grow"></span><div class="acts"><button class="pill" id="tSalvo"></button>${hist.length ? '<button class="btn ghost" id="tDesf" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>' : ''}<button class="btn ghost" id="tImp">Importar pedidos</button></div>
+    <span class="grow"></span><div class="acts"><button class="pill" id="tSalvo"></button>${hist.length ? '<button class="btn ghost" id="tDesf" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>' : ''}<button class="btn ghost" id="tImp">Importar pedidos</button><button class="btn" id="tSalvarEx" title="Gera o ${DADOS_JS}: envie junto com o revisao_orcamento.html (na mesma pasta) e quem abrir vê o exercício como está">💾 Salvar o exercício</button></div>
     ${view === 'final' ? topoFinal(ls) : `<div class="teto ${teto ? '' : 'sem'} ${partidaTotal() ? 'c5' : ''}" role="group" aria-label="Orçamento revisado">
       ${partidaTotal() ? `<div class="tv"><span>Orçado ${db.exercicio - 1}</span><b>${fc(partidaTotal())}</b></div>` : ''}
       <div class="tv"><span>Solicitado pelos times${partidaTotal() ? ` · ${varAnt(t.A, partidaTotal()).replace(/ sobre.*/, '')}` : ''}</span><b>${fc(t.A)}</b></div>
@@ -1081,6 +1118,7 @@ function topo(ls) {
   pintarSalvo();
   $('#tSalvo').onclick = () => pastaPend && !pastaH ? religarPasta(true) : pastaH && !arqH ? toast(`Gravando em ${DADOS_JS}, na pasta ligada, e no rascunho deste navegador.`) : arqH ? toast(`Gravando em ${arqH.name} e no rascunho deste navegador.`) : escolherArquivoTrabalho();
   $('#tImp').onclick = abrirImportar;
+  $('#tSalvarEx').onclick = salvarExercicio;
   if ($('#tDesf')) $('#tDesf').onclick = desfazer;
   if ($('#tTeto')) $('#tTeto').onclick = editarTeto;
 }
@@ -1105,7 +1143,7 @@ async function editarTeto() {
   const tt = parseValor($('#tt')?.value) || 0, to = parseValor($('#to')?.value) || 0, tc = parseValor($('#tc')?.value) || 0;
   mudar(() => { db.teto = { total: tt || to + tc, opex: to, capex: tc }; });
 }
-const chipsLinha = r => [r.d.desp ? '<span class="chip" title="Despriorizada no passo Priorizar: fica abaixo da linha d\'água">despriorizada</span>' : '', r.tipo === 'novo' ? '<span class="chip bv">novo</span>' : r.tipo === 'recorrente' ? '<span class="chip">recorrente</span>' : '', r.obrig ? '<span class="chip late" title="Compromisso já assumido: contrato ou obrigação">compromisso</span>' : '', r.ini ? `<span class="chip code">${esc(r.ini)}</span>` : '', !r.just && !r.p.ehPlano ? '<span class="chip" style="border:1px dashed var(--faint)">sem justificativa</span>' : ''].join('');
+const chipsLinha = r => [r.d.desp ? '<span class="chip late" title="Despriorizada no passo Priorizar: fica abaixo da linha d\'água e fora do revisado">despriorizada</span>' : '', r.tipo === 'novo' ? '<span class="chip bv">novo</span>' : r.tipo === 'recorrente' ? '<span class="chip">recorrente</span>' : '', r.obrig ? '<span class="chip late" title="Compromisso já assumido: contrato ou obrigação">compromisso</span>' : '', r.ini ? `<span class="chip code">${esc(r.ini)}</span>` : '', !r.just && !r.p.ehPlano ? '<span class="chip" style="border:1px dashed var(--faint)">sem justificativa</span>' : ''].join('');
 function stBtn(r) { const s = situacao(r); return `<button class="st ${s}" data-det="${esc(r.key)}" title="Abrir a linha">${NOME_ST[s]}</button>`; }
 const dltHtml = (b, a) => { const d = b - a; return `<span class="dlt ${d < 0 ? 'neg' : d > 0 ? 'pos' : 'zero'}">${d ? sinal(d) : '—'}</span>`; };
 // Leituras que o modelo de finanças traz (e que aparecem também com o dicionário, quando os campos vêm preenchidos):
@@ -1399,20 +1437,20 @@ function detalhe(key) {
 function vPrioridades(el, ls) {
   const { ord, corte } = linhaDagua(ls), teto = db.teto.total, foraSoma = ord.slice(corte).reduce((s, r) => s + efetivo(r), 0);
   // Reprovadas ou em espera: só as que o time pediu (as sem pedido para o exercício são descontinuadas, não decisão)
-  const deslig = ordenadas(ls).filter(r => efetivo(r) === 0 && r.A > 0), nDesp = ord.filter(r => r.d.desp).length;
+  const deslig = ordenadas(ls).filter(r => efetivo(r) === 0 && r.A > 0 && !r.d.desp), nDesp = ord.filter(r => r.d.desp).length, somaDesp = ord.reduce((s, r) => s + valorDesp(r), 0);
   const max = Math.max(teto, ord.at(-1)?.acum || 1);
   const item = (r, i) => `<li draggable="true" data-k="${esc(r.key)}" class="${i >= corte ? 'fora' : ''}"><span class="h" title="Arraste para mudar a ordem" aria-hidden="true">⋮⋮</span><span class="pn">${i + 1}</span>
       <div class="t"><b data-det="${esc(r.key)}" style="cursor:pointer">${esc(r.desc)}</b><span>${esc(r.time)} · ${esc(r.cat)}${r.obrig ? ' · compromisso' : ''}${r.pt !== 99 ? ` · time: ${r.pt}º` : ''}</span></div>
-      <span class="n" style="text-align:right;font-variant-numeric:tabular-nums">${fc(efetivo(r))}</span>
+      <span class="n" style="text-align:right;font-variant-numeric:tabular-nums">${r.d.desp ? `<s title="Despriorizada: fora do revisado">${fc(valorDesp(r))}</s>` : fc(efetivo(r))}</span>
       <div class="cw" title="Acumulado até aqui contra o teto"><small>acumulado ${fc(r.acum)}</small><div class="cum"><i style="width:${(Math.min(r.acum, max) / max * 100).toFixed(1)}%"></i>${teto ? `<em style="left:${(teto / max * 100).toFixed(1)}%"></em>` : ''}</div></div>
-      <span class="mv"><button data-mv="-1" data-k="${esc(r.key)}" aria-label="Subir">↑</button><button data-mv="1" data-k="${esc(r.key)}" aria-label="Descer">↓</button>${r.d.desp ? `<button data-desp="0" data-k="${esc(r.key)}" title="Voltar a priorizar (vai para o fim da lista de cima)" aria-label="Voltar a priorizar">↩</button>` : `<button data-desp="1" data-k="${esc(r.key)}" title="Despriorizar: vai para baixo da linha d'água" aria-label="Despriorizar">✕</button>`}</span></li>`;
+      <span class="mv"><button data-mv="-1" data-k="${esc(r.key)}" aria-label="Subir">↑</button><button data-mv="1" data-k="${esc(r.key)}" aria-label="Descer">↓</button>${r.d.desp ? `<button data-desp="0" data-k="${esc(r.key)}" title="Voltar a priorizar (vai para o fim da lista de cima)" aria-label="Voltar a priorizar">↩</button>` : `<button data-desp="1" data-k="${esc(r.key)}" title="Despriorizar: vai para baixo da linha d'água e sai do revisado" aria-label="Despriorizar">✕</button>`}</span></li>`;
   el.innerHTML = `<div class="prio">
       <div>
         <div class="card flat"><div class="row"><div><h2>Ordene do mais importante para o menos importante</h2><div class="small muted">Tudo acima da linha d'água cabe no orçamento${teto ? ` de ${fc(teto)}` : ''}. Arraste as linhas ou use as setas.</div></div><span class="grow"></span>
           <button class="btn sm" id="pReset" title="Volta à ordem inicial: compromissos, prioridade do time e maior valor">Ordem sugerida</button></div></div>
         ${!teto ? `<div class="banner">Sem orçamento definido: a ordem vai no arquivo exportado. Para ver a linha d'água, defina o orçamento. <button class="btn sm" id="pTeto">Definir (opcional)</button></div>` : ''}
         <ol class="pl" id="pl">${ord.slice(0, corte).map(item).join('')}</ol>
-        ${corte < ord.length ? `<div class="agua">${teto ? `Linha d'água · orçamento ${fc(teto)} · abaixo ficam ${fc(foraSoma)}` : `Linha d'água · abaixo ficam ${fc(foraSoma)}`}${nDesp ? ` · ${nDesp} despriorizada${nDesp === 1 ? '' : 's'}` : ''}</div><ol class="pl" id="pl2">${ord.slice(corte).map((r, j) => item(r, corte + j)).join('')}</ol>` : teto ? `<div class="agua" style="color:var(--ok)">Tudo cabe no orçamento · folga de ${fc(teto - (ord.at(-1)?.acum || 0))}</div>` : ''}
+        ${corte < ord.length ? `<div class="agua">${teto ? `Linha d'água · orçamento ${fc(teto)} · abaixo ficam ${fc(foraSoma)}` : `Linha d'água · abaixo ficam ${fc(foraSoma)}`}${nDesp ? ` · ${nDesp} despriorizada${nDesp === 1 ? '' : 's'} (${fc(somaDesp)}, fora do revisado)` : ''}</div><ol class="pl" id="pl2">${ord.slice(corte).map((r, j) => item(r, corte + j)).join('')}</ol>` : teto ? `<div class="agua" style="color:var(--ok)">Tudo cabe no orçamento · folga de ${fc(teto - (ord.at(-1)?.acum || 0))}</div>` : ''}
         ${deslig.length ? `<p class="lbl" style="margin-top:18px">Reprovadas ou em espera · ${deslig.length}</p><ol class="pl">${deslig.map(r => `<li class="fora" style="grid-template-columns:1fr auto auto"><div class="t"><b>${esc(r.desc)}</b><span>${esc(r.time)} · pedido ${fc(r.A)} · ${NOME_ST[situacao(r)].toLowerCase()}</span></div><span></span><button class="btn sm" data-lig="${esc(r.key)}">Religar</button></li>`).join('')}</ol>` : ''}
       </div>
       <div><div class="card" style="position:sticky;top:160px"><p class="lbl">Fechar a conta</p>
