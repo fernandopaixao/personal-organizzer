@@ -1,6 +1,6 @@
 # 06 · Pedido de orçamento: dicionário do JSON de entrada e do exportado
 
-Formatos: `gestao-orcamento-pedido/1` (entrada) e `gestao-orcamento-revisao/1` (saída) · 15/12/2026 · ferramentas: Revisão de Orçamento 1.4 ([ADR-0046](../docs/adr/0046-revisao-de-orcamento.md)) e Pedido de Orçamento 1.2 ([ADR-0047](../docs/adr/0047-pedido-de-orcamento.md)) · grupos de orçamento e arquivo por time: [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)
+Formatos: `gestao-orcamento-pedido/1` (entrada) e `gestao-orcamento-revisao/1` (saída) · 15/12/2026 · ferramentas: Revisão de Orçamento 1.5 ([ADR-0046](../docs/adr/0046-revisao-de-orcamento.md)) e Pedido de Orçamento 1.2 ([ADR-0047](../docs/adr/0047-pedido-de-orcamento.md)) · grupos de orçamento e arquivo por time: [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)
 
 Diferente dos outros contratos desta pasta, o pedido de orçamento **não passa pela pasta compartilhada nem é cifrado**: cada time (ou uma IA que faz o de-para do sistema de origem) entrega um JSON, e quem revisa importa na ferramenta. Schemas: [`schemas/gestao-orcamento-pedido-1.schema.json`](schemas/gestao-orcamento-pedido-1.schema.json) e [`schemas/gestao-orcamento-revisao-1.schema.json`](schemas/gestao-orcamento-revisao-1.schema.json). Confira um arquivo com `node contratos/validar.js conteudo pedido.json`.
 
@@ -125,7 +125,7 @@ Ver [`exemplos/orcamento/pedidos/`](exemplos/orcamento/pedidos/) (um arquivo por
 
 `orcadoAnoAnterior` (ponto de partida) é `null` quando ninguém informou o orçado do ano anterior; senão traz `{ ano, total, solicitado, revisado, porTime: [{ time, timeId, orcado, solicitado, revisado }] }`. O `total` é a soma do orçado de cada time: o `orcadoAnoAnterior` do pedido ou o valor que quem revisa digitou na linha do time.
 
-Cada item de `pedidos` pode trazer `responsavelRevisado`: só quando quem revisa trocou o responsável do time (o `origem.responsavel` do pedido continua como chegou).
+Cada item de `pedidos` traz `time` (o nome do time na revisão). Quando quem revisa corrige o **nome do time** ou o **responsável** (no Preparar, tabela Pedidos recebidos, ou no Decidir), o arquivo sai com os **nomes novos**: `conteudo.origem.time` e `conteudo.origem.responsavel` (no modelo de finanças, o `lider` das linhas que tinham o líder antigo), `responsavelRevisado` quando o responsável mudou, e os valores que chegaram em `origemOriginal: { time, responsavel }`. É a única troca que a ferramenta faz dentro do pedido, a pedido de quem revisa; o resto segue como chegou.
 
 ### Consolidado ou por time
 
@@ -161,3 +161,4 @@ window.REVISAO_ORCAMENTO_DADOS = [ { "schema": "gestao-orcamento-pedido/1", "exe
 - 15/12/2026, Revisão de Orçamento 1.2: os pedidos também podem chegar no `revisao-orcamento-dados.js` da pasta da ferramenta. O formato do pedido não mudou.
 - 15/12/2026, contratos 1.6 (aditivo, [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)): campos de linha `grupoOrcamento` (um grupo com várias linhas) e `responsavel`; na raiz, `orcadoAnoAnterior` (total orçado no ano anterior, ponto de partida); `id` repetido passa de erro a aviso; no exportado, `revisao.orcadoAnoAnterior`, `_revisao.grupoOrcamento`, `_revisao.responsavel`, `pedidos[].responsavelRevisado` e `revisao.recorte` (arquivo de um time só). Revisão de Orçamento 1.3 e Pedido de Orçamento 1.1.
 - 15/12/2026, contratos 1.7 (aditivo, [ADR-0049](../docs/adr/0049-dois-modelos-de-orcamento.md)): a Revisão 1.4 e o Pedido 1.2 leem e escrevem também o modelo de finanças ([07](07-modelo-de-financas.md)). Na base exportada, `pedidos[].conteudo` pode ser esse arquivo, com `_revisao` (e `_revisao.mesesRevisados`) nas linhas de `rows`. O formato do pedido não mudou.
+- 15/12/2026, contratos 1.8 (Revisão de Orçamento 1.5): nome do time e responsável corrigidos no Preparar saem com os nomes novos em `origem` (ou no `lider`, no modelo de finanças), com os originais em `pedidos[].origemOriginal`; `pedidos[].time` traz o nome na revisão.

@@ -1,6 +1,6 @@
 # Jornada do usuário
 
-*15/12/2026 · como cada papel conhece, monta, usa e mantém a Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Revisão de Orçamento 1.4.0, Pedido de Orçamento 1.2.0, assistente 2.9.0*
+*15/12/2026 · como cada papel conhece, monta, usa e mantém a Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Revisão de Orçamento 1.5.0, Pedido de Orçamento 1.2.0, assistente 2.9.0*
 
 A solução tem quatro papéis. A mesma pessoa pode ter mais de um (o gestor costuma ser também o dono das finanças do grupo; o líder do time costuma ser também o responsável financeiro). Quem integra uma **outra solução** pelos contratos tem a jornada própria na [seção 9](#9-jornada-de-quem-integra-outra-solução).
 
@@ -154,8 +154,8 @@ Uma vez por ano, para o orçamento do ano seguinte ([ADR-0046](adr/0046-revisao-
 | Momento | O que a pessoa faz | O que a ferramenta garante |
 |---|---|---|
 | Receber | Junta os JSON dos times (gerados no Pedido de Orçamento, baixados da ferramenta de finanças, direto do sistema ou via IA de de-para) e importa | Reconhece o modelo de cada arquivo (Remessa ou finanças); relatório da importação; campos desconhecidos e linhas vazias guardados e devolvidos |
-| Preparar | Define, se quiser, o orçado do ano anterior (ponto de partida), o orçamento disponível e os objetivos | Tudo opcional; dá para revisar sem orçamento; orçado × solicitado × revisado no topo, por time e no resumo |
-| Decidir | Aprova, ajusta, põe em espera ou reprova na própria linha; agrupa por time, objetivo ou grupo de orçamento; corrige nome do grupo e responsável | Sem pop-up; desfazer (Ctrl+Z); colunas que ela escolhe; cada linha do grupo com a própria decisão; o original do pedido não muda |
+| Preparar | Corrige o nome do time e o responsável, se vieram errados; define, se quiser, o orçado do ano anterior (ponto de partida), o orçamento disponível e os objetivos | Tudo opcional; dá para revisar sem orçamento; orçado × solicitado × revisado no topo, por time e no resumo |
+| Decidir | Aprova, ajusta, põe em espera ou reprova na própria linha (as linhas sem pedido para o ano ficam ocultas e viram a lista de descontinuadas por time); agrupa por time, objetivo ou grupo de orçamento; corrige nome do grupo e responsável | Sem pop-up; desfazer (Ctrl+Z); colunas que ela escolhe; cada linha do grupo com a própria decisão; o original do pedido não muda |
 | Priorizar e comparar | Ordena e confere o A-B | Linha d'água, sugestão do que reprovar, ponte A-B |
 | Fechar a rodada | Escolhe o modelo do JSON (Remessa ou finanças), gera o e-mail e envia pelo Outlook; devolve a cada time o arquivo dele | Base consolidada, planilha e resumo de uma página anexados; um .json e um .csv por time, que somados dão o consolidado |
 | Depois da rodada | Registra a decisão final da empresa | Separada da rodada no trilho; reparte valores por time, OPEX/CAPEX ou total |

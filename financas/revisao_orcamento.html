@@ -1649,7 +1649,7 @@ function finJson(o) {
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.4.0';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.5.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 // Arquivo de dados ao lado do HTML, lido sozinho ao abrir (ADR-0046, item 9), e a pasta onde ele é gravado.
@@ -1712,7 +1712,22 @@ function partidaTotal(soTime) {
 }
 const varAnt = (v, a) => a ? `${v >= a ? '+' : '−'}${Math.abs((v / a - 1) * 100).toFixed(1).replace('.', ',').replace(',0', '')}% sobre ${db.exercicio - 1}` : '';
 // Responsável do time: o que a executiva corrigiu na Revisão ou o que veio em origem.responsavel
-const respDoTime = p => (db.timeResp || {})[p.timeId] ?? (p.ehPlano ? '' : p.conteudo.origem?.responsavel || '');
+// Descontinuada: a linha está no arquivo (com descrição, régua ou valor do ano anterior), mas o time não pediu nada
+// para o exercício. Comum no modelo de finanças, que traz as despesas do ano anterior zeradas.
+const descontinuada = r => r.A === 0;
+function descontinuadasPorTime(ls) {
+  return agrupado(ls.filter(descontinuada), 'time').map(g => ({ nome: g.nome, ls: g.ls, ant: g.ls.reduce((s, r) => s + (r.ant || 0), 0) })).sort((a, b) => b.ant - a.ant || b.ls.length - a.ls.length);
+}
+const respOrigTime = p => p.ehPlano ? '' : p.formato === 'financas' ? finLider(p.conteudo) : p.conteudo.origem?.responsavel || '';
+const respDoTime = p => (db.timeResp || {})[p.timeId] ?? respOrigTime(p);
+// Nome do time como veio no arquivo (p.time pode ter sido renomeado no Preparar; db.timeNome guarda a troca por timeId)
+const timeOrig = p => p.timeOrig || p.time;
+function renomearTime(timeId, nome) {
+  const p = db.pedidos.find(x => x.timeId === timeId); if (!p) return;
+  const o = timeOrig(p), nn = clamp(String(nome || '').trim(), 80) || o;
+  db.timeNome = db.timeNome || {};
+  if (nn === o) { delete db.timeNome[timeId]; p.time = o; delete p.timeOrig; } else { db.timeNome[timeId] = nn; p.timeOrig = o; p.time = nn; }
+}
 // Renomear um grupo de orçamento e trocar o responsável dele (ou só o responsável de um time). O pedido original
 // não muda: o novo nome e o novo responsável saem em _revisao (e em responsavelRevisado, no time).
 async function editarGrupo(dim, nome, ls) {
@@ -2057,6 +2072,7 @@ async function importarArquivos(files) {
         for (const r of ped.conteudo.rows) { if (!r || r.id == null) continue; const j = pos.get(String(r.id)); if (j == null) { pos.set(String(r.id), base.rows.length); base.rows.push(r); } else if (finTemConteudo(r)) base.rows[j] = r; }
         ped.conteudo = base; ped.juntou = true;
       }
+      const nt = (db.timeNome || {})[ped.timeId]; if (nt && nt !== ped.time) { ped.timeOrig = ped.time; ped.time = nt; }
       if (i >= 0) { ped.substituiu = db.pedidos[i].importadoEm; db.pedidos[i] = ped; } else db.pedidos.push(ped);
     }
     objetivosDosPedidos();
@@ -2111,7 +2127,7 @@ function montarFinancas(soTime) {
     ls.forEach((l0, i) => {
       const r = porKey.get(chave[i]);
       if (p.formato === 'financas') {
-        const c = clone(l0); delete c._revisao;
+        const c = clone(l0); delete c._revisao; { const rt = (db.timeResp || {})[p.timeId], ro = respOrigTime(p); if (rt != null && rt !== ro && c.lider === ro) c.lider = rt; }
         if (r) { const B = efetivo(r); if (B !== r.A) c.m = finMeses(linhaDeFinancas(l0, ano), ano, reais(B)); if (r.grp && r.grp !== r.grpOrig) c.grupo = r.grp; if ((db.grupoEd || {})[r.grpOrig] && r.resp && r.resp !== r.respOrig) c.resp = r.resp; }
         rows.push(c); return;
       }
@@ -2152,8 +2168,15 @@ function montarSaida(soTime) {
           ...(temFinal() ? { valorFinal: reais(valFinal(r)) } : {}), ...(st === 'pendente' ? { semDecisaoExplicita: true } : {}), ...(l.id == null ? { idGerado: id } : {}), ...(r.avisos.length ? { avisos: r.avisos } : {}) };
         if (!p.ehPlano && l.meses && r.A) { const f = B / r.A; l._revisao.mesesRevisados = Object.fromEntries(Object.entries(l.meses).map(([m, v]) => [m, Math.round((cent(v) || 0) * f) / 100])); }
       });
-      const rt = (db.timeResp || {})[p.timeId];
-      return { arquivo: p.arquivo, importadoEm: p.importadoEm, ...(rt != null && rt !== (p.conteudo.origem?.responsavel || '') ? { responsavelRevisado: rt } : {}), conteudo: c };
+      // Nome do time e responsável trocados na revisão: o arquivo sai com os nomes novos (origem, ou líder no modelo de finanças)
+      // e os originais ficam em origemOriginal, para quem precisar ligar ao pedido que chegou.
+      const rt = (db.timeResp || {})[p.timeId], ro = respOrigTime(p), mudouR = rt != null && rt !== ro, mudouT = timeOrig(p) !== p.time;
+      if (mudouT || mudouR) {
+        if (c.origem && typeof c.origem === 'object') { if (mudouT) c.origem.time = p.time; if (mudouR) c.origem.responsavel = rt; }
+        if (p.formato === 'financas' && mudouR) (c.rows || []).forEach(x => { if (x && x.lider === ro) x.lider = rt; });
+      }
+      return { arquivo: p.arquivo, importadoEm: p.importadoEm, time: p.time, ...(mudouR ? { responsavelRevisado: rt } : {}),
+        ...(mudouT || mudouR ? { origemOriginal: { ...(mudouT ? { time: timeOrig(p) } : {}), ...(mudouR ? { responsavel: ro } : {}) } } : {}), conteudo: c };
     })
   };
 }
@@ -2233,6 +2256,10 @@ function montarApresentacao(fonte = 'revisado') {
   const tot = dados.l.reduce((s, x) => s + x.v, 0), comp = dados.l.filter(x => x.c).reduce((s, x) => s + x.v, 0);
   const times = new Set(dados.l.map(x => x.t)).size;
   const titulo = fonte === 'final' ? 'Decisão final da empresa' : 'Revisão executiva';
+  // Despesas que os times não pediram para o exercício (descontinuadas), por time, com o valor do ano anterior quando houver
+  const desc = descontinuadasPorTime(ls), descN = desc.reduce((s, g) => s + g.ls.length, 0), descAnt = desc.reduce((s, g) => s + g.ant, 0);
+  const descHtml = desc.length ? `<section class="cd cm"><div class="tb" style="margin-bottom:4px"><h2>Despesas descontinuadas em ${esc(db.exercicio)}</h2><span class="grow"></span><span class="vz" style="margin:0">${descN} despesa${descN === 1 ? '' : 's'} sem pedido para ${esc(db.exercicio)}${descAnt ? ` · ${esc(fc(descAnt))} em ${anoAnt}` : ''}</span></div>
+      <div style="display:grid;grid-template-columns:repeat(${Math.min(3, desc.length)},minmax(0,1fr));gap:4px 28px">${desc.map(g => `<div><h3>${esc(g.nome)} · ${g.ls.length}${g.ant ? ` · ${esc(fc(g.ant))}` : ''}</h3><ul>${g.ls.slice(0, 6).map(r => `<li><b title="${esc(r.desc)}">${esc(r.desc)}</b><em>${r.ant ? esc(fc(r.ant)) : ''}</em>${r.forn || r.cat ? `<small>${esc([r.forn, r.cat].filter(Boolean).join(' · '))}</small>` : ''}</li>`).join('')}</ul>${g.ls.length > 6 ? `<p class="vz">e mais ${g.ls.length - 6}</p>` : ''}</div>`).join('')}</div></section>` : '';
   const json = JSON.stringify(dados).replace(/</g, '\\u003c');
   const css = `:root{--bv:#3552c8;--bvd:#1b2d78;--cap:#2b9c97;--capd:#17635f;--navy:#0c1733;--ink:#131a2b;--muted:#667089;--faint:#a9b0c0;--line:#e9ecf2;--soft:#f3f5f9;--gold:#b4873a;--golds:#f6eedf;--goldd:#86621f;
 --sh:0 1px 2px rgba(12,23,51,.05),0 10px 28px -14px rgba(12,23,51,.18)}
@@ -2360,6 +2387,7 @@ pintar();})();`;
         ${compL.length ? `<h3>Maiores compromissos</h3><ul>${compL.slice(0, 6).map(x => `<li><b title="${esc(x.d)}">${esc(x.d)}</b><em>${esc(fc(x.v))}</em><small>${esc(x.t)}${temObj ? ' · ' + esc(x.o) : ''} · ${x.n === 'C' ? 'CAPEX' : 'OPEX'}</small></li>`).join('')}</ul>${compL.length > 6 ? `<p class="vz">e mais ${compL.length - 6}, somando ${fc(compL.slice(6).reduce((s, x) => s + x.v, 0))}</p>` : ''}` : ''}
       </div>
     </section>
+    ${descHtml}
     <footer><span>${fonte === 'final' ? 'Valores da decisão final da empresa.' : 'Valores revisados na rodada de revisão executiva.'} Percentuais sobre o orçamento total. Compromisso já assumido: linha que o time marcou como contrato ou obrigação.${dados.temAnt ? ` Comparação com ${anoAnt}: a variação considera só as despesas que já existiam (valor de ${anoAnt} informado pelo time)${semAnt ? `; ${semAnt === 1 ? 'a despesa' : `as ${semAnt} despesas`} sem esse valor conta${semAnt === 1 ? '' : 'm'} como nova${semAnt === 1 ? '' : 's'}` : ''}.` : ''}</span><span>Remessa · Revisão de Orçamento</span></footer>
     </div>
   </main>`;
@@ -2566,6 +2594,16 @@ function leiturasExtras(ls) {
       ${lid.map(g => `<tr class="tot"><td>${esc(g.nome)}${g.ls[0].respTime && g.ls[0].respTime !== g.nome ? ` <span class="small muted">· ${esc(g.ls[0].respTime)}</span>` : ''}</td><td class="n">${g.ls.length}</td><td class="n">${fm(g.A)}</td><td class="n">${fm(g.B)}</td></tr>`
         + agrupado(g.ls, 'responsavel').sort((a, b) => b.A - a.A).map(x => `<tr><td style="padding-left:22px">${esc(x.nome)}</td><td class="n">${x.ls.length}</td><td class="n">${fm(x.A)}</td><td class="n">${fm(x.B)}${dltHtml(x.B, x.A).includes('—') ? '' : ' ' + dltHtml(x.B, x.A)}</td></tr>`).join('')).join('')}</table></div>`);
   }
+  const desc = descontinuadasPorTime(ls);
+  if (desc.length) {
+    const n = desc.reduce((s, g) => s + g.ls.length, 0), ant = desc.reduce((s, g) => s + g.ant, 0);
+    cards.push(`<div class="card"><div class="row"><p class="lbl" style="margin:0">Descontinuadas em ${db.exercicio} · por time</p><span class="grow"></span><button class="btn sm ghost" data-zer="1">Ver no Decidir</button></div>
+      <p class="small muted" style="margin:6px 0 10px">${n} despesa${n === 1 ? '' : 's'} vieram nos arquivos sem valor pedido para ${db.exercicio}${ant ? `; somavam <b>${fm(ant)}</b> em ${db.exercicio - 1}` : ''}.</p>
+      <table class="t"><tr><th>Time · despesa</th><th class="n">Linhas</th><th class="n">${db.exercicio - 1}</th></tr>
+      ${desc.map(g => `<tr class="tot"><td>${esc(g.nome)}</td><td class="n">${g.ls.length}</td><td class="n">${g.ant ? fm(g.ant) : '—'}</td></tr>`
+        + g.ls.slice(0, 8).map(r => `<tr><td style="padding-left:22px"><span data-det="${esc(r.key)}" style="cursor:pointer">${esc(r.desc)}</span>${r.forn ? ` <span class="small muted">· ${esc(r.forn)}</span>` : ''}</td><td></td><td class="n">${r.ant ? fm(r.ant) : ''}</td></tr>`).join('')
+        + (g.ls.length > 8 ? `<tr><td style="padding-left:22px" class="small muted" colspan="3">e mais ${g.ls.length - 8}</td></tr>` : '')).join('')}</table></div>`);
+  }
   return cards.length ? `<div class="ex-c">${cards.join('')}</div>` : '';
 }
 function pares(itens) {
@@ -2583,9 +2621,9 @@ function vPreparar(el, ls) {
   el.innerHTML = `<div class="ex-c">
     <div>
       <div class="card"><div class="row"><h2>1 · Pedidos recebidos</h2><span class="grow"></span><button class="btn sm" id="pImp">Importar mais</button></div>
-        <p class="small muted" style="margin:2px 0 12px">${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} pediram <b>${fm(t.A)}</b> em ${t.n} linhas para ${db.exercicio}. Na coluna <b>Orçado ${db.exercicio - 1}</b> (opcional), o orçamento que cada time teve no ano anterior: o total é a soma, e a comparação aparece no topo, no Comparar A-B e no resumo.</p>
+        <p class="small muted" style="margin:2px 0 12px">${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} pediram <b>${fm(t.A)}</b> em ${t.n} linhas para ${db.exercicio}. O nome do time e o responsável podem ser corrigidos aqui: o arquivo exportado sai com os nomes novos. Na coluna <b>Orçado ${db.exercicio - 1}</b> (opcional), o orçamento que cada time teve no ano anterior: o total é a soma, e a comparação aparece no topo, no Comparar A-B e no resumo.</p>
         <table class="t"><tr><th>Time</th><th class="n">Linhas</th><th class="n" title="Opcional: o orçamento que o time teve no ano anterior, para comparar">Orçado ${db.exercicio - 1}</th><th class="n">Solicitado ${db.exercicio}</th><th>Enviado</th></tr>
-        ${agrupado(ls, 'time').sort((a, b) => b.A - a.A).map(g => { const p = g.ls[0].p, pt = partidaTime(p); return `<tr><td><b>${esc(g.nome)}</b>${g.ls[0].respTime ? `<div class="small muted">${esc(g.ls[0].respTime)}</div>` : ''}</td><td class="n">${g.ls.length}</td><td class="n"><input class="sin" data-pt="${esc(p.timeId)}" value="${v(pt)}" placeholder="—" style="text-align:right;max-width:120px" aria-label="Orçado ${db.exercicio - 1} de ${esc(g.nome)}"></td><td class="n">${fm(g.A)}${pt ? `<div class="small ${g.A > pt ? 'latec' : 'okc'}">${varAnt(g.A, pt).replace(/ sobre.*/, '')} sobre ${db.exercicio - 1}</div>` : ''}</td><td class="small muted">${p.conteudo.origem?.enviadoEm ? fmtData(p.conteudo.origem.enviadoEm) : fmtData(p.importadoEm)}</td></tr>`; }).join('')}
+        ${agrupado(ls, 'time').sort((a, b) => b.A - a.A).map(g => { const p = g.ls[0].p, pt = partidaTime(p); return `<tr><td><input class="sin" data-tn="${esc(p.timeId)}" value="${esc(p.time)}" maxlength="80" aria-label="Nome do time" style="font-weight:650;min-width:180px">${timeOrig(p) !== p.time ? `<div class="small muted">No arquivo: ${esc(timeOrig(p))}</div>` : ''}<input class="sin small" data-tr="${esc(p.timeId)}" value="${esc(respDoTime(p))}" maxlength="80" placeholder="responsável" aria-label="Responsável de ${esc(p.time)}" style="margin-top:4px;min-width:180px">${respDoTime(p) !== respOrigTime(p) && respOrigTime(p) ? `<div class="small muted">No arquivo: ${esc(respOrigTime(p))}</div>` : ''}</td><td class="n">${g.ls.length}</td><td class="n"><input class="sin" data-pt="${esc(p.timeId)}" value="${v(pt)}" placeholder="—" style="text-align:right;max-width:120px" aria-label="Orçado ${db.exercicio - 1} de ${esc(g.nome)}"></td><td class="n">${fm(g.A)}${pt ? `<div class="small ${g.A > pt ? 'latec' : 'okc'}">${varAnt(g.A, pt).replace(/ sobre.*/, '')} sobre ${db.exercicio - 1}</div>` : ''}</td><td class="small muted">${p.conteudo.origem?.enviadoEm ? fmtData(p.conteudo.origem.enviadoEm) : fmtData(p.importadoEm)}</td></tr>`; }).join('')}
         <tr class="tot"><td>Total</td><td class="n">${t.n}</td><td class="n">${partidaTotal() ? fm(partidaTotal()) : '—'}</td><td class="n">${fm(t.A)}${partidaTotal() ? `<div class="small">${varAnt(t.A, partidaTotal()).replace(/ sobre.*/, '')} sobre ${db.exercicio - 1}</div>` : ''}</td><td></td></tr></table></div>
       <div class="card"><h2>2 · Tamanho do orçamento <span class="chip">opcional</span></h2>
         <p class="small muted" style="margin:2px 0 12px">Com um orçamento definido, a ferramenta mostra quanto falta cortar e onde fica a linha d'água. Sem ele, a revisão funciona do mesmo jeito, comparando só o pedido com o revisado.</p>
@@ -2606,6 +2644,8 @@ function vPreparar(el, ls) {
     </div>
   </div>`;
   $('#pImp').onclick = abrirImportar;
+  $$('[data-tn]', el).forEach(i => i.onchange = () => mudar(() => renomearTime(i.dataset.tn, i.value), { msg: 'Nome do time atualizado.' }));
+  $$('[data-tr]', el).forEach(i => i.onchange = () => mudar(() => { db.timeResp = db.timeResp || {}; const v = clamp(i.value.trim(), 80); if (v === respOrigTime(db.pedidos.find(p => p.timeId === i.dataset.tr))) delete db.timeResp[i.dataset.tr]; else db.timeResp[i.dataset.tr] = v; }, { msg: 'Responsável do time atualizado.' }));
   $$('[data-pt]', el).forEach(i => i.onchange = () => mudar(() => { db.partidaTime = db.partidaTime || {}; const c = parseValor(i.value); if (i.value.trim() === '') delete db.partidaTime[i.dataset.pt]; else db.partidaTime[i.dataset.pt] = c || 0; }));
   $('#pSem').onclick = () => { if (teto) mudar(() => { db.teto = { total: 0, opex: 0, capex: 0 }; }, { msg: 'Revisão sem orçamento definido.' }); };
   $('#pCom').onclick = () => { $('#pTetoF').classList.remove('hidden'); $('#pCom').classList.add('on'); $('#pSem').classList.remove('on'); $('#pTt').focus(); };
@@ -2670,6 +2710,7 @@ function vPainel(el, ls) {
     if (a === 'semj') {  filtro = 'semj'; return irPara('revisao'); }
     if (a === 'aplicar-sug') mudar(() => sug.sel.forEach(r => { r.d.on = false; r.d.tocado = true; }), { msg: `${sug.sel.length} linhas reprovadas · ${fc(sug.s)} liberados.` });
   });
+  $$('[data-zer]', el).forEach(b => b.onclick = () => { agrupar = 'time'; filtro = 'zeradas'; busca = ''; fechados = new Set(); irPara('revisao'); });
   $$('[data-ag]', el).forEach(b => b.onclick = () => { agrupar = b.dataset.ag; filtro = 'todas'; fechados = new Set(); irPara('revisao'); });
   $$('[data-tm]', el).forEach(b => b.onclick = () => { agrupar = 'time'; busca = ''; filtro = 'todas'; fechados = new Set(agrupado(ls, 'time').map(g => g.nome).filter(n => n !== b.dataset.tm)); irPara('revisao'); });
   $$('[data-det]', el).forEach(b => b.onclick = () => detalhe(b.dataset.det));
@@ -2719,9 +2760,10 @@ const DECISOES = [['aprovado', '✓', 'Aprovar', 'Aprovar pelo valor pedido'], [
 function vRevisao(el, ls) {
   const conta = s => ls.filter(r => situacao(r) === s).length;
   const FILTROS = [['todas', 'Todas', ls.length], ['pendente', 'A decidir', conta('pendente')], ['aprovado', 'Aprovadas', conta('aprovado')], ['ajustado', 'Ajustadas', conta('ajustado')], ['espera', 'Em espera', conta('espera')], ['cortado', 'Reprovadas', conta('cortado')]];
-  const extra = { cresc: 'Crescendo mais de 20%', semj: 'Sem justificativa', semobj: 'Sem objetivo' };
+  const extra = { cresc: 'Crescendo mais de 20%', semj: 'Sem justificativa', semobj: 'Sem objetivo', zeradas: `Sem pedido para ${db.exercicio}` };
   const b = semAcento(busca);
-  const vis = ls.filter(r => (filtro === 'todas' || (filtro === 'cresc' ? r.ant && pctD(r.A, r.ant) > 20 : filtro === 'semj' ? !r.just && !r.p.ehPlano : filtro === 'semobj' ? !r.d.obj : situacao(r) === filtro))
+  const nZero = ls.filter(descontinuada).length, ocultaZero = db.ocultarSemPedido !== false && filtro !== 'zeradas';
+  const vis = ls.filter(r => (!ocultaZero || !descontinuada(r)) && (filtro === 'zeradas' ? descontinuada(r) : true) && (filtro === 'todas' || filtro === 'zeradas' || (filtro === 'cresc' ? r.ant && pctD(r.A, r.ant) > 20 : filtro === 'semj' ? !r.just && !r.p.ehPlano : filtro === 'semobj' ? !r.d.obj : situacao(r) === filtro))
     && (!b || semAcento([r.desc, r.grp, r.time, r.cat, r.ini, r.forn, r.just, r.d.com].join(' ')).includes(b)));
   const grupos = agrupado(vis, agrupar).sort((x, y) => agrupar === 'classificacao' ? ORD_REGUA(x.nome) - ORD_REGUA(y.nome) : (/^Sem /.test(x.nome) - /^Sem /.test(y.nome)) || y.A - x.A);
   const cols = colunasDisponiveis(ls), vc = colunasVisiveis(cols);
@@ -2745,6 +2787,7 @@ function vRevisao(el, ls) {
       ${extra[filtro] ? `<span class="chip bv">${extra[filtro]} <button data-f="todas" title="Limpar filtro">×</button></span>` : ''}
       <span class="grow"></span>
       <label class="small muted">Agrupar por <select class="sel" id="rAgr">${[...(db.objetivos?.length ? [['objetivo', 'Objetivo estratégico']] : []), ['time', 'Time'], ...(ls.some(r => r.grp) ? [['grupo', 'Grupo de orçamento']] : []), ['categoria', 'Categoria'], ['natureza', 'OPEX/CAPEX'], ['iniciativa', 'Iniciativa'], ...dimsExtras(ls)].map(([k, n]) => `<option value="${k}" ${agrupar === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${nZero ? `<label class="small muted" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer" title="Linhas que vieram no arquivo, mas sem valor pedido para ${db.exercicio} (despesas descontinuadas)"><input type="checkbox" id="rZero" ${db.ocultarSemPedido !== false ? 'checked' : ''}> Ocultar ${nZero} linha${nZero === 1 ? '' : 's'} sem pedido para ${db.exercicio}</label>` : ''}
       <input class="sin" id="rBusca" placeholder="Buscar despesa, time, fornecedor…" value="${esc(busca)}" style="width:210px">
       <button class="btn" id="rCols" title="Escolher as colunas da linha">⚙ Colunas</button>
     </div>
@@ -2763,6 +2806,7 @@ function vRevisao(el, ls) {
     <p class="small muted">Decida na própria linha. Em Ajustar, digite o valor revisado e tecle Enter para ir à próxima despesa: aceita “480 mil”, “1,2 mi”, “-15%” ou “+10%”. O nome da despesa abre os detalhes, com a justificativa e os campos do sistema de origem.</p>`;
   $$('[data-f]', el).forEach(x => x.onclick = () => { filtro = x.dataset.f; render(); });
   $('#rAgr').onchange = e => { agrupar = e.target.value; fechados = new Set(); render(); };
+  if ($('#rZero')) $('#rZero').onchange = e => mudar(() => { db.ocultarSemPedido = e.target.checked; if (filtro === 'zeradas') filtro = 'todas'; });
   $('#rCols').onclick = () => menuColunas(cols);
   const bi = $('#rBusca'); bi.oninput = () => { busca = bi.value; const p = bi.selectionStart; render(); const n = $('#rBusca'); n.focus(); n.setSelectionRange(p, p); };
   $$('[data-ged]', el).forEach(x => x.onclick = () => editarGrupo(agrupar, x.dataset.ged, ls));

@@ -24,3 +24,7 @@ Depois da revisão, quem revisa também precisa devolver a cada time só o que �
 - Um arquivo de time passa no mesmo validador da base consolidada; quem lê sabe que é um recorte pelo `revisao.recorte`.
 - A soma dos arquivos por time é igual à base consolidada (testado em `financas/testes/teste-revisao.js`).
 - Grupos com o mesmo nome em times diferentes aparecem juntos ao agrupar por grupo; renomear vale para todas as linhas com aquele nome.
+
+## Revisão em 15/12/2026 (Revisão de Orçamento 1.5, contratos 1.8)
+
+A pedido do Fernando, o **nome do time** e o **responsável** passam a ser corrigidos no Preparar (tabela Pedidos recebidos) e o arquivo exportado sai **com os nomes novos**: `conteudo.origem.time` e `conteudo.origem.responsavel` (no modelo de finanças, o `lider` das linhas que tinham o líder antigo). Para não perder a ligação com o que chegou, os valores originais vão em `pedidos[].origemOriginal`, e `pedidos[].time` traz o nome na revisão. É a única exceção à regra "a ferramenta só acrescenta": nome de grupo de orçamento e responsável do grupo continuam em `_revisao`.
