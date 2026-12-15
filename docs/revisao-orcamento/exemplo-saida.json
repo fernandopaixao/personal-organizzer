@@ -1,0 +1,159 @@
+{
+  "schema": "gestao-orcamento-revisao/1",
+  "exercicio": 2027,
+  "moeda": "BRL",
+  "revisao": {
+    "por": "Executiva de Tecnologia",
+    "em": "2026-12-18T17:30:00-03:00",
+    "ferramenta": "revisao-orcamento 0.1",
+    "teto": {
+      "total": 7200000,
+      "opex": 5000000,
+      "capex": 2200000
+    },
+    "totais": {
+      "solicitado": 1234000,
+      "revisado": 1066000
+    }
+  },
+  "pedidos": [
+    {
+      "arquivo": "pagamentos.json",
+      "importadoEm": "2026-12-18T09:12:00-03:00",
+      "conteudo": {
+        "schema": "gestao-orcamento-pedido/1",
+        "exercicio": 2027,
+        "moeda": "BRL",
+        "origem": {
+          "time": "Pagamentos",
+          "timeId": "pagamentos",
+          "grupo": "Tecnologia de Canais",
+          "responsavel": "Ana Lima",
+          "enviadoEm": "2026-12-10T14:00:00-03:00"
+        },
+        "sistemaOrigem": "Planilha de orçamento 2027 v3",
+        "linhas": [
+          {
+            "id": "PAG-L01",
+            "descricao": "Squad terceirizada de antifraude",
+            "valor": 624000,
+            "categoria": "Pessoas",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 1,
+            "valorAnoAnterior": 576000,
+            "justificativa": "Sem a squad, o antifraude volta para o time interno e atrasa o PIX automático.",
+            "iniciativa": "PAG-042",
+            "fornecedor": "Fornecedor A",
+            "obrigatorio": true,
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4100",
+            "aprovadorOriginal": "Ana Lima",
+            "rateio": {
+              "matriz": 0.7,
+              "filial": 0.3
+            },
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 624000,
+              "diferenca": 0,
+              "prioridade": 1,
+              "comentario": "",
+              "avisos": []
+            }
+          },
+          {
+            "id": "PAG-L02",
+            "descricao": "Licenças de observabilidade",
+            "valor": 96000,
+            "categoria": "Ferramentas e licenças",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 3,
+            "valorAnoAnterior": 84000,
+            "justificativa": "Monitoração do checkout 24x7.",
+            "fornecedor": "Datadog",
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4101",
+            "aprovadorOriginal": "Ana Lima",
+            "_revisao": {
+              "decisao": "ajustado",
+              "valorRevisado": 84000,
+              "diferenca": -12000,
+              "prioridade": 6,
+              "comentario": "Manter no valor de 2026.",
+              "avisos": []
+            }
+          },
+          {
+            "id": "PAG-L03",
+            "descricao": "Nova esteira de conciliação",
+            "valor": 420000,
+            "categoria": "Projetos",
+            "natureza": "CAPEX",
+            "tipo": "novo",
+            "prioridadeTime": 2,
+            "justificativa": "Reduz 3 dias de fechamento contábil por mês.",
+            "iniciativa": "PAG-051",
+            "fornecedor": "Fornecedor B",
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4102",
+            "aprovadorOriginal": "Ana Lima",
+            "_revisao": {
+              "decisao": "ajustado",
+              "valorRevisado": 300000,
+              "diferenca": -120000,
+              "prioridade": 4,
+              "comentario": "Fazer em duas fases; a segunda volta no reforecast.",
+              "avisos": []
+            }
+          },
+          {
+            "id": "PAG-L04",
+            "descricao": "Certificação PCI anual",
+            "valor": 58000,
+            "categoria": "Compliance",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 1,
+            "valorAnoAnterior": 52000,
+            "justificativa": "Exigência regulatória; sem ela não processamos cartão.",
+            "fornecedor": "Auditoria X",
+            "obrigatorio": true,
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4103",
+            "aprovadorOriginal": "Ana Lima",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 58000,
+              "diferenca": 0,
+              "prioridade": 2,
+              "comentario": "",
+              "avisos": []
+            }
+          },
+          {
+            "id": "PAG-L05",
+            "descricao": "Treinamento em arquitetura de eventos",
+            "valor": 36000,
+            "categoria": "Pessoas",
+            "natureza": "OPEX",
+            "tipo": "novo",
+            "prioridadeTime": 5,
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4104",
+            "aprovadorOriginal": "Ana Lima",
+            "_revisao": {
+              "decisao": "cortado",
+              "valorRevisado": 0,
+              "diferenca": -36000,
+              "prioridade": null,
+              "comentario": "Sem justificativa; reapresentar no 2º semestre.",
+              "avisos": []
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

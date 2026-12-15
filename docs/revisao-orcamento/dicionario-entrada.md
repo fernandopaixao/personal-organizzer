@@ -1,0 +1,104 @@
+# Dicionário do JSON de entrada · Revisão de Orçamento
+
+Versão do formato: `gestao-orcamento-pedido/1` · 15/12/2026
+
+Este documento diz exatamente o que a ferramenta **Revisão de Orçamento** espera ler. Ele foi escrito para quem faz o de-para (pessoa ou IA) a partir do JSON original de cada time.
+
+## As três regras
+
+1. **Só três coisas são obrigatórias:** a lista `linhas`, e em cada linha a `descricao` e um valor (`valor` ou `meses`). Todo o resto é opcional e melhora a análise.
+2. **Nada se perde.** Qualquer campo que a ferramenta não conhece, em qualquer nível (raiz, `origem`, cada linha, objetos dentro da linha), é guardado do jeito que chegou e volta **idêntico, no mesmo lugar**, no arquivo exportado. Não é preciso apagar campos do original: pode mandar o registro inteiro e acrescentar os campos deste dicionário ao lado.
+3. **A ferramenta só acrescenta, nunca altera.** No arquivo exportado, cada linha é a linha original com uma única chave nova, `_revisao`, que traz a decisão da executiva. Por isso o nome `_revisao` é reservado: não use esse nome na entrada.
+
+## Raiz do arquivo
+
+| Campo | Tipo | Obrigatório | O que é | Exemplo |
+|---|---|---|---|---|
+| `schema` | texto | não | Identifica o formato. Se faltar, a ferramenta assume `gestao-orcamento-pedido/1`. | `"gestao-orcamento-pedido/1"` |
+| `exercicio` | número inteiro | não (recomendado) | Ano do orçamento pedido. Se faltar, a ferramenta usa o ano dos `meses` ou pergunta na importação. | `2027` |
+| `moeda` | texto, 3 letras | não | Código ISO da moeda. Padrão `BRL`. Arquivos de moedas diferentes não são somados. | `"BRL"` |
+| `origem` | objeto | não (recomendado) | Quem pede. Ver abaixo. | |
+| `linhas` | lista de objetos | **sim** | Os itens do pedido. Ver abaixo. | |
+
+## `origem`
+
+| Campo | Tipo | Obrigatório | O que é | Exemplo |
+|---|---|---|---|---|
+| `time` | texto | não (recomendado) | Nome do time como deve aparecer nas telas. Se faltar, usa o nome do arquivo. | `"Pagamentos"` |
+| `timeId` | texto | não | Identificador estável do time. Reimportar um arquivo com o mesmo `timeId` atualiza o time em vez de duplicar. Se faltar, é derivado do nome. | `"pagamentos"` |
+| `grupo` | texto | não | Grupo ou diretoria do time. Permite agrupar quando a executiva revisa vários grupos. | `"Tecnologia de Canais"` |
+| `responsavel` | texto | não | Quem responde pelo pedido. | `"Ana Lima"` |
+| `enviadoEm` | texto ISO 8601 | não | Quando o pedido foi gerado. | `"2026-12-10T14:00:00-03:00"` |
+
+## Cada item de `linhas`
+
+| Campo | Tipo | Obrigatório | O que é | Exemplo |
+|---|---|---|---|---|
+| `id` | texto | não (recomendado) | Identificador único da linha **dentro do arquivo**. Mantém a decisão ligada à linha quando o time reenvia o pedido. Se faltar, a ferramenta gera um e o guarda em `_revisao.idGerado`. | `"PAG-L07"` |
+| `descricao` | texto, até 160 caracteres | **sim** | O que está sendo pedido, em linguagem de quem decide. | `"Squad terceirizada de antifraude"` |
+| `valor` | número (reais, ponto decimal) | **sim**, se não houver `meses` | Valor total pedido para o exercício, em reais. **Não use centavos inteiros, nem texto com R$.** | `624000.00` |
+| `meses` | objeto `"AAAA-MM": número` | **sim**, se não houver `valor` | Valor pedido por mês, em reais. Se vier junto com `valor`, a soma dos meses precisa bater com `valor` (diferença até R$ 1); se não bater, a ferramenta avisa e usa `valor`. | `{"2027-01": 52000, "2027-02": 52000}` |
+| `categoria` | texto | não (recomendado) | Categoria de custo. Texto livre; a ferramenta agrupa por igualdade, ignorando maiúsculas e acentos. Sem categoria vira "Sem categoria". | `"Pessoas"` |
+| `natureza` | `"OPEX"` ou `"CAPEX"` | não (recomendado) | Tipo de gasto. Aceita também `"opex"`, `"capex"`, `"despesa"` (= OPEX) e `"investimento"` (= CAPEX). Sem natureza vira OPEX, com aviso. | `"OPEX"` |
+| `tipo` | `"recorrente"` ou `"novo"` | não | Recorrente: custo que já existe e continua. Novo: gasto que não existia. Alimenta a análise "novo x recorrente". | `"novo"` |
+| `valorAnoAnterior` | número (reais) | não | Quanto esta linha custou (ou foi orçada) no ano anterior. Alimenta a análise de crescimento. | `480000` |
+| `prioridadeTime` | número inteiro ≥ 1, ou `"alta"`, `"media"`, `"baixa"` | não | Prioridade que o próprio time dá (1 = mais importante). Serve de ponto de partida para a ordem da executiva. | `2` |
+| `justificativa` | texto | não (recomendado) | Por que o time precisa disso e o que acontece se não vier. Linhas sem justificativa aparecem em "Qualidade do pedido". | `"Exigência regulatória a partir de março"` |
+| `iniciativa` | texto | não | Código ou nome da iniciativa. Se for um código da Central (ex.: `PAG-042`), a ferramenta mostra o nome dela quando conhecer. | `"PAG-042"` |
+| `fornecedor` | texto | não | Fornecedor, se houver. Alimenta a análise de concentração. | `"Fornecedor A"` |
+| `centroCusto` | texto | não | Centro de custo contábil. | `"CC-1020"` |
+| `obrigatorio` | `true` ou `false` | não | Marca custo que não pode ser cortado (contrato, lei). A executiva ainda pode mexer, mas a tela avisa. | `true` |
+
+## Valores e formatos aceitos
+
+- **Dinheiro:** número em reais com ponto decimal (`1234.56`). Para tolerar de-paras imperfeitos, a ferramenta também aceita texto no formato brasileiro (`"1.234,56"` ou `"R$ 1.234,56"`) e avisa na importação. Valores negativos são recusados na linha (a linha entra marcada com erro).
+- **Datas e meses:** `AAAA-MM` nos meses; ISO 8601 em datas.
+- **Textos:** UTF-8. Espaços nas pontas são ignorados.
+- **Campos desconhecidos:** qualquer nome, qualquer tipo, qualquer profundidade. São preservados e exportados como chegaram; no CSV viram colunas extras com o caminho do campo (ex.: `extra.codigoSap`).
+
+## O que a ferramenta mostra ao importar
+
+Um relatório por arquivo: linhas lidas, total pedido, avisos (sem categoria, natureza assumida, soma dos meses diferente do valor, valor em texto convertido), erros que impedem a linha (sem descrição, sem valor, valor negativo) e a **lista dos campos não interpretados que serão preservados**. Assim quem fez o de-para confere se algum campo importante ficou com o nome errado.
+
+## Também lido sem de-para
+
+O `plano.json` que os times da Remessa já publicam (`gestao-financas-plano/1`) entra direto: cada linha vira uma linha do pedido com `valor` = soma do `budget` dos meses do ano escolhido (centavos convertidos para reais), `categoria`, `natureza` (`kind`), `iniciativa`, `fornecedor` e `centroCusto`.
+
+## Exemplo mínimo
+
+```json
+{ "linhas": [ { "descricao": "Licenças de observabilidade", "valor": 42000 } ] }
+```
+
+## Exemplo completo, com campos do sistema de origem preservados
+
+Ver `exemplo-pedido.json` nesta pasta. Os campos `codigoSap`, `aprovadorOriginal` e o objeto `rateio` não estão no dicionário: a ferramenta não os usa, mas eles voltam idênticos no exportado (`exemplo-saida.json`).
+
+## O que sai no arquivo exportado (`gestao-orcamento-revisao/1`)
+
+```json
+{
+  "schema": "gestao-orcamento-revisao/1",
+  "exercicio": 2027,
+  "moeda": "BRL",
+  "revisao": { "por": "…", "em": "…", "teto": { "total": 0, "opex": 0, "capex": 0 }, "totais": { "solicitado": 0, "revisado": 0 } },
+  "pedidos": [ { "arquivo": "pagamentos.json", "importadoEm": "…", "conteudo": { "…o JSON original inteiro, com cada linha acrescida de _revisao…" } } ]
+}
+```
+
+`_revisao` em cada linha:
+
+| Campo | O que é |
+|---|---|
+| `decisao` | `aprovado`, `ajustado`, `cortado` ou `em-espera` |
+| `valorRevisado` | Valor aprovado pela executiva (B), em reais |
+| `mesesRevisados` | Só quando a linha tinha `meses`: os meses revisados, proporcionais |
+| `diferenca` | `valorRevisado − valor` (negativo = corte) |
+| `prioridade` | Ordem da executiva (1 = primeira) |
+| `comentario` | Comentário da executiva para o time |
+| `idGerado` | Só quando a linha veio sem `id` |
+| `avisos` | Avisos da importação desta linha |
+
+## Texto para a IA que fará o de-para
+
+> Converta o JSON de origem para o formato `gestao-orcamento-pedido/1` descrito no dicionário. Não remova nenhum campo do original: mantenha todos e acrescente os campos do dicionário ao lado (`descricao`, `valor` ou `meses`, `categoria`, `natureza`, `tipo`, `prioridadeTime`, `justificativa`, `iniciativa`, `fornecedor`, `centroCusto`, `id`). Valores em reais como número com ponto decimal. Coloque as linhas do pedido numa lista `linhas` na raiz e os dados de quem pede em `origem`. Não use o nome `_revisao`. Quando não souber mapear um campo, deixe-o como está: ele será preservado.

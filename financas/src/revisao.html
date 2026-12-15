@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisão de Orçamento</title>
+<style>
+/*NUCLEO-CSS*/
+/* ---------------- Revisão de Orçamento: peças próprias ---------------- */
+.top .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* Barra do teto: presente em todas as páginas, logo abaixo do título */
+.teto{flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,auto)) minmax(160px,1fr);gap:4px 22px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;margin-top:4px}
+.teto .tv{display:flex;flex-direction:column;min-width:0}
+.teto .tv span{font-size:11px;color:var(--muted);font-weight:550;white-space:nowrap}
+.teto .tv b{font-family:var(--title);font-size:17px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.teto .tv.over b{color:var(--late)}.teto .tv.ok b{color:var(--ok)}
+.teto .tv button{color:var(--bv);font-size:11px;font-weight:600;margin-left:4px}
+.tm{position:relative;height:12px;border-radius:6px;background:var(--bv-soft);overflow:visible}
+.tm .a{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:repeating-linear-gradient(135deg,var(--bv-line) 0 4px,transparent 4px 8px);border:1px solid var(--bv-line)}
+.tm .b{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--bv)}
+.tm .x{position:absolute;top:0;bottom:0;border-radius:0 6px 6px 0;background:var(--late)}
+.tm .c{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);border-radius:1px}
+.teto .tm .c::after{content:'teto';position:absolute;top:-13px;left:50%;transform:translateX(-50%);font-size:9.5px;color:var(--muted);font-weight:600}
+@media (max-width:860px){.teto{grid-template-columns:repeat(2,minmax(0,1fr))}.teto .tm{grid-column:1/-1}}
+/* Linhas da revisão */
+.rv{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+.rv th{font-size:10.5px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--card);z-index:1}
+.rv td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rv .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rv tr.gh td{background:var(--bg);font-weight:650;border-bottom:1px solid var(--line);padding-top:10px;padding-bottom:10px}
+.rv tr.gh .gn{display:flex;align-items:center;gap:8px}.rv tr.gh .gn button.tg{width:18px;color:var(--muted)}
+.rv tr.gh .gn small{font-weight:500;color:var(--muted)}
+.rv tr.ln:hover td{background:var(--bv-soft)}
+.rv tr.ln.off td{color:var(--faint)}.rv tr.ln.off .ds b{text-decoration:line-through;text-decoration-color:var(--faint)}
+.rv .ds{min-width:220px;max-width:420px}.rv .ds b{font-weight:600;display:block;line-height:1.3;cursor:pointer}.rv .ds b:hover{color:var(--bv)}
+.rv .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.rv .ins-b{width:112px;text-align:right;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums;outline:none}
+.rv .ins-b:focus{border-color:var(--bv);box-shadow:0 0 0 3px var(--bv-soft)}
+.rv .ins-b.mud{border-color:var(--bv-mid);background:var(--bv-soft);font-weight:600}
+.rv tr.off .ins-b{opacity:.5}
+.dlt{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}.dlt.neg{color:var(--late)}.dlt.pos{color:var(--ok)}.dlt.zero{color:var(--faint);font-weight:500}
+.qb{display:inline-flex;gap:2px;white-space:nowrap}.qb button{font-size:11.5px;font-weight:600;color:var(--muted);padding:3px 6px;border-radius:6px;border:1px solid transparent}.qb button:hover{color:var(--bv);border-color:var(--bv-line);background:var(--card)}
+/* Interruptor liga/desliga */
+.sw{position:relative;width:34px;height:20px;border-radius:10px;background:var(--faint);flex:none;transition:background .15s;display:inline-block;vertical-align:middle}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+.sw[aria-checked="true"]{background:var(--bv)}.sw[aria-checked="true"]::after{transform:translateX(14px)}
+.sw:focus-visible{outline:2px solid var(--bv);outline-offset:2px}
+/* Situação */
+.st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;border:1px solid transparent}
+.st::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.st.pendente{color:var(--muted);background:transparent;border-color:var(--line)}
+.st.aprovado{color:var(--ok);background:var(--ok-soft)}
+.st.ajustado{color:var(--bv);background:var(--bv-soft)}
+.st.cortado{color:var(--late);background:var(--late-soft)}
+.st.espera{color:#8a6200;background:#fff5dc}
+button.st:hover{border-color:currentColor}
+/* Barras pareadas A x B */
+.pb{display:grid;grid-template-columns:minmax(90px,24%) 1fr auto;gap:12px 14px;align-items:center;font-size:12.5px}
+.pb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.pb .tr{position:relative;height:14px}
+.pb .tr .a{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:repeating-linear-gradient(135deg,var(--bv-line) 0 4px,transparent 4px 8px);border:1px solid var(--bv-line)}
+.pb .tr .b{position:absolute;left:0;top:3px;bottom:3px;border-radius:3px;background:var(--bv)}
+.pb .vl{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.pb .vl small{display:block;color:var(--muted);font-size:11px}
+/* O que fazer agora */
+.acao{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.acao:last-child{border-bottom:0}
+.acao .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--bv-soft);color:var(--bv);font-weight:700;font-size:13px}
+.acao .ic.late{background:var(--late-soft);color:var(--late)}.acao .ic.ok{background:var(--ok-soft);color:var(--ok)}
+.acao b{display:block;font-size:13px}.acao span{font-size:12px;color:var(--muted)}
+/* Prioridades */
+.pl{list-style:none;margin:0;padding:0}
+.pl li{display:grid;grid-template-columns:18px 30px minmax(0,1fr) 84px 140px 56px;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:6px;font-size:12.5px}
+.pl li.fora{background:var(--bg);color:var(--muted)}.pl li.fora .pn{background:var(--line);color:var(--muted)}
+.pl li.drag{opacity:.4}.pl li.alvo{box-shadow:0 -3px 0 var(--bv) inset}
+.pl .h{cursor:grab;color:var(--faint);text-align:center;font-size:15px;user-select:none}
+.pl .pn{width:30px;height:24px;border-radius:7px;background:var(--bv-soft);color:var(--bv);font-weight:700;display:grid;place-items:center;font-size:12px}
+.pl .t{min-width:0}.pl .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl .t span{display:block;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .cw small{display:block;font-size:11px;color:var(--muted);text-align:right;margin-bottom:3px;font-variant-numeric:tabular-nums}
+.pl .cum{position:relative;height:8px;border-radius:4px;background:var(--bv-soft)}.pl .cum i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--bv)}.pl li.fora .cum i{background:var(--late)}
+.pl .cum em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.pl .mv{display:flex;gap:2px}.pl .mv button{width:26px;height:24px;border-radius:6px;color:var(--muted);border:1px solid var(--line)}.pl .mv button:hover{color:var(--bv);border-color:var(--bv-line)}
+.agua{display:flex;align-items:center;gap:12px;margin:12px 0 12px;color:var(--late);font-size:12px;font-weight:650}
+.agua::before,.agua::after{content:'';flex:1;border-top:2px dashed currentColor}
+@media (max-width:900px){.pl li{grid-template-columns:18px 30px minmax(0,1fr) 84px 56px}.pl li .cw{display:none}}
+.prio{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 300px}@media (max-width:1100px){.prio{grid-template-columns:1fr}}
+.rv td.cat{white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+/* Detalhe da linha */
+.dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;font-size:12.5px}.dl div span{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.pres{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:12px}
+.pres table{width:100%;font-size:12px;border-collapse:collapse}.pres td{padding:3px 0;vertical-align:top}.pres td:first-child{color:var(--muted);width:40%;padding-right:10px}
+.drop{border:2px dashed var(--bv-line);border-radius:16px;padding:28px;text-align:center;background:var(--bv-soft);color:var(--bv-deep)}
+.drop.on{border-color:var(--bv);background:var(--card)}
+.rel{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:12.5px}
+.rel ul{margin:6px 0 0;padding-left:18px}.rel li{margin:2px 0}
+body.arrastando::after{content:'Solte os arquivos para importar';position:fixed;inset:12px;border:3px dashed var(--bv);border-radius:20px;background:rgba(34,58,210,.08);display:grid;place-items:center;font:600 20px var(--title);color:var(--bv);z-index:200;pointer-events:none}
+.welcome .card h1{font-family:var(--title);font-size:24px;margin:0 0 6px;letter-spacing:-.02em}
+.cont{display:flex;gap:12px;align-items:center;border:1.5px solid var(--bv);background:var(--bv-soft);border-radius:14px;padding:12px 14px;margin:16px 0 8px}
+.cont b{display:block}.cont span{font-size:12px;color:var(--muted)}
+.ex-c{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:980px){.ex-c{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="arqs" accept=".json,application/json" multiple hidden>
+<script>
+/*NUCLEO-JS*/
+</script>
+<script>
+/* =====================================================================
+   Revisão de Orçamento · pedidos dos times, cenário revisado e teto da executiva
+   - Lê pedidos em JSON (gestao-orcamento-pedido/1 ou o plano.json dos times) e guarda cada arquivo como chegou.
+   - O pedido (A) nunca muda; as decisões (B) ficam ao lado, por linha.
+   - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
+   - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
+   ===================================================================== */
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '0.1.0-prototipo';
+const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
+const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
+const EXEMPLO = /*EXEMPLO*/[]/*FIM-EXEMPLO*/;
+const EMAIL_PADRAO = /*EMAIL*/''/*FIM-EMAIL*/;
+const RAIZ_OK = ['schema', 'exercicio', 'moeda', 'origem', 'linhas'];
+const ORIGEM_OK = ['time', 'timeId', 'grupo', 'responsavel', 'enviadoEm'];
+const LINHA_OK = ['id', 'descricao', 'valor', 'meses', 'categoria', 'natureza', 'tipo', 'valorAnoAnterior', 'prioridadeTime', 'justificativa', 'iniciativa', 'fornecedor', 'centroCusto', 'obrigatorio'];
+
+let db = null, view = 'painel', arqH = null, salvoEm = null, gravando = false, hist = [], futuro = [];
+let filtro = 'todas', agrupar = 'time', busca = '', fechados = new Set(), dimAB = 'time', arrastado = null;
+
+/* ------------------------------- dados ------------------------------- */
+function novoDb() {
+  return { schema: TRABALHO, id: uid('rev-'), criadoEm: new Date().toISOString(), exercicio: new Date().getFullYear() + 1, moeda: 'BRL',
+    grupo: '', revisor: '', emailDestino: EMAIL_PADRAO, teto: { total: 0, opex: 0, capex: 0 }, senha: false, pedidos: [], dec: {}, ordem: [] };
+}
+const fm = c => fmtMoeda(c, db?.moeda || 'BRL');
+const fc = c => 'R$ ' + fmtCurto(c);
+const reais = c => Math.round(c) / 100;
+const cent = v => typeof v === 'number' ? Math.round(v * 100) : (parseValor(v) ?? null);
+const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const pctD = (b, a) => a ? (b - a) / a * 100 : 0;
+const pctTxtD = (b, a) => { if (!a) return ''; const p = pctD(b, a); return (p > 0 ? '+' : '') + p.toLocaleString('pt-BR', { maximumFractionDigits: Math.abs(p) < 10 ? 1 : 0 }) + '%'; };
+const sinal = c => (c > 0 ? '+' : c < 0 ? '−' : '') + fc(Math.abs(c)).replace('R$ ', 'R$ ');
+
+function natureza(v) { const s = semAcento(v); return s === 'capex' || s === 'investimento' ? 'CAPEX' : 'OPEX'; }
+function prioNum(p) { if (typeof p === 'number') return p; return { alta: 1, media: 2, baixa: 3 }[semAcento(p)] || 99; }
+
+// Valor pedido (A) de uma linha, em centavos, e os avisos da leitura
+function valorPedido(l, ped) {
+  const avisos = [];
+  if (ped.ehPlano) { const ms = l.months || {}; let s = 0; for (const [m, v] of Object.entries(ms)) if (m.startsWith(String(db.exercicio))) s += v.budget || 0; return { A: s, avisos }; }
+  let A = null;
+  if (l.valor != null) { A = cent(l.valor); if (typeof l.valor === 'string') avisos.push('valor em texto convertido'); }
+  if (l.meses && typeof l.meses === 'object') {
+    let s = 0; for (const v of Object.values(l.meses)) s += cent(v) || 0;
+    if (A == null) A = s; else if (Math.abs(s - A) > 100) avisos.push('soma dos meses diferente do valor');
+  }
+  return { A, avisos };
+}
+// Todas as linhas, achatadas, com a decisão de cada uma
+function linhas() {
+  const out = [];
+  for (const p of db.pedidos) {
+    const ls = p.ehPlano ? (p.conteudo.lines || []) : (p.conteudo.linhas || []);
+    ls.forEach((l, i) => {
+      const id = l.id != null ? String(l.id) : `#${i + 1}`;
+      const key = p.timeId + '|' + id;
+      const { A, avisos } = valorPedido(l, p);
+      if (A == null || A < 0) return;
+      const r = p.ehPlano
+        ? { desc: l.name, cat: catPlano(p, l.category), nat: natureza(l.kind), tipo: '', ant: null, pt: 99, just: '', ini: l.initiative || '', forn: l.supplier || '', cc: l.costCenter || '', obrig: false }
+        : { desc: l.descricao, cat: (l.categoria || 'Sem categoria').trim(), nat: natureza(l.natureza), tipo: l.tipo || '', ant: l.valorAnoAnterior != null ? cent(l.valorAnoAnterior) : null, pt: prioNum(l.prioridadeTime), just: (l.justificativa || '').trim(), ini: l.iniciativa || '', forn: l.fornecedor || '', cc: l.centroCusto || '', obrig: !!l.obrigatorio };
+      if (!p.ehPlano && !l.natureza) avisos.push('natureza assumida como OPEX');
+      const d = db.dec[key] || (db.dec[key] = { B: A, on: true, st: '', pr: 0, com: '', tocado: false });
+      out.push({ key, i, p, l, time: p.time, timeId: p.timeId, A, avisos, d, ...r, extras: p.ehPlano ? [] : extrasDe(l, LINHA_OK) });
+    });
+  }
+  return out;
+}
+function catPlano(p, id) { const c = (p.conteudo.categories || []).find(x => x.id === id); return c ? c.name : (id || 'Sem categoria'); }
+function extrasDe(o, ok) { return Object.keys(o || {}).filter(k => !ok.includes(k) && k !== '_revisao'); }
+const efetivo = r => r.d.on && r.d.st !== 'espera' ? r.d.B : 0;
+function situacao(r) {
+  if (!r.d.on || (r.d.B === 0 && r.A > 0)) return 'cortado';
+  if (r.d.st === 'espera') return 'espera';
+  if (!r.d.tocado) return 'pendente';
+  return r.d.B === r.A ? 'aprovado' : 'ajustado';
+}
+const NOME_ST = { pendente: 'A decidir', aprovado: 'Aprovado', ajustado: 'Ajustado', cortado: 'Cortado', espera: 'Em espera' };
+function totais(ls = linhas()) {
+  const t = { A: 0, B: 0, n: ls.length, decididas: 0, espera: 0, opexA: 0, opexB: 0, capexA: 0, capexB: 0, novoA: 0, novoB: 0 };
+  for (const r of ls) {
+    const b = efetivo(r); t.A += r.A; t.B += b;
+    if (situacao(r) !== 'pendente') t.decididas++;
+    if (r.d.st === 'espera' && r.d.on) t.espera += r.d.B;
+    if (r.nat === 'CAPEX') { t.capexA += r.A; t.capexB += b; } else { t.opexA += r.A; t.opexB += b; }
+    if (r.tipo === 'novo') { t.novoA += r.A; t.novoB += b; }
+  }
+  return t;
+}
+function agrupado(ls, dim) {
+  const m = new Map();
+  for (const r of ls) {
+    const k = dim === 'time' ? r.time : dim === 'categoria' ? r.cat : dim === 'natureza' ? r.nat : dim === 'iniciativa' ? (r.ini || 'Sem iniciativa') : r.desc;
+    if (!m.has(k)) m.set(k, { nome: k, ls: [], A: 0, B: 0 });
+    const g = m.get(k); g.ls.push(r); g.A += r.A; g.B += efetivo(r);
+  }
+  return [...m.values()];
+}
+// Ordem de prioridade: a da executiva; linhas novas entram pela regra obrigatório > prioridade do time > maior valor
+function ordenadas(ls = linhas()) {
+  const pos = new Map(db.ordem.map((k, i) => [k, i]));
+  const novos = ls.filter(r => !pos.has(r.key)).sort((a, b) => (b.obrig - a.obrig) || (a.pt - b.pt) || (b.A - a.A));
+  for (const r of novos) { pos.set(r.key, db.ordem.length); db.ordem.push(r.key); }
+  return ls.filter(r => pos.has(r.key)).sort((a, b) => pos.get(a.key) - pos.get(b.key));
+}
+// Onde a ordem de prioridade cruza o teto
+function linhaDagua(ls = linhas()) {
+  const ord = ordenadas(ls).filter(r => efetivo(r) > 0); let acc = 0, corte = ord.length;
+  ord.forEach((r, i) => { acc += efetivo(r); r.acum = acc; if (db.teto.total && acc > db.teto.total && corte === ord.length) corte = i; });
+  return { ord, corte };
+}
+// Sugestão para caber no teto: de baixo para cima, sem obrigatórios
+function sugestaoCorte(ls = linhas()) {
+  const t = totais(ls), exc = t.B - db.teto.total; if (!db.teto.total || exc <= 0) return null;
+  const ord = ordenadas(ls).filter(r => efetivo(r) > 0 && !r.obrig).reverse(); const sel = []; let s = 0;
+  for (const r of ord) { if (s >= exc) break; sel.push(r); s += efetivo(r); }
+  return s >= exc ? { sel, s, exc } : { sel, s, exc, insuf: true };
+}
+
+/* ------------------------- mudanças, desfazer e salvar ------------------------- */
+const estado = () => JSON.stringify({ dec: db.dec, ordem: db.ordem, teto: db.teto, pedidos: db.pedidos.map(p => p.timeId) });
+function mudar(fn, { rend = true, msg = '' } = {}) {
+  hist.push(JSON.stringify(db)); if (hist.length > 40) hist.shift(); futuro = [];
+  fn(); salvar(); if (rend) render();
+  if (msg) toastDesfazer(msg);
+}
+function desfazer() { if (!hist.length) return toast('Nada para desfazer.'); futuro.push(JSON.stringify(db)); db = JSON.parse(hist.pop()); salvar(); render(); toast('Desfeito.'); }
+function refazer() { if (!futuro.length) return; hist.push(JSON.stringify(db)); db = JSON.parse(futuro.pop()); salvar(); render(); }
+function toastDesfazer(msg) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `${esc(msg)} <button style="color:#9fb0ff;font-weight:650;margin-left:10px">Desfazer</button>`;
+  t.querySelector('button').onclick = () => { t.remove(); desfazer(); };
+  document.body.appendChild(t); setTimeout(() => t.remove(), 6000);
+}
+let salvarT = null;
+function salvar() {
+  db.salvoEm = new Date().toISOString();
+  try { localStorage.setItem(RASCUNHO, JSON.stringify(db)); salvoEm = db.salvoEm; } catch (e) { toast('Não deu para guardar o rascunho neste navegador: ' + e.message, 6000); }
+  if (arqH) { gravando = true; clearTimeout(salvarT); salvarT = setTimeout(gravarArquivo, 500); }
+  pintarSalvo();
+}
+async function gravarArquivo() {
+  try { const w = await arqH.createWritable(); await w.write(JSON.stringify(db, null, 1)); await w.close(); gravando = false; }
+  catch (e) { gravando = false; toast('Não deu para gravar no arquivo de trabalho: ' + e.message, 6000); }
+  pintarSalvo();
+}
+function pintarSalvo() {
+  const p = $('#tSalvo'); if (!p) return;
+  const h = salvoEm ? new Date(salvoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  p.innerHTML = gravando ? '<span class="led wait"></span>Salvando…' : arqH ? `<span class="led"></span>Salvo em ${esc(arqH.name)} · ${h}` : `<span class="led wait"></span>Rascunho neste navegador · ${h}`;
+  p.title = arqH ? 'Cada mudança é gravada no arquivo de trabalho e no rascunho deste navegador.' : 'Cada mudança fica guardada neste navegador. Clique para escolher também um arquivo de trabalho no disco.';
+}
+async function escolherArquivoTrabalho() {
+  if (typeof window.showSaveFilePicker !== 'function') return toast('Este navegador não grava arquivos direto. Use o Chrome ou o Edge; o rascunho continua guardado aqui.', 7000);
+  try {
+    arqH = await showSaveFilePicker({ suggestedName: `revisao-orcamento-${db.exercicio}${db.grupo ? '-' + slugify(db.grupo) : ''}.json`, types: [{ description: 'Revisão de orçamento', accept: { 'application/json': ['.json'] } }] });
+    kv.set(ARQ_KV, arqH); salvar(); toast('Arquivo de trabalho escolhido. A partir de agora cada mudança é gravada nele.');
+  } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
+}
+async function abrirArquivoTrabalho() {
+  try {
+    let h;
+    if (typeof window.showOpenFilePicker === 'function') { [h] = await showOpenFilePicker({ types: [{ description: 'Revisão de orçamento', accept: { 'application/json': ['.json'] } }] }); }
+    else return $('#arqs').click();
+    const o = JSON.parse(await (await h.getFile()).text());
+    if (o.schema !== TRABALHO) return toast('Este arquivo não é um exercício de revisão. Para trazer pedidos dos times, use Importar pedidos.', 7000);
+    db = o; arqH = h; kv.set(ARQ_KV, h); hist = []; salvar(); view = 'painel'; render();
+  } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
+}
+window.addEventListener('beforeunload', e => { if (gravando) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('keydown', e => {
+  if (!db || e.target.matches('input,textarea,select')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? refazer() : desfazer(); }
+});
+
+/* ------------------------------- importar ------------------------------- */
+function lerPedido(nome, texto) {
+  const rel = { arquivo: nome, erros: [], avisos: [], extras: new Set(), linhas: 0, total: 0 };
+  let o; try { o = JSON.parse(texto); } catch { rel.erros.push('O arquivo não é um JSON válido.'); return { rel }; }
+  if (o && o.schema === 'gestao-envelope/1') { rel.erros.push('Arquivo cifrado da Remessa: nesta versão, importe o pedido aberto (a leitura com a chave do time entra na versão final).'); return { rel }; }
+  if (o && o.schema === TRABALHO) { rel.erros.push('Este é um exercício de revisão salvo, não um pedido. Use “Abrir exercício salvo” na tela inicial.'); return { rel }; }
+  const ehPlano = o && o.schema === PLANO;
+  const ls = ehPlano ? o.lines : o && o.linhas;
+  if (!Array.isArray(ls) || !ls.length) { rel.erros.push(ehPlano ? 'O plano não tem linhas.' : 'Falta a lista "linhas" na raiz do arquivo.'); return { rel }; }
+  const org = o.origem || {};
+  const time = ehPlano ? (o.team?.name || o.source?.team) : (org.time || nome.replace(/\.json$/i, ''));
+  const timeId = ehPlano ? (o.team?.slug || o.source?.team || slugify(time)) : (org.timeId || slugify(time));
+  if (!ehPlano) {
+    extrasDe(o, RAIZ_OK).forEach(k => rel.extras.add(k)); extrasDe(org, ORIGEM_OK).forEach(k => rel.extras.add('origem.' + k));
+    if (o.exercicio && db.pedidos.length && +o.exercicio !== +db.exercicio) rel.avisos.push(`Pedido de ${o.exercicio}; o exercício em revisão é ${db.exercicio}.`);
+    if (o.moeda && o.moeda !== db.moeda) { rel.erros.push(`Moeda ${o.moeda} diferente da revisão (${db.moeda}): não dá para somar.`); return { rel }; }
+    if (ls.some(l => l && '_revisao' in l)) rel.avisos.push('Algumas linhas já trazem _revisao (nome reservado): o valor original foi mantido e será substituído no exportado.');
+  }
+  const ped = { arquivo: nome, importadoEm: new Date().toISOString(), time, timeId, grupo: ehPlano ? '' : (org.grupo || ''), ehPlano, conteudo: o };
+  const ids = new Set();
+  ls.forEach((l, i) => {
+    const r = `Linha ${i + 1}${l && l.id ? ` (${l.id})` : ''}`;
+    if (!l || typeof l !== 'object') { rel.erros.push(`${r}: não é um objeto.`); return; }
+    if (!ehPlano && !String(l.descricao || '').trim()) { rel.erros.push(`${r}: sem descrição; a linha fica de fora.`); return; }
+    const { A, avisos } = valorPedido(l, ped);
+    if (A == null) { rel.erros.push(`${r}: sem valor; a linha fica de fora.`); return; }
+    if (A < 0) { rel.erros.push(`${r}: valor negativo; a linha fica de fora.`); return; }
+    if (l.id != null) { if (ids.has(String(l.id))) rel.avisos.push(`${r}: id repetido no arquivo.`); ids.add(String(l.id)); }
+    if (!ehPlano) {
+      avisos.forEach(a => rel.avisos.push(`${r}: ${a}.`));
+      if (!l.categoria) rel.avisos.push(`${r}: sem categoria.`);
+      if (!l.natureza) rel.avisos.push(`${r}: natureza assumida como OPEX.`);
+      extrasDe(l, LINHA_OK).forEach(k => rel.extras.add(k));
+    }
+    rel.linhas++; rel.total += A;
+  });
+  rel.time = time; rel.ehPlano = ehPlano;
+  return { rel, ped: rel.linhas ? ped : null };
+}
+async function importarArquivos(files) {
+  if (!files.length) return;
+  if (!db) { db = novoDb(); }
+  const res = [];
+  for (const f of files) res.push(lerPedido(f.name, await f.text()));
+  const ok = res.filter(r => r.ped);
+  if (ok.length) mudar(() => {
+    for (const { ped } of ok) {
+      if (!db.pedidos.length && ped.conteudo.exercicio) db.exercicio = +ped.conteudo.exercicio;
+      if (!db.grupo && ped.grupo) db.grupo = ped.grupo;
+      const i = db.pedidos.findIndex(p => p.timeId === ped.timeId);
+      if (i >= 0) { ped.substituiu = db.pedidos[i].importadoEm; db.pedidos[i] = ped; } else db.pedidos.push(ped);
+    }
+  }, { rend: false });
+  relatorioImportacao(res);
+  render();
+}
+function relatorioImportacao(res) {
+  const html = res.map(({ rel, ped }) => `<div class="rel">
+    <div class="row"><b>${esc(rel.time || rel.arquivo)}</b><span class="code faint">${esc(rel.arquivo)}</span><span class="grow"></span>
+      ${ped ? `<span class="chip ok">${ped.substituiu ? 'Atualizado' : 'Importado'}</span>` : '<span class="chip late">Não importado</span>'}</div>
+    ${ped ? `<div class="small muted" style="margin-top:4px">${rel.linhas} linha${rel.linhas === 1 ? '' : 's'} · ${fm(rel.total)} pedidos${rel.ehPlano ? ' · lido do plano.json do time (orçado do ano)' : ''}${ped.substituiu ? ' · as decisões já tomadas nas linhas de mesmo id foram mantidas' : ''}</div>` : ''}
+    ${rel.erros.length ? `<ul class="latec">${rel.erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+    ${rel.avisos.length ? `<details style="margin-top:6px"><summary class="small">${rel.avisos.length} aviso${rel.avisos.length === 1 ? '' : 's'}</summary><ul class="small muted">${rel.avisos.map(e => `<li>${esc(e)}</li>`).join('')}</ul></details>` : ''}
+    ${rel.extras.size ? `<div class="small" style="margin-top:6px"><span class="muted">Campos não interpretados, preservados no exportado:</span> ${[...rel.extras].map(k => `<span class="chip code">${esc(k)}</span>`).join(' ')}</div>` : ''}
+  </div>`).join('');
+  perguntar('Importação dos pedidos', `<p class="small muted" style="margin:0">Confira o que foi lido. Campos com nome fora do dicionário não são usados nas telas, mas voltam idênticos no arquivo exportado.</p>${html}`, [['ok', 'Continuar', 'pri']], 'wide');
+}
+function abrirImportar() {
+  const d = modal(`<div class="mh"><h2>Importar pedidos dos times</h2><span class="grow"></span><button class="btn ghost" data-x>Fechar</button></div>
+    <div class="mb"><div class="drop" id="dz"><b style="font-size:15px">Arraste os arquivos JSON para cá</b><div class="small" style="margin:6px 0 14px">um arquivo por time · pode trazer vários de uma vez</div><button class="btn pri" id="dzB">Escolher arquivos</button></div>
+    <p class="small muted" style="margin:14px 0 0">Aceita o pedido de orçamento (<span class="code">${PEDIDO}</span>) e o <span class="code">plano.json</span> que os times já publicam. Se um time mandar o pedido de novo, ele é atualizado e as decisões nas linhas de mesmo id continuam.</p></div>`);
+  $('[data-x]', d).onclick = fecharModal;
+  $('#dzB', d).onclick = () => $('#arqs').click();
+  const dz = $('#dz', d);
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on');
+  dz.ondrop = e => { e.preventDefault(); e.stopPropagation(); fecharModal(); importarArquivos([...e.dataTransfer.files]); };
+}
+$('#arqs').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = '';
+  if (fs.length === 1 && !db) { try { const o = JSON.parse(await fs[0].text()); if (o.schema === TRABALHO) { db = o; salvar(); render(); return; } } catch {} }
+  fecharModal(); importarArquivos(fs);
+};
+let arrastoN = 0;
+document.addEventListener('dragenter', e => { if (e.dataTransfer?.types?.includes('Files')) { arrastoN++; document.body.classList.add('arrastando'); } });
+document.addEventListener('dragleave', () => { if (--arrastoN <= 0) { arrastoN = 0; document.body.classList.remove('arrastando'); } });
+document.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); arrastoN = 0; document.body.classList.remove('arrastando'); importarArquivos([...e.dataTransfer.files]); });
+
+/* ------------------------------- exportar ------------------------------- */
+const clone = o => JSON.parse(JSON.stringify(o));
+function montarSaida() {
+  const ls = linhas(), t = totais(ls), porKey = new Map(ls.map(r => [r.key, r]));
+  const { ord } = linhaDagua(ls), prio = new Map(ord.map((r, i) => [r.key, i + 1]));
+  return {
+    schema: SAIDA, exercicio: db.exercicio, moeda: db.moeda,
+    revisao: { id: db.id, grupo: db.grupo, por: db.revisor, em: isoComFuso(), ferramenta: `${TOOL} ${TOOL_VERSION}`,
+      teto: { total: reais(db.teto.total), opex: reais(db.teto.opex), capex: reais(db.teto.capex) },
+      totais: { solicitado: reais(t.A), revisado: reais(t.B), diferenca: reais(t.B - t.A), emEspera: reais(t.espera) } },
+    pedidos: db.pedidos.map(p => {
+      const c = clone(p.conteudo), ls2 = p.ehPlano ? c.lines : c.linhas;
+      ls2.forEach((l, i) => {
+        const id = l.id != null ? String(l.id) : `#${i + 1}`, r = porKey.get(p.timeId + '|' + id); if (!r) return;
+        const st = situacao(r), B = efetivo(r);
+        l._revisao = { decisao: st === 'pendente' ? 'aprovado' : st, valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, comentario: r.d.com || '',
+          ...(st === 'pendente' ? { semDecisaoExplicita: true } : {}), ...(l.id == null ? { idGerado: id } : {}), ...(r.avisos.length ? { avisos: r.avisos } : {}) };
+        if (!p.ehPlano && l.meses && r.A) { const f = B / r.A; l._revisao.mesesRevisados = Object.fromEntries(Object.entries(l.meses).map(([m, v]) => [m, Math.round((cent(v) || 0) * f) / 100])); }
+      });
+      return { arquivo: p.arquivo, importadoEm: p.importadoEm, conteudo: c };
+    })
+  };
+}
+function achatar(o, pre = '', out = {}) {
+  for (const [k, v] of Object.entries(o || {})) { const n = pre ? pre + '.' + k : k; if (v && typeof v === 'object' && !Array.isArray(v)) achatar(v, n, out); else out[n] = Array.isArray(v) ? JSON.stringify(v) : v; }
+  return out;
+}
+function montarCsv() {
+  const ls = linhas(), { ord } = linhaDagua(ls), prio = new Map(ord.map((r, i) => [r.key, i + 1]));
+  const num = c => reais(c).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+  const cel = v => { const s = v == null ? '' : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const extrasCols = new Set(); const extrasPorLinha = ls.map(r => { const o = {}; for (const k of r.extras) Object.assign(o, achatar({ [k]: r.l[k] })); Object.keys(o).forEach(k => extrasCols.add(k)); return o; });
+  const ex = [...extrasCols].sort();
+  const cab = ['exercicio', 'grupo', 'time', 'arquivo', 'id', 'descricao', 'categoria', 'natureza', 'tipo', 'iniciativa', 'fornecedor', 'centroCusto', 'obrigatorio', 'prioridadeTime', 'valorAnoAnterior', 'solicitado', 'revisado', 'diferenca', 'diferencaPct', 'decisao', 'prioridadeExecutiva', 'comentario', 'justificativa', ...ex.map(k => 'extra.' + k)];
+  const rows = ls.map((r, i) => { const B = efetivo(r), st = situacao(r); return [db.exercicio, db.grupo, r.time, r.p.arquivo, r.l.id ?? `#${r.i + 1}`, r.desc, r.cat, r.nat, r.tipo, r.ini, r.forn, r.cc, r.obrig ? 'sim' : '', r.pt === 99 ? '' : r.pt, r.ant == null ? '' : num(r.ant), num(r.A), num(B), num(B - r.A), r.A ? pctD(B, r.A).toFixed(1).replace('.', ',') : '', NOME_ST[st === 'pendente' ? 'aprovado' : st], prio.get(r.key) || '', r.d.com, r.just, ...ex.map(k => extrasPorLinha[i][k])]; });
+  return '﻿' + [cab, ...rows].map(r => r.map(cel).join(';')).join('\r\n');
+}
+function nomeBase() { return `revisao-orcamento-${db.exercicio}${db.grupo ? '-' + slugify(db.grupo) : ''}-${hojeISO()}`; }
+function b64utf8(s) { return b64.enc(te.encode(s)).replace(/.{76}/g, '$&\r\n'); }
+function montarEml() {
+  const t = totais(), para = db.emailDestino.trim(), base = nomeBase();
+  const assunto = `Revisão de orçamento ${db.exercicio}${db.grupo ? ' · ' + db.grupo : ''} · ${new Date().toLocaleDateString('pt-BR')}`;
+  const porTime = agrupado(linhas(), 'time').map(g => `<tr><td style="padding:4px 12px 4px 0">${esc(g.nome)}</td><td style="padding:4px 12px;text-align:right">${fm(g.A)}</td><td style="padding:4px 12px;text-align:right"><b>${fm(g.B)}</b></td><td style="padding:4px 0;text-align:right">${pctTxtD(g.B, g.A)}</td></tr>`).join('');
+  const corpo = `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#161a23">
+    <p>Segue a revisão do orçamento ${db.exercicio}${db.grupo ? ` do grupo <b>${esc(db.grupo)}</b>` : ''}${db.revisor ? `, feita por ${esc(db.revisor)}` : ''}.</p>
+    <p>Solicitado: <b>${fm(t.A)}</b><br>Revisado: <b>${fm(t.B)}</b> (${pctTxtD(t.B, t.A)})<br>${db.teto.total ? `Teto: <b>${fm(db.teto.total)}</b> · ${t.B > db.teto.total ? `<span style="color:#c4574f">${fm(t.B - db.teto.total)} acima do teto</span>` : `folga de ${fm(db.teto.total - t.B)}`}` : ''}</p>
+    <table style="border-collapse:collapse;font-size:13px"><tr style="color:#6f7689"><td style="padding:4px 12px 4px 0">Time</td><td style="padding:4px 12px;text-align:right">Solicitado</td><td style="padding:4px 12px;text-align:right">Revisado</td><td style="text-align:right">Diferença</td></tr>${porTime}</table>
+    <p style="color:#6f7689;font-size:12px">Anexos: ${base}.json (base completa, com os pedidos originais e as decisões) e ${base}.csv (uma linha por item, para Excel ou Power BI).</p></div>`;
+  const B = 'rev-' + Math.random().toString(36).slice(2);
+  const enc = s => `=?UTF-8?B?${b64.enc(te.encode(s))}?=`;
+  const anexo = (nome, tipo, texto) => `--${B}\r\nContent-Type: ${tipo}; name="${nome}"\r\nContent-Disposition: attachment; filename="${nome}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64utf8(texto)}\r\n`;
+  return [`To: ${para}`, `Subject: ${enc(assunto)}`, 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`, '',
+    `--${B}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64utf8(corpo)}\r\n`
+    + anexo(base + '.json', 'application/json', JSON.stringify(montarSaida(), null, 1)) + anexo(base + '.csv', 'text/csv', montarCsv()) + `--${B}--\r\n`].join('\r\n');
+}
+
+/* ------------------------------- interface ------------------------------- */
+const ICO = {
+  painel: '<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+  revisao: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>',
+  prioridades: '<svg viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M14 6h7M14 12h5M14 18h3"/></svg>',
+  ab: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="9" width="7" height="11" rx="1.5"/></svg>',
+  exportar: '<svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>',
+  ajustes: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>'
+};
+const NAV = [['painel', 'Painel'], ['revisao', 'Revisão'], ['prioridades', 'Prioridades'], ['ab', 'A-B'], ['exportar', 'Exportar'], ['ajustes', 'Ajustes']];
+const TITULO = { painel: 'Painel', revisao: 'Revisão das linhas', prioridades: 'Prioridades', ab: 'A-B · solicitado x revisado', exportar: 'Exportar e enviar', ajustes: 'Ajustes' };
+
+function render() {
+  if (!db || !db.pedidos.length) return boasVindas();
+  const ls = linhas(), pend = ls.filter(r => situacao(r) === 'pendente').length;
+  $('#app').innerHTML = `<nav class="rail"><div class="logo">ORÇ</div>${NAV.map(([k, n]) => `<button class="nv ${view === k ? 'on' : ''}" data-v="${k}">${ICO[k]}${n}${k === 'revisao' && pend ? `<span class="b">${pend}</span>` : ''}</button>`).join('')}</nav>
+    <main class="main"><header class="top" id="topo"></header><div id="pg"></div></main>`;
+  $$('.nv').forEach(b => b.onclick = () => { view = b.dataset.v; render(); scrollTo(0, 0); });
+  topo(ls);
+  ({ painel: vPainel, revisao: vRevisao, prioridades: vPrioridades, ab: vAB, exportar: vExportar, ajustes: vAjustes })[view]($('#pg'), ls);
+}
+function topo(ls) {
+  const t = totais(ls), teto = db.teto.total, dif = teto ? t.B - teto : 0, max = Math.max(t.A, teto, t.B, 1) * 1.02, pc = v => (v / max * 100).toFixed(2) + '%';
+  $('#topo').innerHTML = `<div><h1>${esc(TITULO[view])}</h1><div class="sub">Orçamento ${db.exercicio}${db.grupo ? ' · ' + esc(db.grupo) : ''} · ${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} · ${db.moeda}</div></div>
+    <span class="grow"></span><div class="acts"><button class="pill" id="tSalvo"></button><button class="btn" id="tImp">Importar pedidos</button>${hist.length ? '<button class="btn ghost" id="tDesf" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>' : ''}${view !== 'exportar' ? '<button class="btn pri" id="tExp">Exportar e enviar</button>' : ''}</div>
+    <div class="teto" role="group" aria-label="Orçamento contra o teto">
+      <div class="tv"><span>Solicitado pelos times</span><b>${fc(t.A)}</b></div>
+      <div class="tv"><span>Revisado</span><b>${fc(t.B)}</b></div>
+      <div class="tv"><span>Teto da executiva<button id="tTeto">${teto ? 'editar' : 'definir'}</button></span><b>${teto ? fc(teto) : '<span class="faint">—</span>'}</b></div>
+      <div class="tv ${!teto ? '' : dif > 0 ? 'over' : 'ok'}"><span>${!teto ? 'Defina o teto' : dif > 0 ? 'Acima do teto' : 'Folga'}</span><b>${teto ? fc(Math.abs(dif)) : '<span class="faint">—</span>'}</b></div>
+      <div class="tm" title="Hachurado: solicitado · azul: revisado · vermelho: o que passa do teto"><div class="a" style="width:${pc(t.A)}"></div><div class="b" style="width:${pc(teto && t.B > teto ? teto : t.B)}"></div>${teto && t.B > teto ? `<div class="x" style="left:${pc(teto)};width:${pc(t.B - teto)}"></div>` : ''}${teto ? `<div class="c" style="left:${pc(teto)}"></div>` : ''}</div>
+    </div>`;
+  pintarSalvo();
+  $('#tSalvo').onclick = () => arqH ? toast(`Gravando em ${arqH.name} e no rascunho deste navegador.`) : escolherArquivoTrabalho();
+  $('#tImp').onclick = abrirImportar;
+  if ($('#tExp')) $('#tExp').onclick = () => { view = 'exportar'; render(); };
+  if ($('#tDesf')) $('#tDesf').onclick = desfazer;
+  $('#tTeto').onclick = editarTeto;
+}
+async function editarTeto() {
+  const t = totais(), v = c => c ? reais(c).toLocaleString('pt-BR') : '';
+  const r = await perguntar('Teto da executiva', `<p class="small muted" style="margin-top:0">O orçamento total que a executiva tem para ${db.exercicio}. Pode digitar “7,2 mi”, “7.200.000” ou “7200 mil”. A divisão em OPEX e CAPEX é opcional.</p>
+    <div class="field"><span>Teto total</span><input class="sin" id="tt" value="${v(db.teto.total)}" placeholder="ex.: 7,2 mi"></div>
+    <div class="f2"><div class="field"><span>Teto de OPEX (opcional)</span><input class="sin" id="to" value="${v(db.teto.opex)}"></div><div class="field"><span>Teto de CAPEX (opcional)</span><input class="sin" id="tc" value="${v(db.teto.capex)}"></div></div>
+    <p class="small muted">Os times pediram ${fm(t.A)} (${fm(t.opexA)} OPEX e ${fm(t.capexA)} CAPEX).</p>`, [['no', 'Cancelar'], ['ok', 'Salvar teto', 'pri']]);
+  if (r !== 'ok') return;
+  const tt = parseValor($('#tt')?.value) || 0, to = parseValor($('#to')?.value) || 0, tc = parseValor($('#tc')?.value) || 0;
+  mudar(() => { db.teto = { total: tt || to + tc, opex: to, capex: tc }; });
+}
+const chipsLinha = r => [r.tipo === 'novo' ? '<span class="chip bv">novo</span>' : r.tipo === 'recorrente' ? '<span class="chip">recorrente</span>' : '', r.obrig ? '<span class="chip late">obrigatório</span>' : '', r.ini ? `<span class="chip code">${esc(r.ini)}</span>` : '', !r.just && !r.p.ehPlano ? '<span class="chip" style="border:1px dashed var(--faint)">sem justificativa</span>' : ''].join('');
+function stBtn(r) { const s = situacao(r); return `<button class="st ${s}" data-det="${esc(r.key)}" title="Abrir a linha">${NOME_ST[s]}</button>`; }
+const dltHtml = (b, a) => { const d = b - a; return `<span class="dlt ${d < 0 ? 'neg' : d > 0 ? 'pos' : 'zero'}">${d ? sinal(d) : '—'}</span>`; };
+function pares(itens) {
+  const max = Math.max(1, ...itens.map(x => Math.max(x.A, x.B))), pc = v => (v / max * 100).toFixed(2) + '%';
+  return `<div class="pb">${itens.map(x => `<div class="nm" title="${esc(x.nome)}">${x.rot || esc(x.nome)}</div><div class="tr" title="Solicitado ${fm(x.A)} · revisado ${fm(x.B)}"><div class="a" style="width:${pc(x.A)}"></div><div class="b" style="width:${pc(x.B)}"></div></div><div class="vl"><b>${fc(x.B)}</b><small>de ${fc(x.A)} · ${x.A === x.B ? 'igual' : pctTxtD(x.B, x.A)}</small></div>`).join('')}</div>
+    <div class="legend" style="margin-top:12px"><span><i style="background:repeating-linear-gradient(135deg,var(--bv-line) 0 3px,transparent 3px 6px);border:1px solid var(--bv-line)"></i>Solicitado (A)</span><span><i style="background:var(--bv)"></i>Revisado (B)</span></div>`;
+}
+
+/* --- Painel --- */
+function vPainel(el, ls) {
+  const t = totais(ls), teto = db.teto.total, dif = teto ? t.B - teto : 0, sug = sugestaoCorte(ls);
+  const semJ = ls.filter(r => !r.just && !r.p.ehPlano && efetivo(r) > 0), cresc = ls.filter(r => r.ant && pctD(r.A, r.ant) > 20 && efetivo(r) > 0);
+  const pend = ls.filter(r => situacao(r) === 'pendente');
+  const acoes = [];
+  if (!teto) acoes.push(['!', 'late', 'Defina o teto da executiva', 'Sem o teto, não dá para saber quanto cortar.', '<button class="btn sm pri" data-a="teto">Definir teto</button>']);
+  if (sug && !sug.insuf) acoes.push(['−', 'late', `Faltam ${fc(sug.exc)} para caber no teto`, `Desligar as ${sug.sel.length} linha${sug.sel.length === 1 ? '' : 's'} de menor prioridade (que não são obrigatórias) libera ${fc(sug.s)}: ${sug.sel.slice(0, 3).map(r => esc(r.desc)).join(', ')}${sug.sel.length > 3 ? '…' : ''}`, '<button class="btn sm" data-a="ver-sug">Ver</button> <button class="btn sm pri" data-a="aplicar-sug">Desligar</button>']);
+  if (sug && sug.insuf) acoes.push(['−', 'late', `Faltam ${fc(sug.exc)} para caber no teto`, 'Mesmo desligando tudo que não é obrigatório, não fecha: será preciso reduzir linhas obrigatórias ou rever o teto.', '<button class="btn sm" data-a="prio">Ver prioridades</button>']);
+  if (teto && dif <= 0) acoes.push(['✓', 'ok', `Cabe no teto, com folga de ${fc(-dif)}`, 'Confira o A-B e exporte quando estiver pronto.', '<button class="btn sm pri" data-a="ab">Ver A-B</button>']);
+  for (const [n, b, a, cap] of [['OPEX', t.opexB, t.opexA, db.teto.opex], ['CAPEX', t.capexB, t.capexA, db.teto.capex]]) if (cap && b > cap) acoes.push(['!', 'late', `${n} está ${fc(b - cap)} acima do teto de ${n}`, `Revisado ${fc(b)} contra teto de ${fc(cap)}. O total pode caber e ${n} não.`, `<button class="btn sm" data-a="nat-${n}">Ver linhas de ${n}</button>`]);
+  if (pend.length) acoes.push([String(pend.length), '', `${pend.length} linha${pend.length === 1 ? '' : 's'} ainda sem decisão`, `Somam ${fc(pend.reduce((s, r) => s + r.A, 0))}. Enquanto não decidir, contam pelo valor pedido.`, '<button class="btn sm" data-a="pend">Revisar</button>']);
+  if (cresc.length) acoes.push(['↑', '', `${cresc.length} linha${cresc.length === 1 ? '' : 's'} crescendo mais de 20% sobre o ano anterior`, `${cresc.slice(0, 2).map(r => `${esc(r.desc)} (${pctTxtD(r.A, r.ant)})`).join(', ')}${cresc.length > 2 ? '…' : ''}`, '<button class="btn sm" data-a="cresc">Ver</button>']);
+  if (semJ.length) acoes.push(['?', '', `${semJ.length} linha${semJ.length === 1 ? '' : 's'} sem justificativa`, `Somam ${fc(semJ.reduce((s, r) => s + r.A, 0))}. Bons candidatos a “em espera”.`, '<button class="btn sm" data-a="semj">Ver</button>']);
+  const tm = agrupado(ls, 'time').sort((a, b) => b.A - a.A), ct = agrupado(ls, 'categoria').sort((a, b) => b.A - a.A);
+  const meter = (k, a, b, cap) => { const mx = Math.max(a, b, cap, 1) * 1.02, pc = v => (v / mx * 100).toFixed(2) + '%'; return `<div style="margin-bottom:14px"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${k}</b><span class="small"><b>${fc(b)}</b> <span class="muted">de ${fc(a)} pedidos${cap ? ` · teto ${fc(cap)}` : ''}</span></span></div><div class="tm"><div class="a" style="width:${pc(a)}"></div><div class="b" style="width:${pc(cap && b > cap ? cap : b)}"></div>${cap && b > cap ? `<div class="x" style="left:${pc(cap)};width:${pc(b - cap)}"></div>` : ''}${cap ? `<div class="c" style="left:${pc(cap)}"></div>` : ''}</div></div>`; };
+  el.innerHTML = `<div class="inss">
+      ${cardLeitura({ hi: true, k: `Revisado para ${db.exercicio}`, v: fm(t.B), pct: teto ? t.B / teto : null, s: !teto ? 'Defina o teto para ver a distância' : dif > 0 ? `<b>${fm(dif)}</b> acima do teto de ${fc(teto)}` : `Folga de <b>${fm(-dif)}</b> no teto de ${fc(teto)}` })}
+      ${cardLeitura({ k: 'Solicitado pelos times', v: fm(t.A), s: `${db.pedidos.length} times · ${t.n} linhas · revisado ${pctTxtD(t.B, t.A) || 'igual'}` })}
+      ${cardLeitura({ k: 'Linhas decididas', v: `${t.decididas}<span class="faint" style="font-size:15px"> / ${t.n}</span>`, pct: t.n ? t.decididas / t.n : 0, s: t.decididas === t.n ? 'Todas decididas' : `${t.n - t.decididas} a decidir` })}
+      ${cardLeitura({ k: 'Novo x recorrente', v: t.A ? Math.round(t.novoA / t.A * 100) + '% novo' : '—', pct: t.A ? t.novoA / t.A : 0, s: `Gasto novo: <b>${fc(t.novoB)}</b> de ${fc(t.novoA)} pedidos` })}
+    </div>
+    <div class="g21">
+      <div class="card"><p class="lbl">O que fazer agora</p>${acoes.map(([ic, c, b, s, btn]) => `<div class="acao"><div class="ic ${c}">${ic}</div><div><b>${b}</b><span>${s}</span></div><div class="row" style="flex-wrap:nowrap">${btn}</div></div>`).join('') || '<div class="empty">Tudo em ordem.</div>'}</div>
+      <div class="card"><p class="lbl">OPEX e CAPEX</p>${meter('OPEX', t.opexA, t.opexB, db.teto.opex)}${meter('CAPEX', t.capexA, t.capexB, db.teto.capex)}
+        ${t.espera ? `<p class="small muted" style="margin:4px 0 0">Em espera, fora do revisado: <b>${fc(t.espera)}</b></p>` : ''}${!db.teto.opex && !db.teto.capex ? '<p class="small muted" style="margin:4px 0 0">Sem teto separado para OPEX e CAPEX. <button class="bvc small" data-a="teto">Definir</button></p>' : ''}</div>
+    </div>
+    <div class="ex-c">
+      <div class="card"><div class="row"><p class="lbl" style="margin:0">Times · solicitado x revisado</p><span class="grow"></span><button class="btn sm ghost" data-a="ab">Ver A-B</button></div><div style="margin-top:12px">${pares(tm.map(g => ({ ...g, rot: `<button class="bvc" data-tm="${esc(g.nome)}">${esc(g.nome)}</button>` })))}</div></div>
+      <div class="card"><p class="lbl">Categorias · solicitado x revisado</p>${pares(ct)}</div>
+    </div>
+    <div class="card"><p class="lbl">Maiores pedidos</p><div class="scroll"><table class="t"><tr><th>Linha</th><th>Time</th><th class="n">Solicitado</th><th class="n">Revisado</th><th class="n">Diferença</th><th>Situação</th></tr>
+      ${[...ls].sort((a, b) => b.A - a.A).slice(0, 6).map(r => `<tr><td><b>${esc(r.desc)}</b></td><td class="muted">${esc(r.time)}</td><td class="n">${fm(r.A)}</td><td class="n">${fm(efetivo(r))}</td><td class="n">${dltHtml(efetivo(r), r.A)}</td><td>${stBtn(r)}</td></tr>`).join('')}</table></div></div>`;
+  $$('[data-a]', el).forEach(b => b.onclick = () => {
+    const a = b.dataset.a;
+    if (a === 'teto') return editarTeto();
+    if (a === 'ab') { view = 'ab'; return render(); }
+    if (a === 'prio' || a === 'ver-sug') { view = 'prioridades'; return render(); }
+    if (a === 'pend') { view = 'revisao'; filtro = 'pendente'; return render(); }
+    if (a === 'cresc') { view = 'revisao'; filtro = 'cresc'; return render(); }
+    if (a.startsWith('nat-')) { view = 'revisao'; agrupar = 'natureza'; filtro = 'todas'; fechados = new Set(['OPEX', 'CAPEX'].filter(x => x !== a.slice(4))); return render(); }
+    if (a === 'semj') { view = 'revisao'; filtro = 'semj'; return render(); }
+    if (a === 'aplicar-sug') mudar(() => sug.sel.forEach(r => { r.d.on = false; r.d.tocado = true; }), { msg: `${sug.sel.length} linhas desligadas · ${fc(sug.s)} liberados.` });
+  });
+  $$('[data-tm]', el).forEach(b => b.onclick = () => { view = 'revisao'; agrupar = 'time'; busca = ''; filtro = 'todas'; fechados = new Set(agrupado(ls, 'time').map(g => g.nome).filter(n => n !== b.dataset.tm)); render(); });
+  $$('[data-det]', el).forEach(b => b.onclick = () => detalhe(b.dataset.det));
+}
+
+/* --- Revisão --- */
+function vRevisao(el, ls) {
+  const conta = s => ls.filter(r => situacao(r) === s).length;
+  const FILTROS = [['todas', 'Todas', ls.length], ['pendente', 'A decidir', conta('pendente')], ['aprovado', 'Aprovadas', conta('aprovado')], ['ajustado', 'Ajustadas', conta('ajustado')], ['cortado', 'Cortadas', conta('cortado')], ['espera', 'Em espera', conta('espera')]];
+  const extra = { cresc: 'Crescendo mais de 20%', semj: 'Sem justificativa' };
+  const b = semAcento(busca);
+  const vis = ls.filter(r => (filtro === 'todas' || (filtro === 'cresc' ? r.ant && pctD(r.A, r.ant) > 20 : filtro === 'semj' ? !r.just && !r.p.ehPlano : situacao(r) === filtro))
+    && (!b || semAcento([r.desc, r.time, r.cat, r.ini, r.forn, r.just].join(' ')).includes(b)));
+  const grupos = agrupado(vis, agrupar).sort((x, y) => y.A - x.A);
+  el.innerHTML = `<div class="bar">
+      <div class="sg" role="tablist">${FILTROS.map(([k, n, c]) => `<button class="${filtro === k ? 'on' : ''}" data-f="${k}">${n} <span class="faint">${c}</span></button>`).join('')}</div>
+      ${extra[filtro] ? `<span class="chip bv">${extra[filtro]} <button data-f="todas" title="Limpar filtro">×</button></span>` : ''}
+      <span class="grow"></span>
+      <label class="small muted">Agrupar por <select class="sel" id="rAgr">${[['time', 'Time'], ['categoria', 'Categoria'], ['natureza', 'OPEX/CAPEX'], ['iniciativa', 'Iniciativa']].map(([k, n]) => `<option value="${k}" ${agrupar === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <input class="sin" id="rBusca" placeholder="Buscar linha, time, fornecedor…" value="${esc(busca)}" style="width:220px">
+    </div>
+    <div class="card" style="padding:4px 6px 6px"><div class="scroll"><table class="rv">
+      <thead><tr><th style="width:44px" title="Ligar ou desligar a linha">Lig.</th><th>Linha</th><th>Categoria</th><th class="n">Solicitado (A)</th><th class="n">Revisado (B)</th><th class="n">Diferença</th><th>Ajuste rápido</th><th>Situação</th></tr></thead>
+      <tbody>${grupos.map(g => {
+        const fe = fechados.has(g.nome), pend = g.ls.filter(r => situacao(r) === 'pendente').length;
+        return `<tr class="gh"><td><button class="tg" data-tg="${esc(g.nome)}" aria-expanded="${!fe}" title="${fe ? 'Abrir' : 'Fechar'} o grupo">${fe ? '▸' : '▾'}</button></td>
+          <td colspan="2"><div class="gn">${esc(g.nome)} <small>${g.ls.length} linha${g.ls.length === 1 ? '' : 's'}${pend ? ` · ${pend} a decidir` : ''}${agrupar === 'time' && g.ls[0].p.conteudo.origem?.responsavel ? ' · ' + esc(g.ls[0].p.conteudo.origem.responsavel) : ''}</small></div></td>
+          <td class="n">${fm(g.A)}</td><td class="n">${fm(g.B)}</td><td class="n">${dltHtml(g.B, g.A)}</td>
+          <td colspan="2"><div class="row" style="flex-wrap:nowrap"><span class="qb"><button data-gm="-10" data-g="${esc(g.nome)}" title="Reduzir 10% em todas as linhas ligadas do grupo">−10%</button><button data-gm="-5" data-g="${esc(g.nome)}">−5%</button></span>${pend ? `<button class="btn sm" data-gap="${esc(g.nome)}" title="Aprovar pelo valor pedido as linhas ainda sem decisão">Aprovar ${pend} a decidir</button>` : ''}</div></td></tr>
+        ${fe ? '' : g.ls.map(r => linhaRev(r)).join('')}`;
+      }).join('') || `<tr><td colspan="8" class="empty" style="text-align:center;padding:30px">Nenhuma linha com esse filtro.</td></tr>`}</tbody>
+      <tfoot><tr class="gh"><td></td><td colspan="2">Total ${vis.length !== ls.length ? 'filtrado' : ''}</td><td class="n">${fm(vis.reduce((s, r) => s + r.A, 0))}</td><td class="n">${fm(vis.reduce((s, r) => s + efetivo(r), 0))}</td><td class="n">${dltHtml(vis.reduce((s, r) => s + efetivo(r), 0), vis.reduce((s, r) => s + r.A, 0))}</td><td colspan="2"></td></tr></tfoot>
+    </table></div></div>
+    <p class="small muted">Dica: digite o valor revisado e tecle Enter para ir à próxima linha. Aceita “480 mil”, “1,2 mi”, “-15%” ou “+10%”. Clique no nome da linha para ver a justificativa e comentar.</p>`;
+  $$('[data-f]', el).forEach(x => x.onclick = () => { filtro = x.dataset.f; render(); });
+  $('#rAgr').onchange = e => { agrupar = e.target.value; fechados = new Set(); render(); };
+  const bi = $('#rBusca'); bi.oninput = () => { busca = bi.value; const p = bi.selectionStart; render(); const n = $('#rBusca'); n.focus(); n.setSelectionRange(p, p); };
+  $$('[data-tg]', el).forEach(x => x.onclick = () => { const n = x.dataset.tg; fechados.has(n) ? fechados.delete(n) : fechados.add(n); render(); });
+  const porKey = new Map(ls.map(r => [r.key, r]));
+  $$('[data-gm]', el).forEach(x => x.onclick = () => { const g = grupos.find(y => y.nome === x.dataset.g), f = 1 + (+x.dataset.gm) / 100; mudar(() => g.ls.filter(r => r.d.on).forEach(r => { r.d.B = Math.round(r.d.B * f / 100) * 100; r.d.tocado = true; }), { msg: `${x.dataset.gm}% em ${g.nome}.` }); });
+  $$('[data-gap]', el).forEach(x => x.onclick = () => { const g = grupos.find(y => y.nome === x.dataset.gap); mudar(() => g.ls.filter(r => situacao(r) === 'pendente').forEach(r => { r.d.tocado = true; }), { msg: `Linhas de ${g.nome} aprovadas.` }); });
+  $$('[data-sw]', el).forEach(x => x.onclick = () => { const r = porKey.get(x.dataset.sw); mudar(() => { r.d.on = !r.d.on; r.d.tocado = true; if (r.d.on && r.d.B === 0) r.d.B = r.A; }); });
+  $$('[data-q]', el).forEach(x => x.onclick = () => { const r = porKey.get(x.dataset.k), q = x.dataset.q; mudar(() => { r.d.tocado = true; r.d.on = true; if (q === 'ok') { r.d.st = ''; } else if (q === 'reset') { r.d.B = r.A; r.d.st = ''; } else r.d.B = Math.max(0, Math.round(r.d.B * (1 + +q / 100) / 100) * 100); }); });
+  $$('.ins-b', el).forEach((x, i, todos) => {
+    x.onfocus = () => x.select();
+    const aplicar = () => { const r = porKey.get(x.dataset.k), v = interpretarB(x.value, r); if (v == null) { x.value = fm(r.d.B).replace('R$', '').trim(); return toast('Não entendi o valor. Use “480 mil”, “1,2 mi”, “-15%”.'); } if (v === r.d.B && r.d.tocado) return; mudar(() => { r.d.B = v; r.d.tocado = true; r.d.on = v > 0 || r.d.on; }, { rend: false }); return true; };
+    x.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const k = todos[i + 1]?.dataset.k; aplicar(); render(); if (k) { const n = $(`.ins-b[data-k="${CSS.escape(k)}"]`); n?.focus(); } } if (e.key === 'Escape') { x.blur(); render(); } };
+    x.onchange = () => { if (aplicar()) render(); };
+  });
+  $$('[data-det]', el).forEach(x => x.onclick = () => detalhe(x.dataset.det));
+}
+function interpretarB(txt, r) {
+  const s = String(txt).trim().replace(/\s/g, '');
+  const p = /^([+-]?\d+(?:[.,]\d+)?)%$/.exec(s);
+  if (p) return Math.max(0, Math.round(r.A * (1 + parseFloat(p[1].replace(',', '.')) / 100) / 100) * 100);
+  const v = parseValor(txt); return v == null || v < 0 ? null : v;
+}
+function linhaRev(r) {
+  const s = situacao(r), B = r.d.B;
+  return `<tr class="ln ${r.d.on ? '' : 'off'}"><td><button class="sw" role="switch" aria-checked="${r.d.on}" aria-label="Ligar ou desligar ${esc(r.desc)}" data-sw="${esc(r.key)}"></button></td>
+    <td class="ds"><b data-det="${esc(r.key)}">${esc(r.desc)}</b><div class="meta">${agrupar !== 'time' ? `<span class="chip">${esc(r.time)}</span>` : ''}${chipsLinha(r)}</div></td>
+    <td class="muted small cat" title="${esc(r.cat)}">${esc(r.cat)}<br><span class="faint">${r.nat}</span></td>
+    <td class="n">${fm(r.A)}${r.ant ? `<div class="small faint" title="Ano anterior: ${fm(r.ant)}">${pctTxtD(r.A, r.ant)} s/ ano ant.</div>` : ''}</td>
+    <td class="n"><input class="ins-b ${B !== r.A ? 'mud' : ''}" data-k="${esc(r.key)}" value="${esc(fm(B).replace('R$', '').trim())}" aria-label="Valor revisado de ${esc(r.desc)}" ${r.d.on ? '' : 'disabled'}></td>
+    <td class="n">${dltHtml(efetivo(r), r.A)}</td>
+    <td><span class="qb"><button data-q="-10" data-k="${esc(r.key)}" title="Reduzir 10%">−10%</button><button data-q="10" data-k="${esc(r.key)}" title="Aumentar 10%">+10%</button>${B !== r.A ? `<button data-q="reset" data-k="${esc(r.key)}" title="Voltar ao valor pedido">↺</button>` : ''}${s === 'pendente' ? `<button data-q="ok" data-k="${esc(r.key)}" title="Aprovar pelo valor pedido" style="color:var(--ok)">✓ Aprovar</button>` : ''}</span></td>
+    <td>${stBtn(r)}</td></tr>`;
+}
+function detalhe(key) {
+  const ls = linhas(), r = ls.find(x => x.key === key); if (!r) return;
+  const { ord } = linhaDagua(ls), pos = ord.findIndex(x => x.key === key);
+  const ex = r.extras.map(k => `<tr><td class="code">${esc(k)}</td><td class="code">${esc(typeof r.l[k] === 'object' ? JSON.stringify(r.l[k]) : r.l[k])}</td></tr>`).join('');
+  const s = situacao(r);
+  const d = modal(`<div class="mh"><div><h2>${esc(r.desc)}</h2><div class="small muted">${esc(r.time)} · ${esc(r.cat)} · ${r.nat}${r.l.id ? ` · <span class="code">${esc(r.l.id)}</span>` : ''}</div></div><span class="grow"></span><button class="btn ghost" data-x>Fechar</button></div>
+    <div class="mb">
+      <div class="inss" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">${cardLeitura({ k: 'Solicitado (A)', v: fm(r.A), s: r.ant ? `Ano anterior ${fc(r.ant)} · ${pctTxtD(r.A, r.ant)}` : 'Sem dado do ano anterior' })}${cardLeitura({ k: 'Revisado (B)', v: fm(efetivo(r)), s: dltHtml(efetivo(r), r.A) + ' ' + (r.A ? pctTxtD(efetivo(r), r.A) : '') })}${cardLeitura({ k: 'Prioridade', v: pos >= 0 ? `${pos + 1}º` : '—', s: r.pt !== 99 ? `O time pôs em ${r.pt}º` : 'O time não indicou' })}</div>
+      <div class="field"><span>Decisão</span><div class="sg" id="dDec">${[['aprovado', 'Aprovar o pedido'], ['ajustado', 'Ajustar o valor'], ['espera', 'Em espera'], ['cortado', 'Cortar']].map(([k, n]) => `<button data-d="${k}" class="${s === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+      <div class="f2"><div class="field"><span>Valor revisado</span><input class="sin" id="dB" value="${esc(fm(r.d.B).replace('R$', '').trim())}"></div><div class="field"><span>Comentário para o time</span><input class="sin" id="dCom" value="${esc(r.d.com)}" placeholder="Por que esta decisão"></div></div>
+      <div class="field"><span>Justificativa do time</span><div style="font-size:13px">${r.just ? esc(r.just) : '<span class="faint">O time não justificou esta linha.</span>'}</div></div>
+      <div class="dl">${[['Fornecedor', r.forn], ['Iniciativa', r.ini], ['Centro de custo', r.cc], ['Tipo', r.tipo], ['Obrigatório', r.obrig ? 'Sim, o time marcou como não cortável' : ''], ['Arquivo', r.p.arquivo]].filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span>${esc(v)}</div>`).join('')}</div>
+      ${ex ? `<div class="pres"><div class="small muted" style="margin-bottom:6px"><b>Campos do sistema de origem</b> · não usados nas telas, voltam idênticos no exportado</div><table>${ex}</table></div>` : ''}
+    </div>
+    <div class="mf"><button class="btn" data-x>Cancelar</button><button class="btn pri" id="dOk">Salvar decisão</button></div>`, 'wide');
+  let dec = s === 'pendente' ? '' : s;
+  $$('[data-x]', d).forEach(b => b.onclick = fecharModal);
+  $$('#dDec [data-d]', d).forEach(b => b.onclick = () => { dec = b.dataset.d; $$('#dDec [data-d]', d).forEach(y => y.classList.toggle('on', y === b)); if (dec === 'aprovado') $('#dB', d).value = fm(r.A).replace('R$', '').trim(); if (dec === 'ajustado') $('#dB', d).focus(); });
+  $('#dOk', d).onclick = () => {
+    const v = interpretarB($('#dB', d).value, r); if (v == null) return toast('Valor revisado inválido.');
+    mudar(() => {
+      r.d.com = clamp($('#dCom', d).value, 400); r.d.tocado = true; r.d.st = dec === 'espera' ? 'espera' : '';
+      if (dec === 'cortado') { r.d.on = false; } else { r.d.on = true; r.d.B = dec === 'aprovado' ? r.A : v; }
+      if (!dec && v !== r.A) r.d.B = v;
+    });
+    fecharModal();
+  };
+}
+
+/* --- Prioridades --- */
+function vPrioridades(el, ls) {
+  const { ord, corte } = linhaDagua(ls), teto = db.teto.total, foraSoma = ord.slice(corte).reduce((s, r) => s + efetivo(r), 0);
+  const deslig = ordenadas(ls).filter(r => efetivo(r) === 0);
+  const max = Math.max(teto, ord.at(-1)?.acum || 1);
+  const item = (r, i) => `<li draggable="true" data-k="${esc(r.key)}" class="${i >= corte ? 'fora' : ''}"><span class="h" title="Arraste para mudar a ordem" aria-hidden="true">⋮⋮</span><span class="pn">${i + 1}</span>
+      <div class="t"><b data-det="${esc(r.key)}" style="cursor:pointer">${esc(r.desc)}</b><span>${esc(r.time)} · ${esc(r.cat)}${r.obrig ? ' · obrigatório' : ''}${r.pt !== 99 ? ` · time: ${r.pt}º` : ''}</span></div>
+      <span class="n" style="text-align:right;font-variant-numeric:tabular-nums">${fc(efetivo(r))}</span>
+      <div class="cw" title="Acumulado até aqui contra o teto"><small>acumulado ${fc(r.acum)}</small><div class="cum"><i style="width:${(Math.min(r.acum, max) / max * 100).toFixed(1)}%"></i>${teto ? `<em style="left:${(teto / max * 100).toFixed(1)}%"></em>` : ''}</div></div>
+      <span class="mv"><button data-mv="-1" data-k="${esc(r.key)}" aria-label="Subir">↑</button><button data-mv="1" data-k="${esc(r.key)}" aria-label="Descer">↓</button></span></li>`;
+  el.innerHTML = `<div class="prio">
+      <div>
+        <div class="card flat"><div class="row"><div><h2>Ordene do mais importante para o menos importante</h2><div class="small muted">Tudo acima da linha d'água cabe no teto${teto ? ` de ${fc(teto)}` : ''}. Arraste as linhas ou use as setas.</div></div><span class="grow"></span>
+          <button class="btn sm" id="pReset" title="Volta à ordem inicial: obrigatórios, prioridade do time e maior valor">Ordem sugerida</button></div></div>
+        ${!teto ? `<div class="banner">Defina o teto para ver a linha d'água. <button class="btn sm pri" id="pTeto">Definir teto</button></div>` : ''}
+        <ol class="pl" id="pl">${ord.slice(0, corte).map(item).join('')}</ol>
+        ${corte < ord.length ? `<div class="agua">Linha d'água · teto ${fc(teto)} · abaixo ficam ${fc(foraSoma)}</div><ol class="pl" id="pl2">${ord.slice(corte).map((r, j) => item(r, corte + j)).join('')}</ol>` : teto ? `<div class="agua" style="color:var(--ok)">Tudo cabe no teto · folga de ${fc(teto - (ord.at(-1)?.acum || 0))}</div>` : ''}
+        ${deslig.length ? `<p class="lbl" style="margin-top:18px">Desligadas ou em espera · ${deslig.length}</p><ol class="pl">${deslig.map(r => `<li class="fora" style="grid-template-columns:1fr auto auto"><div class="t"><b>${esc(r.desc)}</b><span>${esc(r.time)} · pedido ${fc(r.A)} · ${NOME_ST[situacao(r)].toLowerCase()}</span></div><span></span><button class="btn sm" data-lig="${esc(r.key)}">Religar</button></li>`).join('')}</ol>` : ''}
+      </div>
+      <div><div class="card" style="position:sticky;top:160px"><p class="lbl">Fechar a conta</p>
+        ${corte < ord.length ? `<p style="margin:0 0 10px">Abaixo da linha d'água estão <b>${ord.length - corte}</b> linha${ord.length - corte === 1 ? '' : 's'}, somando <b>${fm(foraSoma)}</b>.</p>
+          <button class="btn pri" id="pCortar" style="width:100%;justify-content:center">Desligar tudo abaixo da linha</button>
+          <p class="small muted">Ou reduza linhas acima dela na Revisão: cada real cortado acima faz a linha descer.</p>
+          ${ord.slice(corte).some(r => r.obrig) ? '<p class="small latec">Há linhas obrigatórias abaixo da linha d\'água. Suba-as antes de cortar.</p>' : ''}`
+        : `<p style="margin:0" class="small muted">${teto ? 'Tudo que está ligado cabe no teto.' : 'Sem teto definido.'}</p>`}
+        <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+        <p class="small muted" style="margin:0">A ordem vai no arquivo exportado (prioridade da executiva), ao lado da prioridade que cada time sugeriu.</p></div></div>
+    </div>`;
+  if ($('#pTeto')) $('#pTeto').onclick = editarTeto;
+  $('#pReset').onclick = () => mudar(() => { db.ordem = []; }, { msg: 'Ordem sugerida aplicada.' });
+  if ($('#pCortar')) $('#pCortar').onclick = () => { const sel = ord.slice(corte).filter(r => !r.obrig); mudar(() => sel.forEach(r => { r.d.on = false; r.d.tocado = true; }), { msg: `${sel.length} linhas desligadas.` }); };
+  $$('[data-lig]', el).forEach(b => b.onclick = () => { const r = ls.find(x => x.key === b.dataset.lig); mudar(() => { r.d.on = true; r.d.st = ''; if (!r.d.B) r.d.B = r.A; }); });
+  $$('[data-det]', el).forEach(b => b.onclick = () => detalhe(b.dataset.det));
+  const mover = (k, para) => mudar(() => { const o = db.ordem.filter(x => x !== k); const i = Math.max(0, Math.min(o.length, para)); o.splice(i, 0, k); db.ordem = o; });
+  const posOrdem = k => db.ordem.indexOf(k);
+  // Setas: troca com a vizinha visível (ignora desligadas)
+  $$('[data-mv]', el).forEach(b => b.onclick = () => { const i = ord.findIndex(r => r.key === b.dataset.k), j = i + +b.dataset.mv; if (j < 0 || j >= ord.length) return; mover(b.dataset.k, posOrdem(ord[j].key) + (+b.dataset.mv > 0 ? 1 : 0) - (posOrdem(b.dataset.k) < posOrdem(ord[j].key) ? 1 : 0)); });
+  $$('.pl li[draggable]', el).forEach(li => {
+    li.ondragstart = e => { arrastado = li.dataset.k; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', arrastado); };
+    li.ondragend = () => { li.classList.remove('drag'); $$('.alvo').forEach(x => x.classList.remove('alvo')); };
+    li.ondragover = e => { if (!arrastado) return; e.preventDefault(); e.stopPropagation(); $$('.alvo').forEach(x => x.classList.remove('alvo')); li.classList.add('alvo'); };
+    li.ondrop = e => { e.preventDefault(); e.stopPropagation(); const k = arrastado; arrastado = null; if (!k || k === li.dataset.k) return render(); const alvo = posOrdem(li.dataset.k), de = posOrdem(k); mover(k, alvo + (de < alvo ? 0 : 1) - (de < alvo ? 0 : 0)); };
+  });
+}
+
+/* --- A-B --- */
+function ponte(ls) {
+  const t = totais(ls), teto = db.teto.total, gs = agrupado(ls, 'time').map(g => ({ nome: g.nome, d: g.B - g.A })).filter(g => g.d).sort((a, b) => a.d - b.d);
+  const passos = [{ nome: 'Solicitado', v: t.A, tot: true }, ...gs, { nome: 'Revisado', v: t.B, tot: true }];
+  const lo = Math.max(0, Math.floor(Math.min(t.B, teto || t.B, t.A) * 0.8 / 5e7) * 5e7), hi = Math.max(t.A, t.B, teto) * 1.04;
+  const W = 760, H = 300, pl = 64, pr = 16, pt = 22, pb = 54, n = passos.length, bw = Math.min(64, (W - pl - pr) / n * 0.62), X = i => pl + (i + 0.5) * (W - pl - pr) / n, Y = v => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
+  let acc = t.A, s = '';
+  const passo = (hi - lo) / 4; for (let k = 0; k <= 4; k++) { const v = lo + passo * k; s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${esc(fmtCurto(v))}</text>`; }
+  passos.forEach((p, i) => {
+    const x = X(i) - bw / 2;
+    if (p.tot) {
+      s += `<rect x="${x}" y="${Y(p.v)}" width="${bw}" height="${Y(lo) - Y(p.v)}" rx="3" fill="${i ? 'var(--bv)' : 'var(--bv-mid)'}"/>${teto && Math.abs(Y(p.v) - 7 - Y(teto)) < 12 ? `<text x="${X(i)}" y="${Y(p.v) + 17}" text-anchor="middle" font-size="11.5" font-weight="650" fill="#fff">${esc(fmtCurto(p.v))}</text>` : `<text x="${X(i)}" y="${Y(p.v) - 7}" text-anchor="middle" font-size="11.5" font-weight="650" fill="var(--ink)">${esc(fmtCurto(p.v))}</text>`}`;
+      s += `<path d="M${x - 3} ${Y(lo) - 6}l6 -4l${bw} 0M${x - 3} ${Y(lo) - 1}l6 -4l${bw} 0" stroke="var(--card)" stroke-width="2.5" fill="none"/>`;
+    } else {
+      const de = acc, ate = acc + p.d; acc = ate;
+      s += `<rect x="${x}" y="${Y(Math.max(de, ate))}" width="${bw}" height="${Math.max(1.5, Math.abs(Y(de) - Y(ate)))}" rx="2" fill="${p.d < 0 ? 'var(--late)' : 'var(--ok)'}"/><text x="${X(i)}" y="${Y(Math.max(de, ate)) - 6}" text-anchor="middle" font-size="11" font-weight="600" fill="${p.d < 0 ? 'var(--late)' : 'var(--ok)'}">${p.d < 0 ? '−' : '+'}${esc(fmtCurto(Math.abs(p.d)))}</text>`;
+      if (i < n - 1) s += `<line x1="${x + bw}" x2="${X(i + 1) - bw / 2}" y1="${Y(ate)}" y2="${Y(ate)}" stroke="var(--faint)" stroke-dasharray="2 2"/>`;
+    }
+    if (i === 0) s += `<line x1="${x + bw}" x2="${X(1) - bw / 2}" y1="${Y(t.A)}" y2="${Y(t.A)}" stroke="var(--faint)" stroke-dasharray="2 2"/>`;
+    const nm = p.nome.length > 13 ? p.nome.slice(0, 12) + '…' : p.nome;
+    s += `<text x="${X(i)}" y="${H - pb + 18}" text-anchor="middle" font-size="11" fill="${p.tot ? 'var(--ink)' : 'var(--muted)'}" font-weight="${p.tot ? 650 : 400}">${esc(nm)}</text>`;
+  });
+  if (teto) s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(teto)}" y2="${Y(teto)}" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${W - pr}" y="${Y(teto) - 6}" text-anchor="end" font-size="11" font-weight="650" fill="var(--ink)">Teto ${esc(fmtCurto(teto))}</text>`;
+  s += `<text x="${pl}" y="${H - 8}" font-size="10" fill="var(--faint)">Eixo começa em R$ ${esc(fmtCurto(lo))} para mostrar as diferenças; as barras cheias foram cortadas na base.</text>`;
+  return `<svg class="ch" style="max-height:340px" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ponte do solicitado ao revisado, por time">${s}</svg>`;
+}
+function vAB(el, ls) {
+  const t = totais(ls), mud = ls.filter(r => efetivo(r) !== r.A);
+  const DIMS = [['time', 'Por time'], ['categoria', 'Por categoria'], ['natureza', 'OPEX × CAPEX'], ['iniciativa', 'Por iniciativa'], ['linha', 'Por linha']];
+  const gs = (dimAB === 'linha' ? ls.map(r => ({ nome: r.desc, sub: r.time, A: r.A, B: efetivo(r), r })) : agrupado(ls, dimAB)).sort((a, b) => (a.B - a.A) - (b.B - b.A) || b.A - a.A);
+  const md = Math.max(1, ...gs.map(g => Math.abs(g.B - g.A)));
+  el.innerHTML = `<div class="inss">
+      ${cardLeitura({ k: 'A · Solicitado', v: fm(t.A), s: `${t.n} linhas de ${db.pedidos.length} times` })}
+      ${cardLeitura({ hi: true, k: 'B · Revisado pela executiva', v: fm(t.B), s: db.teto.total ? (t.B > db.teto.total ? `<b>${fc(t.B - db.teto.total)}</b> acima do teto` : `Cabe no teto, folga de <b>${fc(db.teto.total - t.B)}</b>`) : 'Sem teto definido' })}
+      ${cardLeitura({ k: 'B − A', v: `<span class="${t.B < t.A ? 'latec' : t.B > t.A ? 'okc' : ''}">${t.B === t.A ? 'R$ 0' : sinal(t.B - t.A)}</span>`, s: `${pctTxtD(t.B, t.A) || 'sem mudança'} sobre o solicitado` })}
+      ${cardLeitura({ k: 'Linhas mudadas', v: `${mud.length}<span class="faint" style="font-size:15px"> / ${t.n}</span>`, s: `${ls.filter(r => situacao(r) === 'cortado').length} cortadas · ${ls.filter(r => situacao(r) === 'ajustado').length} ajustadas · ${ls.filter(r => situacao(r) === 'espera').length} em espera` })}
+    </div>
+    <div class="card"><p class="lbl">Do solicitado ao revisado · ponte por time</p>${ponte(ls)}</div>
+    <div class="card"><div class="row"><div class="sg">${DIMS.map(([k, n]) => `<button class="${dimAB === k ? 'on' : ''}" data-d="${k}">${n}</button>`).join('')}</div><span class="grow"></span><button class="btn sm" id="abCsv">Baixar CSV</button></div>
+      <div class="scroll" style="margin-top:12px"><table class="t"><tr><th>${DIMS.find(d => d[0] === dimAB)[1].replace('Por ', '').replace(/^./, c => c.toUpperCase())}</th><th class="n">A · Solicitado</th><th class="n">B · Revisado</th><th class="n">B − A</th><th class="n">%</th><th style="width:28%">Diferença</th></tr>
+      ${gs.map(g => { const d = g.B - g.A, w = Math.abs(d) / md * 50; return `<tr><td>${g.r ? `<b data-det="${esc(g.r.key)}" style="cursor:pointer">${esc(g.nome)}</b> <span class="small muted">${esc(g.sub)}</span>` : esc(g.nome)}</td><td class="n">${fm(g.A)}</td><td class="n"><b>${fm(g.B)}</b></td><td class="n">${dltHtml(g.B, g.A)}</td><td class="n small ${d < 0 ? 'latec' : d > 0 ? 'okc' : 'faint'}">${d ? pctTxtD(g.B, g.A) : '—'}</td>
+        <td><div style="position:relative;height:12px"><div style="position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)"></div>${d ? `<div style="position:absolute;top:1px;bottom:1px;border-radius:3px;${d < 0 ? `right:50%;width:${w}%;background:var(--late)` : `left:50%;width:${w}%;background:var(--ok)`}"></div>` : ''}</div></td></tr>`; }).join('')}
+      <tr class="tot"><td>Total</td><td class="n">${fm(t.A)}</td><td class="n">${fm(t.B)}</td><td class="n">${dltHtml(t.B, t.A)}</td><td class="n small">${pctTxtD(t.B, t.A)}</td><td></td></tr></table></div></div>`;
+  $$('[data-d]', el).forEach(b => b.onclick = () => { dimAB = b.dataset.d; render(); });
+  $('#abCsv').onclick = () => baixar(nomeBase() + '.csv', montarCsv(), 'text/csv');
+  $$('[data-det]', el).forEach(b => b.onclick = () => detalhe(b.dataset.det));
+}
+
+/* --- Exportar --- */
+function vExportar(el, ls) {
+  const t = totais(ls), pend = ls.filter(r => situacao(r) === 'pendente'), base = nomeBase(), teto = db.teto.total;
+  const ok = (c, txt) => `<div class="al"><span class="dot ${c ? '' : 'late'}" style="${c ? 'background:var(--ok)' : ''}"></span><div>${txt}</div></div>`;
+  el.innerHTML = `<div class="g21">
+    <div class="card"><h2>Enviar a revisão para ${db.emailDestino ? esc(db.emailDestino) : 'o responsável'}</h2>
+      <p class="small muted" style="margin-top:0">Gera a base completa e um e-mail pronto, com os dois arquivos anexados. Abra o e-mail com dois cliques: ele abre no Outlook como mensagem nova; confira e clique em Enviar.</p>
+      <div class="field"><span>Para</span><input class="sin" id="eTo" type="email" value="${esc(db.emailDestino)}" placeholder="e-mail de quem consolida as revisões"></div>
+      <div class="f2"><div class="field"><span>Grupo ou diretoria</span><input class="sin" id="eGr" value="${esc(db.grupo)}" placeholder="ex.: Tecnologia de Canais"></div><div class="field"><span>Revisado por</span><input class="sin" id="eRev" value="${esc(db.revisor)}" placeholder="seu nome"></div></div>
+      <div class="row" style="margin-top:4px"><button class="btn pri" id="eEml">Gerar e-mail com anexos</button><button class="btn" id="eMail" title="Se o arquivo de e-mail não abrir no seu Outlook">Plano B: abrir e-mail e baixar anexos</button></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0 12px">
+      <p class="lbl">Só os arquivos</p>
+      <div class="row"><button class="btn" id="eJson">Base completa (.json)</button><button class="btn" id="eCsv">Planilha (.csv)</button><span class="small muted">${esc(base)}</span></div>
+      <p class="small muted">O JSON traz cada pedido exatamente como chegou, inclusive os campos que esta ferramenta não usa, e acrescenta <span class="code">_revisao</span> em cada linha com a decisão, o valor revisado, a prioridade e o comentário. O CSV tem uma linha por item e uma coluna para cada campo extra.</p>
+    </div>
+    <div class="card"><p class="lbl">Antes de enviar</p>
+      ${ok(pend.length === 0, pend.length ? `<b>${pend.length} linha${pend.length === 1 ? '' : 's'} sem decisão</b><br><span class="small muted">Vão como aprovadas pelo valor pedido, marcadas “sem decisão explícita”.</span> <button class="bvc small" id="eVer">Revisar</button>` : '<b>Todas as linhas decididas</b>')}
+      ${ok(!!teto && t.B <= teto, !teto ? '<b>Teto não definido</b>' : t.B > teto ? `<b>${fm(t.B - teto)} acima do teto</b>` : `<b>Cabe no teto</b> <span class="small muted">folga de ${fm(teto - t.B)}</span>`)}
+      ${ok(!!db.emailDestino, db.emailDestino ? `<b>Destino:</b> ${esc(db.emailDestino)}` : '<b>Falta o e-mail de destino</b>')}
+      <div class="inss" style="grid-template-columns:1fr 1fr;margin:14px 0 0">${cardLeitura({ k: 'Solicitado', v: fc(t.A) })}${cardLeitura({ k: 'Revisado', v: fc(t.B), s: pctTxtD(t.B, t.A) })}</div>
+    </div></div>`;
+  const guardar = () => { const to = $('#eTo').value.trim(), gr = clamp($('#eGr').value.trim(), 80), rv = clamp($('#eRev').value.trim(), 80); if (to !== db.emailDestino || gr !== db.grupo || rv !== db.revisor) mudar(() => { db.emailDestino = to; db.grupo = gr; db.revisor = rv; }, { rend: false }); };
+  ['#eTo', '#eGr', '#eRev'].forEach(s => $(s).onchange = guardar);
+  const precisaTo = () => { guardar(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(db.emailDestino)) { toast('Informe um e-mail de destino válido.'); $('#eTo').focus(); return false; } return true; };
+  $('#eEml').onclick = () => { if (!precisaTo()) return; baixar(nomeBase() + '.eml', montarEml(), 'message/rfc822'); toast('E-mail baixado. Abra o arquivo .eml: ele abre no Outlook com os anexos. Confira e clique em Enviar.', 8000); };
+  $('#eMail').onclick = () => {
+    if (!precisaTo()) return; const t2 = totais();
+    baixar(nomeBase() + '.json', JSON.stringify(montarSaida(), null, 1)); setTimeout(() => baixar(nomeBase() + '.csv', montarCsv(), 'text/csv'), 400);
+    const corpo = `Segue a revisão do orçamento ${db.exercicio}${db.grupo ? ' do grupo ' + db.grupo : ''}.\n\nSolicitado: ${fm(t2.A)}\nRevisado: ${fm(t2.B)} (${pctTxtD(t2.B, t2.A)})\n${db.teto.total ? 'Teto: ' + fm(db.teto.total) + '\n' : ''}\nAnexos: ${nomeBase()}.json e ${nomeBase()}.csv (acabaram de ser baixados; anexe os dois).`;
+    location.href = `mailto:${encodeURIComponent(db.emailDestino)}?subject=${encodeURIComponent(`Revisão de orçamento ${db.exercicio}${db.grupo ? ' · ' + db.grupo : ''}`)}&body=${encodeURIComponent(corpo)}`;
+    toast('Anexe os dois arquivos que acabaram de ser baixados.', 8000);
+  };
+  $('#eJson').onclick = () => { guardar(); baixar(nomeBase() + '.json', JSON.stringify(montarSaida(), null, 1)); };
+  $('#eCsv').onclick = () => { guardar(); baixar(nomeBase() + '.csv', montarCsv(), 'text/csv'); };
+  if ($('#eVer')) $('#eVer').onclick = () => { view = 'revisao'; filtro = 'pendente'; render(); };
+}
+
+/* --- Ajustes --- */
+function vAjustes(el) {
+  el.innerHTML = `<div class="g21"><div>
+    <div class="card"><h2>Exercício</h2>
+      <div class="f2"><div class="field"><span>Ano do orçamento</span><input class="sin" id="aAno" type="number" value="${db.exercicio}"></div><div class="field"><span>Moeda</span><input class="sin" value="${esc(db.moeda)}" disabled></div></div>
+      <div class="f2"><div class="field"><span>Grupo ou diretoria</span><input class="sin" id="aGr" value="${esc(db.grupo)}"></div><div class="field"><span>Revisado por</span><input class="sin" id="aRev" value="${esc(db.revisor)}"></div></div>
+      <div class="field"><span>E-mail de destino da base</span><input class="sin" id="aTo" type="email" value="${esc(db.emailDestino)}"></div>
+      <div class="row"><button class="btn" id="aTeto">Teto da executiva…</button></div></div>
+    <div class="card"><h2>Pedidos importados</h2><table class="t"><tr><th>Time</th><th>Arquivo</th><th>Importado em</th><th class="n">Linhas</th><th></th></tr>
+      ${db.pedidos.map((p, i) => `<tr><td>${esc(p.time)}</td><td class="code small">${esc(p.arquivo)}</td><td class="small">${fmtDataHora(p.importadoEm)}</td><td class="n">${(p.ehPlano ? p.conteudo.lines : p.conteudo.linhas).length}</td><td class="n"><button class="btn sm ghost danger" data-rm="${i}">Remover</button></td></tr>`).join('')}</table>
+      <div class="row" style="margin-top:10px"><button class="btn" id="aImp">Importar pedidos</button></div></div>
+  </div><div>
+    <div class="card"><h2>Onde fica o trabalho</h2>
+      <p class="small" style="margin-top:0">Cada mudança é guardada na hora <b>neste navegador</b>. Se a aba fechar, ao abrir de novo aparece “Continuar de onde parei”.</p>
+      <p class="small">${arqH ? `Também está sendo gravado no arquivo <b class="code">${esc(arqH.name)}</b>.` : 'Para ter uma cópia no disco (e abrir em outro computador), escolha um <b>arquivo de trabalho</b>, de preferência numa pasta só sua do OneDrive.'}</p>
+      <div class="row"><button class="btn ${arqH ? '' : 'pri'}" id="aArq">${arqH ? 'Trocar arquivo de trabalho' : 'Escolher arquivo de trabalho'}</button></div></div>
+    <div class="card"><h2>Proteger com senha</h2>
+      <label class="row"><button class="sw" role="switch" aria-checked="false" disabled></button><span class="small">Cifrar o arquivo de trabalho com senha</span></label>
+      <p class="small muted">Opcional. Desligado, o arquivo é um JSON aberto. Ligado, usa a mesma cifra da Remessa. <i>No protótipo, este interruptor ainda não funciona.</i></p></div>
+    <div class="card"><h2>Começar outro exercício</h2><p class="small muted" style="margin-top:0">Apaga o rascunho deste navegador. Exporte antes se ainda não enviou.</p><button class="btn danger" id="aNovo">Começar do zero</button></div>
+    <div class="card" data-preferencias></div>
+  </div></div>`;
+  const campo = (s, fn) => $(s).onchange = e => mudar(() => fn(e.target.value), { rend: false });
+  campo('#aAno', v => { db.exercicio = +v || db.exercicio; }); campo('#aGr', v => { db.grupo = clamp(v.trim(), 80); }); campo('#aRev', v => { db.revisor = clamp(v.trim(), 80); }); campo('#aTo', v => { db.emailDestino = v.trim(); });
+  $('#aTeto').onclick = editarTeto; $('#aImp').onclick = abrirImportar; $('#aArq').onclick = escolherArquivoTrabalho;
+  $$('[data-rm]', el).forEach(b => b.onclick = () => { const p = db.pedidos[+b.dataset.rm]; mudar(() => { db.pedidos.splice(+b.dataset.rm, 1); }, { msg: `Pedido de ${p.time} removido.` }); });
+  $('#aNovo').onclick = async () => { if (await perguntar('Começar do zero?', '<p>O rascunho deste exercício será apagado deste navegador. O arquivo de trabalho no disco, se houver, não é apagado.</p>', [['no', 'Cancelar'], ['ok', 'Apagar e começar', 'danger']]) !== 'ok') return; localStorage.removeItem(RASCUNHO); kv.del(ARQ_KV); db = null; arqH = null; hist = []; render(); };
+}
+
+/* ------------------------------- boas-vindas ------------------------------- */
+function boasVindas() {
+  let r = null; try { r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); } catch {}
+  const temR = r && r.schema === TRABALHO && r.pedidos?.length;
+  let resumo = ''; if (temR) { const sv = db; db = r; const t = totais(); resumo = `${r.pedidos.length} times · ${fc(t.A)} pedidos · ${fc(t.B)} revisados`; db = sv; }
+  $('#app').innerHTML = `<div class="welcome"><div class="card">
+    <h1>Revisão de Orçamento</h1>
+    <p class="muted" style="margin:0">Junte os pedidos dos times, compare com o teto da executiva e decida linha a linha. O pedido original fica guardado ao lado do cenário revisado.</p>
+    ${temR ? `<div class="cont"><div class="grow"><b>Continuar de onde parei</b><span>Orçamento ${r.exercicio}${r.grupo ? ' · ' + esc(r.grupo) : ''} · ${resumo} · salvo ${fmtDataHora(r.salvoEm)}</span></div><button class="btn pri" id="wCont">Continuar</button></div>` : ''}
+    <div class="grid" style="gap:8px;margin-top:${temR ? 8 : 18}px">
+      <button class="opt" id="wImp"><b>${temR ? 'Começar outra revisão importando pedidos' : 'Importar os pedidos dos times'}</b><span>Arquivos JSON, um por time. Pode arrastar todos para esta janela.</span></button>
+      <button class="opt" id="wAbr"><b>Abrir um exercício salvo</b><span>O arquivo de trabalho de uma revisão anterior.</span></button>
+      ${EXEMPLO.length ? '<button class="opt" id="wEx"><b>Ver com dados de exemplo</b><span>5 times fictícios de um grupo de tecnologia, para conhecer a ferramenta.</span></button>' : ''}
+    </div>
+    <p class="small muted" style="margin:16px 0 0">Formato esperado: dicionário <span class="code">${PEDIDO}</span>. Campos fora dele são aceitos e voltam idênticos no arquivo exportado.</p>
+  </div></div>`;
+  if ($('#wCont')) $('#wCont').onclick = async () => { db = r; salvoEm = r.salvoEm; const h = await kv.get(ARQ_KV); if (h && (await h.queryPermission?.({ mode: 'readwrite' })) === 'granted') arqH = h; view = 'painel'; render(); };
+  $('#wImp').onclick = () => { if (temR && !confirm('Começar outra revisão? O rascunho atual será substituído quando você importar.')) return; db = novoDb(); arqH = null; hist = []; abrirImportar(); };
+  $('#wAbr').onclick = abrirArquivoTrabalho;
+  if ($('#wEx')) $('#wEx').onclick = () => {
+    db = novoDb(); db.grupo = 'Tecnologia de Canais'; db.revisor = ''; db.teto = { total: 720000000, opex: 500000000, capex: 220000000 }; arqH = null; hist = [];
+    db.pedidos = EXEMPLO.map(o => ({ arquivo: o.origem.timeId + '.json', importadoEm: new Date().toISOString(), time: o.origem.time, timeId: o.origem.timeId, grupo: o.origem.grupo, ehPlano: false, conteudo: clone(o) }));
+    db.exercicio = EXEMPLO[0].exercicio; salvar(); view = 'painel'; render();
+  };
+}
+
+/* ------------------------------- início ------------------------------- */
+(() => {
+  try { const r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); if (r && r.schema === TRABALHO && r.pedidos?.length && sessionStorage.getItem('revisao-orcamento.aberto')) { db = r; salvoEm = r.salvoEm; } } catch {}
+  sessionStorage.setItem('revisao-orcamento.aberto', '1');
+  render();
+})();
+</script>
+</body>
+</html>
