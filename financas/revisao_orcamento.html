@@ -1982,7 +1982,7 @@ header .tt b{display:block;font-size:46px;font-weight:650;letter-spacing:-.03em;
 #tip{position:fixed;pointer-events:none;background:var(--navy);color:rgba(255,255,255,.86);border-radius:10px;padding:10px 14px;font-size:12.5px;line-height:1.5;box-shadow:0 12px 30px -6px rgba(12,23,51,.45);opacity:0;transition:opacity .1s;z-index:9;max-width:290px}#tip b{display:block;color:#fff;margin-bottom:2px}
 footer{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:24px;padding-top:4px}footer span:last-child{white-space:nowrap;letter-spacing:.04em}
 .dica{position:fixed;bottom:16px;right:20px;font-size:12.5px;color:var(--muted);background:#fff;padding:8px 14px;border-radius:99px;box-shadow:var(--sh)}
-@media print{@page{size:1280px 1000px;margin:0}body{background:#f6f7fa;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;border-radius:0;box-shadow:none}.dica,#tip,.tb .sg,.lg .h{display:none}}`;
+@media print{@page{size:1280px 1060px;margin:0}body{background:#f6f7fa;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;border-radius:0;box-shadow:none}.dica,#tip,.tb .sg,.lg .h{display:none}}`;
   const js = `(()=>{const D=JSON.parse(document.getElementById('dados').textContent);const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fc=c=>{const r=c/100,a=Math.abs(r);return 'R$ '+(a>=1e6?(r/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':a>=1e3?Math.round(r/1e3).toLocaleString('pt-BR')+' mil':Math.round(r).toLocaleString('pt-BR'))};
