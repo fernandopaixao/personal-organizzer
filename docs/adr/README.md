@@ -1,6 +1,6 @@
 # Decisões de arquitetura (ADRs)
 
-*15/12/2026 · estado: Remessa · Revisão de Orçamento 1.2.0, Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, Finanças do Grupo 1.7.2 e do Time 1.5.2, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.5, visual experimental*
+*15/12/2026 · estado: Remessa · Revisão de Orçamento 1.3.0, Pedido de Orçamento 1.1.0, Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, Finanças do Grupo 1.7.2 e do Time 1.5.2, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.6, visual experimental*
 
 Cada ADR registra **uma** decisão: o contexto, o que foi decidido, as consequências e o que observar ao evoluir. Elas existem para que uma funcionalidade nova comece pelas regras certas, sem precisar reler todos os planos.
 
@@ -54,6 +54,7 @@ Cada ADR registra **uma** decisão: o contexto, o que foi decidido, as consequê
 | [0045](0045-quadro-do-time-na-pasta-com-a-chave-do-time.md) | Quadro do time na pasta, com a chave do time | A Central (ou o assistente) cria a base `times/<time>/quadro/quadro-do-time.json`; cada pessoa grava só o próprio arquivo, cifrado com a chave de integração do time, sem senha pessoal |
 | [0046](0046-revisao-de-orcamento.md) | Revisão de Orçamento | Pedidos dos times em JSON (campos desconhecidos preservados), decisão na linha, rodada em 6 passos e decisão final da empresa no 7º, resumo de uma página, e-mail .eml, criptografia opcional |
 | [0047](0047-pedido-de-orcamento.md) | Pedido de Orçamento | O time monta o pedido em 4 passos (digitar, colar do Excel, trazer do plano do time ou abrir um pedido) e gera o JSON `gestao-orcamento-pedido/1` que a Revisão lê, com campos de outros sistemas preservados |
+| [0048](0048-grupo-de-orcamento-e-arquivo-por-time.md) | Grupo de orçamento, ponto de partida e arquivo por time | Orçado do ano anterior (`orcadoAnoAnterior`) contra solicitado e revisado; `grupoOrcamento` junta várias linhas (id repetido vira aviso, cada linha com a própria decisão); nome do grupo e responsável corrigidos em `_revisao`; exportação consolidada e por time (`revisao.recorte`) |
 | [0044](0044-preferencias-de-estilo-visual.md) | Preferências: escolher o estilo visual | Painel Preferências (botão do canto, topo da Central e Ajustes de cada ferramenta) com Modo e Estilo: Remessa, Sereno, Clássico (o de antes) e Experimental (troca de pasta) |
 
 ## Checklist para uma funcionalidade nova

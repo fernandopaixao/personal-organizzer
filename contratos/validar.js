@@ -111,7 +111,7 @@ function regrasOrcamento(p) {
     W(Number.isInteger(p.exercicio), 'exercicio ausente: a ferramenta vai perguntar o ano na importação');
     W(!!p.origem?.time, 'origem.time ausente: o time vai aparecer com o nome do arquivo');
     const ids = ls.map(l => l?.id).filter(x => x != null);
-    P(new Set(ids.map(String)).size === ids.length, 'linhas[].id repetido no mesmo arquivo');
+    W(new Set(ids.map(String)).size === ids.length, 'linhas[].id repetido no mesmo arquivo: cada linha entra separada, com decisão própria; para juntar linhas use grupoOrcamento');
     ls.forEach((l, i) => {
       if (l && typeof l.valor === 'number' && l.meses && typeof l.meses === 'object') {
         const soma = Object.values(l.meses).reduce((s, v) => s + (typeof v === 'number' ? v : 0), 0);

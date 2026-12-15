@@ -9,10 +9,13 @@
     "responsavel": "Diego Martins",
     "enviadoEm": "2026-12-10T14:00:00-03:00"
   },
+  "orcadoAnoAnterior": 1350000,
   "sistemaOrigem": "Planilha de orçamento 2027 v3",
   "linhas": [
     {
       "id": "DAD-L01",
+      "grupoOrcamento": "Plataforma de dados",
+      "responsavel": "Igor Nunes",
       "descricao": "Plataforma de dados (consumo)",
       "valor": 960000,
       "categoria": "Infraestrutura",
@@ -35,6 +38,8 @@
     },
     {
       "id": "DAD-L02",
+      "grupoOrcamento": "Plataforma de dados",
+      "responsavel": "Igor Nunes",
       "descricao": "Catálogo de dados corporativo",
       "valor": 260000,
       "categoria": "Ferramentas e licenças",

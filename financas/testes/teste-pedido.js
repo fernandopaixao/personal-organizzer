@@ -67,6 +67,8 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   await p.fill('#sGrupo', 'Tecnologia de Canais'); await p.press('#sGrupo', 'Tab');
   await p.fill('#sResp', 'Ana Lima'); await p.press('#sResp', 'Tab');
   await p.fill('#sAno', '2027'); await p.press('#sAno', 'Tab');
+  await p.fill('#sPart', '1,1 mi'); await p.press('#sPart', 'Tab');
+  ok(await p.evaluate(() => P().orcadoAnoAnterior === 1100000), 'total orçado em 2026 aceita “1,1 mi”');
   ok(await p.evaluate(() => P().origem.time === 'Pagamentos' && P().exercicio === 2027), 'time e ano guardados');
   await tela(p, '1-sobre');
 
@@ -117,6 +119,22 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   const nuvem = await p.evaluate(() => LS().at(-1));
   ok(nuvem.valor === 32500 && nuvem.meses['2027-03'] === 12500, 'planilha mês a mês vira valor por mês');
 
+  console.log('Várias despesas no mesmo grupo de orçamento');
+  await p.click('#lCol');
+  await p.fill('#cTxt', 'Código\tGrupo\tResponsável\tDescrição\tValor\nGRP-1\tObservabilidade\tLuiz Prado\tLicenças de logs\t30.000\nGRP-1\tObservabilidade\tLuiz Prado\tLicenças de métricas\t20.000');
+  ok((await p.$$eval('[data-col]', ss => ss.map(s => s.value))).join() === 'id,grupoOrcamento,responsavel,descricao,valor', 'colunas Grupo e Responsável reconhecidas pelo nome');
+  await p.click('#cOk');
+  const grp = await p.evaluate(() => LS().filter(l => l.grupoOrcamento === 'Observabilidade'));
+  ok(grp.length === 2 && grp.every(l => l.responsavel === 'Luiz Prado'), 'duas despesas no mesmo grupo, com o responsável');
+  ok(new Set(grp.map(l => l.id)).size === 2, 'ao colar, o código repetido não vira id repetido: cada despesa ganha o seu');
+  const cg = await p.evaluate(() => { const g = LS().filter(l => l.grupoOrcamento === 'Observabilidade'); g[1].id = g[0].id; return conferir(); });
+  ok(!cg.erros.some(e => /id repetido/.test(e.t)) && cg.avisos.some(a => /id repetido/.test(a.t)), 'id repetido (código do grupo) é só aviso, não impede gerar');
+  ok(await p.$$eval('th', ts => ts.some(t => t.textContent === 'Grupo')), 'a tabela de despesas tem a coluna Grupo');
+  await p.click('.nv[data-v="conferir"]');
+  ok(/Por grupo de orçamento/.test(await p.textContent('main')), 'Conferir mostra o total por grupo de orçamento');
+  await p.evaluate(() => { db.pedido.linhas.filter(l => l.grupoOrcamento === 'Observabilidade').forEach((l, i) => { l.id = 'PAG-G0' + (i + 1); }); });
+  await p.click('.nv[data-v="linhas"]');
+
   console.log('Trazer do plano cifrado do time');
   await p.setInputFiles('#arqs', PLANO);
   await p.waitForSelector('#chT'); await p.fill('#chT', CHAVE_FIN); await p.click('#dlg [data-r="ok"]');
@@ -131,6 +149,7 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   const c = await p.evaluate(() => conferir());
   ok(c.ok, 'sem erros: ' + c.erros.map(e => e.t).join('; '));
   ok(c.avisos.some(a => /sem justificativa/.test(a.t)), 'sugere justificativa nas linhas que não têm');
+  ok(/Orçado em 2026: R\$\s?1\.100\.000/.test(await p.textContent('main')), 'Conferir compara o pedido com o total orçado em 2026');
   await tela(p, '3-conferir');
   await p.click('[data-lin] >> nth=0'); await p.waitForSelector('tr.det');
   ok(await p.evaluate(() => view) === 'linhas', 'clicar numa despesa na conferência abre a linha');

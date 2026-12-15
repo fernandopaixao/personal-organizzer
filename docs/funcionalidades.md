@@ -1,6 +1,6 @@
 # Funcionalidades, usos e objetivos
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.2.0, Pedido de Orçamento 1.0.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.5 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.3.0, Pedido de Orçamento 1.1.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.6 · visual experimental em `experimental/`*
 
 Este documento descreve **o que cada ferramenta faz, para quê e quando usar**. Para as regras técnicas por trás, veja as [decisões de arquitetura](adr/README.md). Para o caminho de quem usa, veja a [jornada do usuário](jornada-do-usuario.md) e o [passo a passo](passo-a-passo.md).
 
@@ -362,7 +362,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 ---
 
-## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.1)
+## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.3)
 
 **Para quê:** montar o orçamento do ano seguinte com os times. Cada time manda um pedido em JSON, a executiva decide linha a linha olhando o total, envia a revisão e, quando a empresa decide, registra o que foi aprovado de fato. É diferente do Finanças do Grupo, que controla o ano corrente ([ADR-0046](adr/0046-revisao-de-orcamento.md)).
 
@@ -386,11 +386,19 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 **Abre já com os dados (1.2):** ao abrir, a ferramenta lê sozinha o arquivo `revisao-orcamento-dados.js` que estiver na mesma pasta do `revisao_orcamento.html`. Ele pode trazer o exercício inteiro (abre direto no passo em que estava; se estiver cifrado, pede a senha) ou os pedidos dos times (são importados na hora). Em **Ajustes › Abrir já com os dados**, **Gravar na pasta da ferramenta** grava esse arquivo a cada mudança (Chrome ou Edge) e **Baixar o arquivo de dados** entrega o arquivo para você pôr na pasta. Se este navegador tiver um rascunho mais novo do mesmo exercício, vale o mais novo; se o rascunho for de outro exercício, os dados da pasta aparecem como opção na abertura e nada é substituído sozinho.
 
+**Grupos de orçamento com várias linhas (1.3):** um grupo (pacote, squad, conta) pode ter quantas linhas de orçamento precisar, pelo campo `grupoOrcamento` do pedido. No Decidir, **Agrupar por › Grupo de orçamento** junta as linhas do grupo, com o total, **Aprovar o grupo** e **−10% no grupo**; cada linha continua com a própria decisão, mesmo quando o sistema de origem repetiu o `id`. O grupo também aparece como coluna da linha, no detalhe da despesa, no Comparar A-B e no CSV ([ADR-0048](adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)).
+
+**Orçado do ano anterior, o ponto de partida (1.3):** no Preparar, a tabela **Pedidos recebidos** tem a coluna **Orçado 2026** na linha de cada time (já preenchida quando o time informou no pedido, editável), com a variação do solicitado de 2027; o total é a soma dos times. A barra do topo passa a mostrar **Orçado 2026**, **Solicitado** e **Revisado** com a variação; o Comparar A-B ganha o quadro **Orçado 2026 → solicitado e revisado 2027**; o resumo executivo diz quanto o total varia sobre o orçado em 2026; e o exportado leva os três valores, também por time.
+
+**Corrigir nome do grupo e responsável (1.3):** no Decidir, agrupado por grupo de orçamento, **✎ Nome e responsável** renomeia o grupo e troca quem responde por ele (vale para todas as linhas do grupo); agrupado por time, **✎ Responsável** troca o responsável do time. O pedido original não muda: o novo nome e o novo responsável saem ao lado, no arquivo revisado.
+
+**Exportar consolidado ou por time (1.3):** em **Fechar a rodada**, a **base consolidada** (.json e .csv, todos os times) e, no cartão **Um arquivo por time**, o .json e o .csv de cada time, só com o pedido dele e as decisões. **Baixar um arquivo por time** grava todos de uma vez na pasta que você escolher (Chrome ou Edge) ou baixa um a um. O arquivo do time não leva o orçamento disponível do grupo.
+
 **Recuperação e segurança:** cada mudança fica guardada neste navegador e, se você escolher, num arquivo de trabalho no disco. Se a aba fechar, ao abrir de novo aparece **Continuar de onde parei**. A senha é **opcional** (Ajustes › Proteger com senha): ligada, o rascunho e o arquivo de trabalho ficam cifrados e a ferramenta pede a senha ao abrir. Os arquivos exportados para envio não são cifrados. A ferramenta começa no modo claro.
 
 ---
 
-## 13. Pedido de Orçamento (`pedido_orcamento.html`, 1.0)
+## 13. Pedido de Orçamento (`pedido_orcamento.html`, 1.1)
 
 **Para quê:** o outro lado da Revisão de Orçamento. O time monta o pedido de orçamento do ano seguinte, despesa por despesa, e a ferramenta gera o JSON no formato que a Revisão lê (`gestao-orcamento-pedido/1`), sem de-para e sem precisar conhecer o [dicionário](../contratos/06-pedido-de-orcamento.md) ([ADR-0047](adr/0047-pedido-de-orcamento.md)).
 
@@ -398,16 +406,18 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 | Passo | Para que serve |
 |---|---|
-| 1 · Sobre o pedido | Dizer de quem é o pedido (time, grupo, responsável), de que ano e em que moeda, e escolher de onde vêm as despesas |
-| 2 · Despesas | Escrever cada despesa **na própria linha**: descrição, categoria, OPEX/CAPEX, novo ou recorrente, valor, valor do ano anterior, prioridade, objetivo estratégico e compromisso já assumido. O ▾ abre a justificativa, o **valor por mês**, a iniciativa, o fornecedor, o centro de custo e o id |
-| 3 · Conferir | Ver o que impede a Revisão de ler alguma linha (sem descrição, sem valor, valor negativo, id repetido) e o que ajuda quem revisa (sem justificativa, sem categoria, sem OPEX/CAPEX). Mostra o pedido por categoria e por objetivo, em OPEX e CAPEX, os gastos novos, os compromissos e a variação das recorrentes sobre o ano anterior. Clicar numa despesa abre a linha |
+| 1 · Sobre o pedido | Dizer de quem é o pedido (time, grupo, responsável), de que ano, em que moeda e, se quiser, o **total orçado no ano anterior** (ponto de partida, comparado no Conferir e na Revisão), e escolher de onde vêm as despesas |
+| 2 · Despesas | Escrever cada despesa **na própria linha**: **grupo de orçamento** (várias despesas podem ter o mesmo grupo), descrição, categoria, OPEX/CAPEX, novo ou recorrente, valor, valor do ano anterior, prioridade, objetivo estratégico e compromisso já assumido. O ▾ abre a justificativa, o **responsável pela despesa**, o **valor por mês**, a iniciativa, o fornecedor, o centro de custo e o id |
+| 3 · Conferir | Ver o que impede a Revisão de ler alguma linha (sem descrição, sem valor, valor negativo) e o que ajuda quem revisa (sem justificativa, sem categoria, sem OPEX/CAPEX, id repetido). Mostra o pedido por categoria, por **grupo de orçamento** e por objetivo, em OPEX e CAPEX, os gastos novos, os compromissos e a variação das recorrentes sobre o ano anterior. Clicar numa despesa abre a linha |
 | 4 · Gerar o JSON | Ver o arquivo exatamente como sai, **baixar**, **copiar**, **gravar direto num arquivo** e gerar um **e-mail `.eml`** com o JSON anexo e o resumo no corpo, pronto para o Outlook |
 
 **De onde vêm as despesas** (dá para combinar):
 - **Digitar:** uma linha por despesa. Valores como no Excel ("52.000", "52 mil", "1,2 mi"). Enter na última descrição abre uma linha nova.
-- **Colar de uma planilha:** copie do Excel com o cabeçalho. As colunas são reconhecidas pelo nome (Descrição, Valor, Categoria, OPEX/CAPEX, Objetivo, Compromisso…) e colunas de meses ("jan/27", "01/2027") viram o valor por mês. Dá para trocar o destino de cada coluna. As que não são do dicionário podem ir como **campo extra** e saem no JSON como vieram.
+- **Colar de uma planilha:** copie do Excel com o cabeçalho. As colunas são reconhecidas pelo nome (Grupo, Responsável, Descrição, Valor, Categoria, OPEX/CAPEX, Objetivo, Compromisso…) e colunas de meses ("jan/27", "01/2027") viram o valor por mês. Dá para trocar o destino de cada coluna. As que não são do dicionário podem ir como **campo extra** e saem no JSON como vieram.
 - **Trazer do plano de finanças do time:** o `plano.json` do Finanças do Time, aberto ou o cifrado da pasta compartilhada (pede a chave de finanças do time, que não fica guardada). Cada linha do plano vira uma despesa com o valor de cada mês do ano escolhido, do **orçado** ou da **previsão**.
 - **Abrir um pedido já gerado:** para continuar ou reaproveitar o do ano anterior. Campos de outros sistemas são preservados.
+
+**Várias linhas por grupo (1.1):** dê o mesmo **Grupo** a cada despesa do grupo, ou duplique (⧉) uma linha: a cópia fica no mesmo grupo. Cada linha mantém o próprio id; ao colar uma planilha em que o código do grupo se repete, cada despesa ganha um id novo e o código pode ir para a coluna Grupo ([ADR-0048](adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)).
 
 **Nada se perde:** abrir um pedido e gerar de novo devolve o mesmo arquivo (só muda a hora de envio). Cada linha ganha um **id** com o prefixo do time (ex.: `PAG-L01`), que mantém as decisões da Revisão ligadas à linha quando o time reenvia.
 

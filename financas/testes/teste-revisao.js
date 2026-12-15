@@ -44,6 +44,20 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   ok(await p.evaluate(() => db.pedidos.length === 5 && linhas().length === 20 && totais().A === 849000000), '5 pedidos, 20 linhas, R$ 8.490.000 pedidos');
   ok(await p.evaluate(() => db.objetivos.length === 5), 'objetivos estratégicos criados a partir dos pedidos');
 
+  console.log('Orçado 2026 (ponto de partida) contra solicitado e revisado 2027');
+  ok(await p.evaluate(() => partidaTotal() === 717000000), 'o total orçado em 2026 vem da soma do orcadoAnoAnterior dos pedidos (R$ 7.170.000)');
+  ok(/Orçado 2026/.test(await p.textContent('#topo')), 'a barra do topo mostra o orçado 2026 ao lado do solicitado e do revisado');
+  ok(await p.$$eval('[data-pt]', is => is.length) === 5, 'Preparar traz o orçado 2026 na linha de cada time, editável');
+  await p.fill('[data-pt="pagamentos"]', '1,4 mi'); await p.press('[data-pt="pagamentos"]', 'Tab'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => partidaTotal() === 747000000), 'o orçado 2026 fica na linha de cada time; corrigir um time muda o total (soma)');
+  const oa = await p.evaluate(() => montarSaida().revisao.orcadoAnoAnterior);
+  ok(oa && oa.ano === 2026 && oa.total === 7470000 && oa.solicitado === 8490000 && oa.porTime.length === 5, 'o exportado traz o orçado 2026, o solicitado e o revisado, também por time');
+  ok(await p.evaluate(() => montarSaida('pagamentos').revisao.orcadoAnoAnterior.total) === 1400000, 'no arquivo do time, o orçado 2026 é o do time');
+  await p.click('.nv[data-v="ab"]').catch(() => {});
+  ok(/Orçado 2026 → solicitado e revisado 2027/.test(await p.evaluate(() => { const d = document.createElement('div'); vAB(d, linhas()); return d.textContent; })), 'Comparar A-B mostra orçado 2026 → solicitado e revisado 2027');
+  ok(/sobre o total orçado em 2026/.test(await p.evaluate(() => montarApresentacao())), 'o resumo executivo compara o total com o orçado em 2026');
+  await p.evaluate(() => mudar(() => { delete db.partidaTime.pagamentos; }));
+
   console.log('Para que serve, em cada passo');
   const passos = await p.evaluate(() => PASSOS.map(x => x[0]));
   ok(passos.length === 7 && passos.at(-1) === 'final', 'sete passos; o último é a decisão final da empresa');
@@ -184,6 +198,54 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   await p4.setInputFiles('#arqs', [path.join(RAIZ, 'contratos', 'exemplos', 'conteudo', 'times', 'pagamentos', 'financas', 'plano.json')]);
   await p4.waitForSelector('#dlg [data-r="ok"]'); await btn(p4, 'ok');
   ok(await p4.evaluate(() => db.pedidos[0]?.ehPlano && linhas().length > 0), 'o plano.json do time entra direto como pedido');
+
+  console.log('Várias linhas no mesmo grupo de orçamento (grupoOrcamento e id repetido)');
+  const p5 = await ctxB.newPage(); p5.on('pageerror', e => erros.push(e.message));
+  await p5.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await p5.goto(url);
+  const pedG = { schema: 'gestao-orcamento-pedido/1', exercicio: 2027, origem: { time: 'Seguros', timeId: 'seguros' }, linhas: [
+    { id: 'GRP-10', grupoOrcamento: 'Sinistros', descricao: 'Squad de sinistros', valor: 300000, natureza: 'OPEX', categoria: 'Pessoas' },
+    { id: 'GRP-10', grupoOrcamento: 'Sinistros', descricao: 'Licenças do motor de regras', valor: 80000, natureza: 'OPEX', categoria: 'Ferramentas' },
+    { id: 'GRP-10', grupoOrcamento: 'Sinistros', descricao: 'Infra do motor de regras', valor: 50000, natureza: 'CAPEX', categoria: 'Infraestrutura' },
+    { id: 'GRP-20', grupoOrcamento: 'Apólices', descricao: 'Novo portal de apólices', valor: 200000, natureza: 'CAPEX', categoria: 'Projetos' }] };
+  await p5.setInputFiles('#arqs', [{ name: 'seguros.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pedG)) }]);
+  await p5.waitForSelector('#dlg [data-r="ok"]');
+  const relG = await p5.textContent('#dlg');
+  ok(/id repetido/.test(relG) && /decisão própria/.test(relG), 'id repetido vira aviso na importação, não erro');
+  await btn(p5, 'ok'); await p5.waitForSelector('.serve');
+  const ks = await p5.evaluate(() => linhas().map(r => r.key));
+  ok(ks.length === 4 && new Set(ks).size === 4, 'as 4 linhas entram, cada uma com a própria decisão (3 no mesmo grupo)');
+  await p5.click('.nv[data-v="revisao"]');
+  ok(await p5.$$eval('#rAgr option', os => os.some(o => o.value === 'grupo')), 'Decidir permite agrupar por grupo de orçamento');
+  await p5.selectOption('#rAgr', 'grupo');
+  ok(/Sinistros/.test(await p5.textContent('tr.gh')) && /3 despesas/.test(await p5.textContent('tr.gh')), 'o grupo Sinistros mostra as 3 despesas juntas');
+  await p5.click(`[data-dec="cortado"][data-k="${ks[1]}"]`);
+  ok(await p5.evaluate(k => linhas().filter(r => r.grp === 'Sinistros').map(r => situacao(r)).join(), ks[1]) === 'pendente,cortado,pendente', 'reprovar uma linha do grupo não mexe nas outras');
+  ok(await p5.evaluate(() => linhas().every(r => !r.extras.includes('grupoOrcamento'))), 'grupoOrcamento é campo do dicionário (não vai para os campos do sistema de origem)');
+  const exG = await p5.evaluate(() => montarSaida());
+  ok(exG.pedidos[0].conteudo.linhas.map(l => l._revisao.decisao).join() === 'aprovado,reprovado,aprovado,aprovado' && exG.pedidos[0].conteudo.linhas.every(l => l.grupoOrcamento), 'no exportado, cada linha do grupo sai com a sua decisão e o grupoOrcamento preservado');
+  ok(/grupoOrcamento/.test(await p5.evaluate(() => montarCsv())), 'o CSV traz a coluna grupoOrcamento');
+
+  console.log('Renomear grupo e trocar responsável; exportar consolidado e por time');
+  await p5.click('[data-ged="Sinistros"]'); await p5.waitForSelector('#gNome');
+  await p5.fill('#gNome', 'Sinistros e regras'); await p5.fill('#gResp', 'Paula Mendes'); await btn(p5, 'ok');
+  ok(await p5.evaluate(() => linhas().filter(r => r.grp === 'Sinistros e regras' && r.resp === 'Paula Mendes').length === 3), 'renomear o grupo vale para as 3 despesas, com o novo responsável');
+  const exR = await p5.evaluate(() => montarSaida());
+  const l0 = exR.pedidos[0].conteudo.linhas[0];
+  ok(l0.grupoOrcamento === 'Sinistros' && l0._revisao.grupoOrcamento === 'Sinistros e regras' && l0._revisao.responsavel === 'Paula Mendes', 'no exportado, o original fica e o novo nome e responsável saem em _revisao');
+  await p5.selectOption('#rAgr', 'time'); await p5.click('[data-ged="Seguros"]'); await p5.waitForSelector('#gResp');
+  await p5.fill('#gResp', 'Novo Gestor'); await btn(p5, 'ok');
+  ok((await p5.evaluate(() => montarSaida())).pedidos[0].responsavelRevisado === 'Novo Gestor', 'trocar o responsável do time sai em responsavelRevisado');
+  await p5.setInputFiles('#arqs', arquivos.filter(f => /pagamentos|cartoes/.test(f))); await p5.waitForSelector('#dlg [data-r="ok"]'); await btn(p5, 'ok');
+  const porTime = await p5.evaluate(() => db.pedidos.map(p => { const o = montarSaida(p.timeId); return { id: p.timeId, n: o.pedidos.length, rec: o.revisao.recorte?.timeId, tot: o.revisao.totais.revisado, orc: o.revisao.orcamentoDisponivel }; }));
+  const cons = await p5.evaluate(() => montarSaida());
+  ok(porTime.length === 3 && porTime.every(x => x.n === 1 && x.rec === x.id && x.orc === null) && Math.abs(porTime.reduce((s, x) => s + x.tot, 0) - cons.revisao.totais.revisado) < 0.01, 'um arquivo por time, só com o pedido dele; a soma dos times bate com o consolidado');
+  ok(cons.pedidos.length === 3 && !cons.revisao.recorte, 'o consolidado traz todos os times');
+  await p5.click('.nv[data-v="exportar"]');
+  ok(await p5.$$eval('[data-tj]', b => b.length) === 3 && await p5.isVisible('#eTodos'), 'Fechar a rodada lista os times com .json e .csv de cada um e o botão de baixar todos');
+  const dlT = p5.waitForEvent('download'); await p5.click('[data-tj="seguros"]'); const fT = await (await dlT).path();
+  const arqT = path.join(os.tmpdir(), 'revisao-time-seguros.json'); fs.copyFileSync(fT, arqT);
+  const vT = spawnSync(process.execPath, [path.join(RAIZ, 'contratos', 'validar.js'), 'conteudo', arqT], { encoding: 'utf8' });
+  ok(vT.status === 0 && JSON.parse(fs.readFileSync(arqT, 'utf8')).pedidos.length === 1, 'o arquivo do time passa no validador dos contratos' + (vT.status ? '\n' + vT.stdout : ''));
 
   console.log('Arquivo de dados na mesma pasta (revisao-orcamento-dados.js)');
   const HTML = fs.readFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'));

@@ -41,6 +41,43 @@
         "grupo": {
           "type": "string"
         },
+        "orcadoAnoAnterior": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Ponto de partida: total orçado no ano anterior comparado com o solicitado e o revisado. null quando não foi informado.",
+          "properties": {
+            "ano": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "number",
+              "minimum": 0
+            },
+            "solicitado": {
+              "type": "number"
+            },
+            "revisado": {
+              "type": "number"
+            },
+            "porTime": {
+              "type": "array"
+            }
+          }
+        },
+        "recorte": {
+          "type": "object",
+          "description": "Só no arquivo de um time (exportação por time): qual time o arquivo traz. Sem recorte, a base é a consolidada.",
+          "properties": {
+            "timeId": {
+              "type": "string"
+            },
+            "time": {
+              "type": "string"
+            }
+          }
+        },
         "por": {
           "type": "string"
         },
@@ -198,6 +235,10 @@
           "arquivo": {
             "type": "string"
           },
+          "responsavelRevisado": {
+            "type": "string",
+            "description": "Só quando a executiva trocou o responsável do time (origem.responsavel continua como chegou)."
+          },
           "importadoEm": {
             "type": "string"
           },
@@ -240,6 +281,14 @@
           ],
           "additionalProperties": false,
           "properties": {
+            "grupoOrcamento": {
+              "type": "string",
+              "description": "Só quando a executiva renomeou o grupo de orçamento: o nome novo (o grupoOrcamento original continua na linha)."
+            },
+            "responsavel": {
+              "type": "string",
+              "description": "Só quando a executiva trocou o responsável do grupo de orçamento."
+            },
             "decisao": {
               "enum": [
                 "aprovado",

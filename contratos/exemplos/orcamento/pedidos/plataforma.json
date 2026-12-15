@@ -9,10 +9,12 @@
     "responsavel": "Elisa Prado",
     "enviadoEm": "2026-12-10T14:00:00-03:00"
   },
+  "orcadoAnoAnterior": 1850000,
   "sistemaOrigem": "Planilha de orçamento 2027 v3",
   "linhas": [
     {
       "id": "PLT-L01",
+      "grupoOrcamento": "Sustentação",
       "descricao": "Times de SRE (sustentação 24x7)",
       "valor": 1020000,
       "categoria": "Pessoas",
@@ -34,6 +36,7 @@
     },
     {
       "id": "PLT-L02",
+      "grupoOrcamento": "Sustentação",
       "descricao": "Renovação do gateway de APIs",
       "valor": 330000,
       "categoria": "Ferramentas e licenças",

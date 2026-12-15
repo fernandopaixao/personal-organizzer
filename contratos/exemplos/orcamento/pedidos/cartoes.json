@@ -9,10 +9,13 @@
     "responsavel": "Bruno Reis",
     "enviadoEm": "2026-12-10T14:00:00-03:00"
   },
+  "orcadoAnoAnterior": 2050000,
   "sistemaOrigem": "Planilha de orçamento 2027 v3",
   "linhas": [
     {
       "id": "CAR-L01",
+      "grupoOrcamento": "Emissor",
+      "responsavel": "Marta Dias",
       "descricao": "Time de sustentação do emissor",
       "valor": 880000,
       "categoria": "Pessoas",
@@ -35,6 +38,8 @@
     },
     {
       "id": "CAR-L02",
+      "grupoOrcamento": "Emissor",
+      "responsavel": "Marta Dias",
       "descricao": "Migração do autorizador para nuvem",
       "valor": 1150000,
       "categoria": "Projetos",
@@ -66,6 +71,8 @@
     },
     {
       "id": "CAR-L04",
+      "grupoOrcamento": "Emissor",
+      "responsavel": "Marta Dias",
       "descricao": "Infra de homologação dedicada",
       "valor": 210000,
       "categoria": "Infraestrutura",
