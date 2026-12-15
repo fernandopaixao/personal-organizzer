@@ -313,6 +313,10 @@
             "diferenca": {
               "type": "number"
             },
+            "despriorizado": {
+              "type": "boolean",
+              "description": "true quando a executiva despriorizou a linha no Priorizar (fica abaixo da linha d'água)."
+            },
             "prioridade": {
               "type": [
                 "integer",

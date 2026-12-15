@@ -206,7 +206,7 @@ button.st:hover{border-color:currentColor}
 .acao b{display:block;font-size:13px}.acao span{font-size:12px;color:var(--muted)}
 /* Prioridades */
 .pl{list-style:none;margin:0;padding:0}
-.pl li{display:grid;grid-template-columns:18px 30px minmax(0,1fr) 84px 140px 56px;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:6px;font-size:12.5px}
+.pl li{display:grid;grid-template-columns:18px 30px minmax(0,1fr) 84px 140px 84px;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:6px;font-size:12.5px}
 .pl li.fora{background:var(--bg);color:var(--muted)}.pl li.fora .pn{background:var(--line);color:var(--muted)}
 .pl li.drag{opacity:.4}.pl li.alvo{box-shadow:0 -3px 0 var(--bv) inset}
 .pl .h{cursor:grab;color:var(--faint);text-align:center;font-size:15px;user-select:none}
@@ -218,7 +218,7 @@ button.st:hover{border-color:currentColor}
 .pl .mv{display:flex;gap:2px}.pl .mv button{width:26px;height:24px;border-radius:6px;color:var(--muted);border:1px solid var(--line)}.pl .mv button:hover{color:var(--bv);border-color:var(--bv-line)}
 .agua{display:flex;align-items:center;gap:12px;margin:12px 0 12px;color:var(--late);font-size:12px;font-weight:650}
 .agua::before,.agua::after{content:'';flex:1;border-top:2px dashed currentColor}
-@media (max-width:900px){.pl li{grid-template-columns:18px 30px minmax(0,1fr) 84px 56px}.pl li .cw{display:none}}
+@media (max-width:900px){.pl li{grid-template-columns:18px 30px minmax(0,1fr) 84px 84px}.pl li .cw{display:none}}
 .prio{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 300px}@media (max-width:1100px){.prio{grid-template-columns:1fr}}
 .rv td.cat{white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 /* Detalhe da linha */
@@ -1649,7 +1649,7 @@ function finJson(o) {
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.6.0';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.7.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 // Arquivo de dados ao lado do HTML, lido sozinho ao abrir (ADR-0046, item 9), e a pasta onde ele é gravado.
@@ -1821,12 +1821,12 @@ function ordenadas(ls = linhas()) {
   const pos = new Map(db.ordem.map((k, i) => [k, i]));
   const novos = ls.filter(r => !pos.has(r.key)).sort((a, b) => (b.obrig - a.obrig) || (a.pt - b.pt) || (b.A - a.A));
   for (const r of novos) { pos.set(r.key, db.ordem.length); db.ordem.push(r.key); }
-  return ls.filter(r => pos.has(r.key)).sort((a, b) => pos.get(a.key) - pos.get(b.key));
+  return ls.filter(r => pos.has(r.key)).sort((a, b) => (!!a.d.desp - !!b.d.desp) || pos.get(a.key) - pos.get(b.key));
 }
 // Onde a ordem de prioridade cruza o teto
 function linhaDagua(ls = linhas()) {
   const ord = ordenadas(ls).filter(r => efetivo(r) > 0); let acc = 0, corte = ord.length;
-  ord.forEach((r, i) => { acc += efetivo(r); r.acum = acc; if (db.teto.total && acc > db.teto.total && corte === ord.length) corte = i; });
+  ord.forEach((r, i) => { acc += efetivo(r); r.acum = acc; if (corte === ord.length && (r.d.desp || (db.teto.total && acc > db.teto.total))) corte = i; });
   return { ord, corte };
 }
 // Sugestão para caber no teto: de baixo para cima, sem obrigatórios
@@ -2199,12 +2199,12 @@ function montarSaida(soTime) {
       const c = clone(p.conteudo), ls2 = linhasOriginais({ ...p, conteudo: c }), chave = chaves(p, ls2);
       ls2.forEach((l, i) => {
         const id = l.id != null ? String(l.id) : `#${i + 1}`, r = porKey.get(chave[i]); if (!r) return;
-        if (p.formato === 'financas') { const B = efetivo(r); l._revisao = { decisao: DEC_SAIDA[situacao(r)], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
+        if (p.formato === 'financas') { const B = efetivo(r); l._revisao = { decisao: DEC_SAIDA[situacao(r)], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, ...(r.d.desp ? { despriorizado: true } : {}), comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
           ...(r.grp !== r.grpOrig ? { grupoOrcamento: r.grp } : {}), ...((db.grupoEd || {})[r.grpOrig] && r.resp !== r.respOrig ? { responsavel: r.resp } : {}), ...(temFinal() ? { valorFinal: reais(valFinal(r)) } : {}), ...(situacao(r) === 'pendente' ? { semDecisaoExplicita: true } : {}), ...(r.avisos.length ? { avisos: r.avisos } : {}),
           ...(B !== r.A ? { mesesRevisados: Object.fromEntries(finMeses(linhaDeFinancas(l, db.exercicio), db.exercicio, reais(B)).map((v, j) => [mesesDoAno(db.exercicio)[j], v ?? 0])) } : {}) }; return; }
         const st = situacao(r), B = efetivo(r);
         const mudouGrp = r.grpOrig && r.grp !== r.grpOrig, mudouResp = r.grpOrig && (db.grupoEd || {})[r.grpOrig] && r.resp !== r.respOrig;
-        l._revisao = { ...(mudouGrp ? { grupoOrcamento: r.grp } : {}), ...(mudouResp ? { responsavel: r.resp } : {}), decisao: DEC_SAIDA[st], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
+        l._revisao = { ...(mudouGrp ? { grupoOrcamento: r.grp } : {}), ...(mudouResp ? { responsavel: r.resp } : {}), decisao: DEC_SAIDA[st], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, ...(r.d.desp ? { despriorizado: true } : {}), comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
           ...(temFinal() ? { valorFinal: reais(valFinal(r)) } : {}), ...(st === 'pendente' ? { semDecisaoExplicita: true } : {}), ...(l.id == null ? { idGerado: id } : {}), ...(r.avisos.length ? { avisos: r.avisos } : {}) };
         if (!p.ehPlano && l.meses && r.A) { const f = B / r.A; l._revisao.mesesRevisados = Object.fromEntries(Object.entries(l.meses).map(([m, v]) => [m, Math.round((cent(v) || 0) * f) / 100])); }
       });
@@ -2608,7 +2608,7 @@ async function editarTeto() {
   const tt = parseValor($('#tt')?.value) || 0, to = parseValor($('#to')?.value) || 0, tc = parseValor($('#tc')?.value) || 0;
   mudar(() => { db.teto = { total: tt || to + tc, opex: to, capex: tc }; });
 }
-const chipsLinha = r => [r.tipo === 'novo' ? '<span class="chip bv">novo</span>' : r.tipo === 'recorrente' ? '<span class="chip">recorrente</span>' : '', r.obrig ? '<span class="chip late" title="Compromisso já assumido: contrato ou obrigação">compromisso</span>' : '', r.ini ? `<span class="chip code">${esc(r.ini)}</span>` : '', !r.just && !r.p.ehPlano ? '<span class="chip" style="border:1px dashed var(--faint)">sem justificativa</span>' : ''].join('');
+const chipsLinha = r => [r.d.desp ? '<span class="chip" title="Despriorizada no passo Priorizar: fica abaixo da linha d\'água">despriorizada</span>' : '', r.tipo === 'novo' ? '<span class="chip bv">novo</span>' : r.tipo === 'recorrente' ? '<span class="chip">recorrente</span>' : '', r.obrig ? '<span class="chip late" title="Compromisso já assumido: contrato ou obrigação">compromisso</span>' : '', r.ini ? `<span class="chip code">${esc(r.ini)}</span>` : '', !r.just && !r.p.ehPlano ? '<span class="chip" style="border:1px dashed var(--faint)">sem justificativa</span>' : ''].join('');
 function stBtn(r) { const s = situacao(r); return `<button class="st ${s}" data-det="${esc(r.key)}" title="Abrir a linha">${NOME_ST[s]}</button>`; }
 const dltHtml = (b, a) => { const d = b - a; return `<span class="dlt ${d < 0 ? 'neg' : d > 0 ? 'pos' : 'zero'}">${d ? sinal(d) : '—'}</span>`; };
 // Leituras que o modelo de finanças traz (e que aparecem também com o dicionário, quando os campos vêm preenchidos):
@@ -2626,13 +2626,6 @@ function leiturasExtras(ls) {
     cards.push(`<div class="card"><div class="row"><p class="lbl" style="margin:0">Fornecedores · concentração</p><span class="grow"></span><button class="btn sm ghost" data-ag="fornecedor">Decidir por fornecedor</button></div>
       <p class="small muted" style="margin:6px 0 10px">Os 5 maiores somam <b>${t.A ? Math.round(top5 / t.A * 100) : 0}%</b> do pedido, em ${gs.length} fornecedor${gs.length === 1 ? '' : 'es'}.</p>
       ${pares(top.map(g => ({ ...g, rot: `<span title="${esc(g.nome)}">${esc(clamp(g.nome, 28))}</span>` })))}</div>`);
-  }
-  if (ls.some(r => r.resp)) {
-    const lid = agrupado(ls, 'time').sort((a, b) => b.A - a.A);
-    cards.push(`<div class="card"><div class="row"><p class="lbl" style="margin:0">Líder › responsável</p><span class="grow"></span><button class="btn sm ghost" data-ag="responsavel">Decidir por responsável</button></div>
-      <table class="t" style="margin-top:8px"><tr><th>Líder · responsável</th><th class="n">Linhas</th><th class="n">Solicitado</th><th class="n">Revisado</th></tr>
-      ${lid.map(g => `<tr class="tot"><td>${esc(g.nome)}${g.ls[0].respTime && g.ls[0].respTime !== g.nome ? ` <span class="small muted">· ${esc(g.ls[0].respTime)}</span>` : ''}</td><td class="n">${g.ls.length}</td><td class="n">${fm(g.A)}</td><td class="n">${fm(g.B)}</td></tr>`
-        + agrupado(g.ls, 'responsavel').sort((a, b) => b.A - a.A).map(x => `<tr><td style="padding-left:22px">${esc(x.nome)}</td><td class="n">${x.ls.length}</td><td class="n">${fm(x.A)}</td><td class="n">${fm(x.B)}${dltHtml(x.B, x.A).includes('—') ? '' : ' ' + dltHtml(x.B, x.A)}</td></tr>`).join('')).join('')}</table></div>`);
   }
   const desc = descontinuadasPorTime(ls);
   if (desc.length) {
@@ -2908,20 +2901,21 @@ function detalhe(key) {
 /* --- Prioridades --- */
 function vPrioridades(el, ls) {
   const { ord, corte } = linhaDagua(ls), teto = db.teto.total, foraSoma = ord.slice(corte).reduce((s, r) => s + efetivo(r), 0);
-  const deslig = ordenadas(ls).filter(r => efetivo(r) === 0);
+  // Reprovadas ou em espera: só as que o time pediu (as sem pedido para o exercício são descontinuadas, não decisão)
+  const deslig = ordenadas(ls).filter(r => efetivo(r) === 0 && r.A > 0), nDesp = ord.filter(r => r.d.desp).length;
   const max = Math.max(teto, ord.at(-1)?.acum || 1);
   const item = (r, i) => `<li draggable="true" data-k="${esc(r.key)}" class="${i >= corte ? 'fora' : ''}"><span class="h" title="Arraste para mudar a ordem" aria-hidden="true">⋮⋮</span><span class="pn">${i + 1}</span>
       <div class="t"><b data-det="${esc(r.key)}" style="cursor:pointer">${esc(r.desc)}</b><span>${esc(r.time)} · ${esc(r.cat)}${r.obrig ? ' · compromisso' : ''}${r.pt !== 99 ? ` · time: ${r.pt}º` : ''}</span></div>
       <span class="n" style="text-align:right;font-variant-numeric:tabular-nums">${fc(efetivo(r))}</span>
       <div class="cw" title="Acumulado até aqui contra o teto"><small>acumulado ${fc(r.acum)}</small><div class="cum"><i style="width:${(Math.min(r.acum, max) / max * 100).toFixed(1)}%"></i>${teto ? `<em style="left:${(teto / max * 100).toFixed(1)}%"></em>` : ''}</div></div>
-      <span class="mv"><button data-mv="-1" data-k="${esc(r.key)}" aria-label="Subir">↑</button><button data-mv="1" data-k="${esc(r.key)}" aria-label="Descer">↓</button></span></li>`;
+      <span class="mv"><button data-mv="-1" data-k="${esc(r.key)}" aria-label="Subir">↑</button><button data-mv="1" data-k="${esc(r.key)}" aria-label="Descer">↓</button>${r.d.desp ? `<button data-desp="0" data-k="${esc(r.key)}" title="Voltar a priorizar (vai para o fim da lista de cima)" aria-label="Voltar a priorizar">↩</button>` : `<button data-desp="1" data-k="${esc(r.key)}" title="Despriorizar: vai para baixo da linha d'água" aria-label="Despriorizar">✕</button>`}</span></li>`;
   el.innerHTML = `<div class="prio">
       <div>
         <div class="card flat"><div class="row"><div><h2>Ordene do mais importante para o menos importante</h2><div class="small muted">Tudo acima da linha d'água cabe no orçamento${teto ? ` de ${fc(teto)}` : ''}. Arraste as linhas ou use as setas.</div></div><span class="grow"></span>
           <button class="btn sm" id="pReset" title="Volta à ordem inicial: compromissos, prioridade do time e maior valor">Ordem sugerida</button></div></div>
         ${!teto ? `<div class="banner">Sem orçamento definido: a ordem vai no arquivo exportado. Para ver a linha d'água, defina o orçamento. <button class="btn sm" id="pTeto">Definir (opcional)</button></div>` : ''}
         <ol class="pl" id="pl">${ord.slice(0, corte).map(item).join('')}</ol>
-        ${corte < ord.length ? `<div class="agua">Linha d'água · orçamento ${fc(teto)} · abaixo ficam ${fc(foraSoma)}</div><ol class="pl" id="pl2">${ord.slice(corte).map((r, j) => item(r, corte + j)).join('')}</ol>` : teto ? `<div class="agua" style="color:var(--ok)">Tudo cabe no orçamento · folga de ${fc(teto - (ord.at(-1)?.acum || 0))}</div>` : ''}
+        ${corte < ord.length ? `<div class="agua">${teto ? `Linha d'água · orçamento ${fc(teto)} · abaixo ficam ${fc(foraSoma)}` : `Linha d'água · abaixo ficam ${fc(foraSoma)}`}${nDesp ? ` · ${nDesp} despriorizada${nDesp === 1 ? '' : 's'}` : ''}</div><ol class="pl" id="pl2">${ord.slice(corte).map((r, j) => item(r, corte + j)).join('')}</ol>` : teto ? `<div class="agua" style="color:var(--ok)">Tudo cabe no orçamento · folga de ${fc(teto - (ord.at(-1)?.acum || 0))}</div>` : ''}
         ${deslig.length ? `<p class="lbl" style="margin-top:18px">Reprovadas ou em espera · ${deslig.length}</p><ol class="pl">${deslig.map(r => `<li class="fora" style="grid-template-columns:1fr auto auto"><div class="t"><b>${esc(r.desc)}</b><span>${esc(r.time)} · pedido ${fc(r.A)} · ${NOME_ST[situacao(r)].toLowerCase()}</span></div><span></span><button class="btn sm" data-lig="${esc(r.key)}">Religar</button></li>`).join('')}</ol>` : ''}
       </div>
       <div><div class="card" style="position:sticky;top:160px"><p class="lbl">Fechar a conta</p>
@@ -2940,13 +2934,17 @@ function vPrioridades(el, ls) {
   $$('[data-det]', el).forEach(b => b.onclick = () => detalhe(b.dataset.det));
   const mover = (k, para) => mudar(() => { const o = db.ordem.filter(x => x !== k); const i = Math.max(0, Math.min(o.length, para)); o.splice(i, 0, k); db.ordem = o; });
   const posOrdem = k => db.ordem.indexOf(k);
+  // ✕ despriorizar: vai para baixo da linha d'água com o status despriorizada; ↩ volta para o fim da lista de cima
+  $$('[data-desp]', el).forEach(b => b.onclick = () => { const r = ls.find(x => x.key === b.dataset.k); if (!r) return; const on = b.dataset.desp === '1';
+    mudar(() => { if (on) r.d.desp = true; else delete r.d.desp; const o = db.ordem.filter(x => x !== r.key); o.push(r.key); db.ordem = o; }, { msg: on ? `“${r.desc}” despriorizada.` : `“${r.desc}” voltou a ser priorizada.` }); });
   // Setas: troca com a vizinha visível (ignora desligadas)
   $$('[data-mv]', el).forEach(b => b.onclick = () => { const i = ord.findIndex(r => r.key === b.dataset.k), j = i + +b.dataset.mv; if (j < 0 || j >= ord.length) return; mover(b.dataset.k, posOrdem(ord[j].key) + (+b.dataset.mv > 0 ? 1 : 0) - (posOrdem(b.dataset.k) < posOrdem(ord[j].key) ? 1 : 0)); });
   $$('.pl li[draggable]', el).forEach(li => {
     li.ondragstart = e => { arrastado = li.dataset.k; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', arrastado); };
     li.ondragend = () => { li.classList.remove('drag'); $$('.alvo').forEach(x => x.classList.remove('alvo')); };
     li.ondragover = e => { if (!arrastado) return; e.preventDefault(); e.stopPropagation(); $$('.alvo').forEach(x => x.classList.remove('alvo')); li.classList.add('alvo'); };
-    li.ondrop = e => { e.preventDefault(); e.stopPropagation(); const k = arrastado; arrastado = null; if (!k || k === li.dataset.k) return render(); const alvo = posOrdem(li.dataset.k), de = posOrdem(k); mover(k, alvo + (de < alvo ? 0 : 1) - (de < alvo ? 0 : 0)); };
+    li.ondrop = e => { e.preventDefault(); e.stopPropagation(); const k = arrastado; arrastado = null; if (!k || k === li.dataset.k) return render();
+      const rk = ls.find(x => x.key === k), alvoR = ls.find(x => x.key === li.dataset.k); if (rk && alvoR) { if (alvoR.d.desp) rk.d.desp = true; else delete rk.d.desp; } const alvo = posOrdem(li.dataset.k), de = posOrdem(k); mover(k, alvo + (de < alvo ? 0 : 1) - (de < alvo ? 0 : 0)); };
   });
 }
 
