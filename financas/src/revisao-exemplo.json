@@ -14,6 +14,8 @@
   "linhas": [
    {
     "id": "PAG-L01",
+    "grupoOrcamento": "Antifraude",
+    "responsavel": "Rafael Costa",
     "descricao": "Squad terceirizada de antifraude",
     "valor": 624000,
     "categoria": "Pessoas",
@@ -36,6 +38,7 @@
    },
    {
     "id": "PAG-L02",
+    "grupoOrcamento": "Operação do checkout",
     "descricao": "Licenças de observabilidade",
     "valor": 96000,
     "categoria": "Ferramentas e licenças",
@@ -68,6 +71,7 @@
    },
    {
     "id": "PAG-L04",
+    "grupoOrcamento": "Operação do checkout",
     "descricao": "Certificação PCI anual",
     "valor": 58000,
     "categoria": "Compliance",
@@ -85,6 +89,8 @@
    },
    {
     "id": "PAG-L05",
+    "grupoOrcamento": "Antifraude",
+    "responsavel": "Rafael Costa",
     "descricao": "Treinamento em arquitetura de eventos",
     "valor": 36000,
     "categoria": "Pessoas",
@@ -113,6 +119,8 @@
   "linhas": [
    {
     "id": "CAR-L01",
+    "grupoOrcamento": "Emissor",
+    "responsavel": "Marta Dias",
     "descricao": "Time de sustentação do emissor",
     "valor": 880000,
     "categoria": "Pessoas",
@@ -135,6 +143,8 @@
    },
    {
     "id": "CAR-L02",
+    "grupoOrcamento": "Emissor",
+    "responsavel": "Marta Dias",
     "descricao": "Migração do autorizador para nuvem",
     "valor": 1150000,
     "categoria": "Projetos",
@@ -166,6 +176,8 @@
    },
    {
     "id": "CAR-L04",
+    "grupoOrcamento": "Emissor",
+    "responsavel": "Marta Dias",
     "descricao": "Infra de homologação dedicada",
     "valor": 210000,
     "categoria": "Infraestrutura",
@@ -277,6 +289,8 @@
   "linhas": [
    {
     "id": "DAD-L01",
+    "grupoOrcamento": "Plataforma de dados",
+    "responsavel": "Igor Nunes",
     "descricao": "Plataforma de dados (consumo)",
     "valor": 960000,
     "categoria": "Infraestrutura",
@@ -299,6 +313,8 @@
    },
    {
     "id": "DAD-L02",
+    "grupoOrcamento": "Plataforma de dados",
+    "responsavel": "Igor Nunes",
     "descricao": "Catálogo de dados corporativo",
     "valor": 260000,
     "categoria": "Ferramentas e licenças",
@@ -345,6 +361,7 @@
   "linhas": [
    {
     "id": "PLT-L01",
+    "grupoOrcamento": "Sustentação",
     "descricao": "Times de SRE (sustentação 24x7)",
     "valor": 1020000,
     "categoria": "Pessoas",
@@ -366,6 +383,7 @@
    },
    {
     "id": "PLT-L02",
+    "grupoOrcamento": "Sustentação",
     "descricao": "Renovação do gateway de APIs",
     "valor": 330000,
     "categoria": "Ferramentas e licenças",

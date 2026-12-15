@@ -13,6 +13,8 @@
   "linhas": [
     {
       "id": "PAG-L01",
+      "grupoOrcamento": "Antifraude",
+      "responsavel": "Rafael Costa",
       "descricao": "Squad terceirizada de antifraude",
       "valor": 624000,
       "categoria": "Pessoas",
@@ -35,6 +37,7 @@
     },
     {
       "id": "PAG-L02",
+      "grupoOrcamento": "Operação do checkout",
       "descricao": "Licenças de observabilidade",
       "valor": 96000,
       "categoria": "Ferramentas e licenças",
@@ -67,6 +70,7 @@
     },
     {
       "id": "PAG-L04",
+      "grupoOrcamento": "Operação do checkout",
       "descricao": "Certificação PCI anual",
       "valor": 58000,
       "categoria": "Compliance",
@@ -84,6 +88,8 @@
     },
     {
       "id": "PAG-L05",
+      "grupoOrcamento": "Antifraude",
+      "responsavel": "Rafael Costa",
       "descricao": "Treinamento em arquitetura de eventos",
       "valor": 36000,
       "categoria": "Pessoas",

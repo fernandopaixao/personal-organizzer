@@ -1,6 +1,6 @@
 # Jornada do usuário
 
-*15/12/2026 · como cada papel conhece, monta, usa e mantém a Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Revisão de Orçamento 1.2.0, Pedido de Orçamento 1.0.0, assistente 2.9.0*
+*15/12/2026 · como cada papel conhece, monta, usa e mantém a Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Revisão de Orçamento 1.3.0, Pedido de Orçamento 1.1.0, assistente 2.9.0*
 
 A solução tem quatro papéis. A mesma pessoa pode ter mais de um (o gestor costuma ser também o dono das finanças do grupo; o líder do time costuma ser também o responsável financeiro). Quem integra uma **outra solução** pelos contratos tem a jornada própria na [seção 9](#9-jornada-de-quem-integra-outra-solução).
 
@@ -155,9 +155,9 @@ Uma vez por ano, para o orçamento do ano seguinte ([ADR-0046](adr/0046-revisao-
 |---|---|---|
 | Receber | Junta os JSON dos times (gerados no Pedido de Orçamento, direto do sistema ou via IA de de-para) e importa | Relatório da importação; campos desconhecidos guardados e devolvidos |
 | Preparar | Define, se quiser, o orçamento disponível e os objetivos | Tudo opcional; dá para revisar sem orçamento |
-| Decidir | Aprova, ajusta, põe em espera ou reprova na própria linha | Sem pop-up; desfazer (Ctrl+Z); colunas que ela escolhe |
+| Decidir | Aprova, ajusta, põe em espera ou reprova na própria linha; agrupa por time, objetivo ou grupo de orçamento; corrige nome do grupo e responsável | Sem pop-up; desfazer (Ctrl+Z); colunas que ela escolhe; cada linha do grupo com a própria decisão; o original do pedido não muda |
 | Priorizar e comparar | Ordena e confere o A-B | Linha d'água, sugestão do que reprovar, ponte A-B |
-| Fechar a rodada | Gera o e-mail e envia pelo Outlook | Base, planilha e resumo de uma página anexados |
+| Fechar a rodada | Gera o e-mail e envia pelo Outlook; devolve a cada time o arquivo dele | Base consolidada, planilha e resumo de uma página anexados; um .json e um .csv por time, que somados dão o consolidado |
 | Depois da rodada | Registra a decisão final da empresa | Separada da rodada no trilho; reparte valores por time, OPEX/CAPEX ou total |
 | A qualquer momento | Fecha a aba, troca de computador | "Continuar de onde parei", arquivo de trabalho opcional, senha opcional |
 
@@ -168,7 +168,7 @@ Uma vez por ano, antes da revisão ([ADR-0047](adr/0047-pedido-de-orcamento.md))
 | Momento | O que a pessoa faz | O que a ferramenta garante |
 |---|---|---|
 | Começar | Diz o time, o grupo, o ano e de onde vêm as despesas | Quatro caminhos combináveis: digitar, colar do Excel, trazer do plano do time, abrir um pedido já gerado |
-| Montar | Escreve ou completa cada despesa na própria linha | Valores como no Excel; valor por mês opcional; id estável por linha; desfazer (Ctrl+Z) |
+| Montar | Escreve ou completa cada despesa na própria linha, com o grupo de orçamento e o responsável | Valores como no Excel; valor por mês opcional; um grupo com quantas linhas precisar; id estável por linha; desfazer (Ctrl+Z) |
 | Conferir | Corrige o que impede a leitura e completa o que ajuda quem revisa | As mesmas regras do contrato; clicar leva à linha |
 | Enviar | Baixa o JSON ou gera o e-mail para quem revisa | O arquivo sai no formato que a Revisão lê, com os campos de outros sistemas preservados |
 | Reenviar | Abre o pedido, ajusta e gera de novo | Mesmo id nas linhas: a Revisão atualiza o time e mantém as decisões |

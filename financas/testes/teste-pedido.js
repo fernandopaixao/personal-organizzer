@@ -117,6 +117,22 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   const nuvem = await p.evaluate(() => LS().at(-1));
   ok(nuvem.valor === 32500 && nuvem.meses['2027-03'] === 12500, 'planilha mês a mês vira valor por mês');
 
+  console.log('Várias despesas no mesmo grupo de orçamento');
+  await p.click('#lCol');
+  await p.fill('#cTxt', 'Código\tGrupo\tResponsável\tDescrição\tValor\nGRP-1\tObservabilidade\tLuiz Prado\tLicenças de logs\t30.000\nGRP-1\tObservabilidade\tLuiz Prado\tLicenças de métricas\t20.000');
+  ok((await p.$$eval('[data-col]', ss => ss.map(s => s.value))).join() === 'id,grupoOrcamento,responsavel,descricao,valor', 'colunas Grupo e Responsável reconhecidas pelo nome');
+  await p.click('#cOk');
+  const grp = await p.evaluate(() => LS().filter(l => l.grupoOrcamento === 'Observabilidade'));
+  ok(grp.length === 2 && grp.every(l => l.responsavel === 'Luiz Prado'), 'duas despesas no mesmo grupo, com o responsável');
+  ok(new Set(grp.map(l => l.id)).size === 2, 'ao colar, o código repetido não vira id repetido: cada despesa ganha o seu');
+  const cg = await p.evaluate(() => { const g = LS().filter(l => l.grupoOrcamento === 'Observabilidade'); g[1].id = g[0].id; return conferir(); });
+  ok(!cg.erros.some(e => /id repetido/.test(e.t)) && cg.avisos.some(a => /id repetido/.test(a.t)), 'id repetido (código do grupo) é só aviso, não impede gerar');
+  ok(await p.$$eval('th', ts => ts.some(t => t.textContent === 'Grupo')), 'a tabela de despesas tem a coluna Grupo');
+  await p.click('.nv[data-v="conferir"]');
+  ok(/Por grupo de orçamento/.test(await p.textContent('main')), 'Conferir mostra o total por grupo de orçamento');
+  await p.evaluate(() => { db.pedido.linhas.filter(l => l.grupoOrcamento === 'Observabilidade').forEach((l, i) => { l.id = 'PAG-G0' + (i + 1); }); });
+  await p.click('.nv[data-v="linhas"]');
+
   console.log('Trazer do plano cifrado do time');
   await p.setInputFiles('#arqs', PLANO);
   await p.waitForSelector('#chT'); await p.fill('#chT', CHAVE_FIN); await p.click('#dlg [data-r="ok"]');

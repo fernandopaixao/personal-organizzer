@@ -76,7 +76,18 @@
         },
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "Identificador da linha no arquivo. Recomendado único; repetido é aceito (cada linha continua com decisão própria), mas para juntar linhas use grupoOrcamento."
+          },
+          "grupoOrcamento": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Grupo de orçamento a que a linha pertence. Pode se repetir: um grupo tem quantas linhas precisar."
+          },
+          "responsavel": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Quem responde pela linha (ou pelo grupo de orçamento dela). Se faltar, vale origem.responsavel."
           },
           "descricao": {
             "type": "string",

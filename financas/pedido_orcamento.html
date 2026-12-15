@@ -887,7 +887,7 @@ ${S} .rm-tela>.entrada,${S} .rm-tela>.lockcard,${S} .rm-tela>.welcome>.card,${S}
 <div id="app"></div>
 <dialog id="dlg"></dialog>
 <input type="file" id="arqs" accept=".json,application/json" hidden>
-<datalist id="dlCat"></datalist><datalist id="dlObj"></datalist>
+<datalist id="dlCat"></datalist><datalist id="dlGrp"></datalist><datalist id="dlObj"></datalist>
 <script>
 /* ======================================================================
    nucleo-sync 1.0 · bloco comum das ferramentas da solução
@@ -1521,12 +1521,12 @@ const pctTxt = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
    - Campos que a ferramenta não conhece (de um pedido aberto ou de colunas extras da planilha) são preservados.
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, no próprio arquivo do pedido.
    ===================================================================== */
-const TOOL = 'pedido-orcamento', TOOL_NOME = 'Pedido de Orçamento', TOOL_VERSION = '1.0.0';
+const TOOL = 'pedido-orcamento', TOOL_NOME = 'Pedido de Orçamento', TOOL_VERSION = '1.1.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', MONTAGEM = 'gestao-orcamento-montagem/1', PLANO = 'gestao-financas-plano/1', REVISAO = 'gestao-orcamento-revisao/1';
 const RASCUNHO = 'pedido-orcamento.rascunho', ARQ_KV = 'pedido-orcamento.arquivo';
-const EXEMPLO = /*EXEMPLO*/{"schema":"gestao-orcamento-pedido/1","exercicio":2027,"moeda":"BRL","origem":{"time":"Pagamentos","timeId":"pagamentos","grupo":"Tecnologia de Canais","responsavel":"Ana Lima","enviadoEm":"2026-12-10T14:00:00-03:00"},"sistemaOrigem":"Planilha de orçamento 2027 v3","linhas":[{"id":"PAG-L01","descricao":"Squad terceirizada de antifraude","valor":624000,"categoria":"Pessoas","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":576000,"justificativa":"Sem a squad, o antifraude volta para o time interno e atrasa o PIX automático.","iniciativa":"PAG-042","fornecedor":"Fornecedor A","obrigatorio":true,"objetivoEstrategico":"Risco e conformidade","centroCusto":"CC-1000","codigoSap":"SAP-4100","aprovadorOriginal":"Ana Lima","rateio":{"matriz":0.7,"filial":0.3}},{"id":"PAG-L02","descricao":"Licenças de observabilidade","valor":96000,"categoria":"Ferramentas e licenças","natureza":"OPEX","tipo":"recorrente","prioridadeTime":3,"valorAnoAnterior":84000,"justificativa":"Monitoração do checkout 24x7.","fornecedor":"Datadog","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1000","codigoSap":"SAP-4101","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L03","descricao":"Nova esteira de conciliação","valor":420000,"categoria":"Projetos","natureza":"CAPEX","tipo":"novo","prioridadeTime":2,"justificativa":"Reduz 3 dias de fechamento contábil por mês.","iniciativa":"PAG-051","fornecedor":"Fornecedor B","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1000","codigoSap":"SAP-4102","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L04","descricao":"Certificação PCI anual","valor":58000,"categoria":"Compliance","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":52000,"justificativa":"Exigência regulatória; sem ela não processamos cartão.","fornecedor":"Auditoria X","obrigatorio":true,"objetivoEstrategico":"Risco e conformidade","centroCusto":"CC-1000","codigoSap":"SAP-4103","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L05","descricao":"Treinamento em arquitetura de eventos","valor":36000,"categoria":"Pessoas","natureza":"OPEX","tipo":"novo","prioridadeTime":5,"objetivoEstrategico":"Pessoas e capacidades","centroCusto":"CC-1000","codigoSap":"SAP-4104","aprovadorOriginal":"Ana Lima"}]}/*FIM-EXEMPLO*/;
+const EXEMPLO = /*EXEMPLO*/{"schema":"gestao-orcamento-pedido/1","exercicio":2027,"moeda":"BRL","origem":{"time":"Pagamentos","timeId":"pagamentos","grupo":"Tecnologia de Canais","responsavel":"Ana Lima","enviadoEm":"2026-12-10T14:00:00-03:00"},"sistemaOrigem":"Planilha de orçamento 2027 v3","linhas":[{"id":"PAG-L01","grupoOrcamento":"Antifraude","responsavel":"Rafael Costa","descricao":"Squad terceirizada de antifraude","valor":624000,"categoria":"Pessoas","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":576000,"justificativa":"Sem a squad, o antifraude volta para o time interno e atrasa o PIX automático.","iniciativa":"PAG-042","fornecedor":"Fornecedor A","obrigatorio":true,"objetivoEstrategico":"Risco e conformidade","centroCusto":"CC-1000","codigoSap":"SAP-4100","aprovadorOriginal":"Ana Lima","rateio":{"matriz":0.7,"filial":0.3}},{"id":"PAG-L02","grupoOrcamento":"Operação do checkout","descricao":"Licenças de observabilidade","valor":96000,"categoria":"Ferramentas e licenças","natureza":"OPEX","tipo":"recorrente","prioridadeTime":3,"valorAnoAnterior":84000,"justificativa":"Monitoração do checkout 24x7.","fornecedor":"Datadog","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1000","codigoSap":"SAP-4101","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L03","descricao":"Nova esteira de conciliação","valor":420000,"categoria":"Projetos","natureza":"CAPEX","tipo":"novo","prioridadeTime":2,"justificativa":"Reduz 3 dias de fechamento contábil por mês.","iniciativa":"PAG-051","fornecedor":"Fornecedor B","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1000","codigoSap":"SAP-4102","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L04","grupoOrcamento":"Operação do checkout","descricao":"Certificação PCI anual","valor":58000,"categoria":"Compliance","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":52000,"justificativa":"Exigência regulatória; sem ela não processamos cartão.","fornecedor":"Auditoria X","obrigatorio":true,"objetivoEstrategico":"Risco e conformidade","centroCusto":"CC-1000","codigoSap":"SAP-4103","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L05","grupoOrcamento":"Antifraude","responsavel":"Rafael Costa","descricao":"Treinamento em arquitetura de eventos","valor":36000,"categoria":"Pessoas","natureza":"OPEX","tipo":"novo","prioridadeTime":5,"objetivoEstrategico":"Pessoas e capacidades","centroCusto":"CC-1000","codigoSap":"SAP-4104","aprovadorOriginal":"Ana Lima"}]}/*FIM-EXEMPLO*/;
 // Campos do dicionário, na ordem em que saem numa linha nova
-const CAMPOS = ['id', 'descricao', 'valor', 'meses', 'categoria', 'natureza', 'tipo', 'valorAnoAnterior', 'prioridadeTime', 'justificativa', 'iniciativa', 'fornecedor', 'centroCusto', 'obrigatorio', 'objetivoEstrategico'];
+const CAMPOS = ['id', 'grupoOrcamento', 'responsavel', 'descricao', 'valor', 'meses', 'categoria', 'natureza', 'tipo', 'valorAnoAnterior', 'prioridadeTime', 'justificativa', 'iniciativa', 'fornecedor', 'centroCusto', 'obrigatorio', 'objetivoEstrategico'];
 const RAIZ_OK = ['schema', 'exercicio', 'moeda', 'origem', 'linhas'];
 const ORIGEM_OK = ['time', 'timeId', 'grupo', 'responsavel', 'enviadoEm'];
 const CATS_PADRAO = ['Pessoas', 'Ferramentas e licenças', 'Infraestrutura e nuvem', 'Projetos', 'Serviços de terceiros', 'Compliance', 'Treinamento', 'Viagens e eventos'];
@@ -1616,7 +1616,10 @@ function conferir() {
     if (l.tipo != null && !['recorrente', 'novo'].includes(l.tipo)) marca(l, 'er', 'tipo diferente de recorrente ou novo');
     if (l.objetivoEstrategico != null && String(l.objetivoEstrategico).length > 60) marca(l, 'er', 'objetivo com mais de 60 caracteres');
     if ('_revisao' in l) marca(l, 'er', 'traz _revisao (nome reservado)');
-    if (l.id != null) { const k = String(l.id); if (ids.has(k)) { marca(l, 'er', 'id repetido'); marca(ids.get(k), 'er', 'id repetido'); } else ids.set(k, l); }
+    // id repetido não impede: a Revisão decide cada linha separadamente. Para juntar linhas, o campo certo é o grupo de orçamento.
+    if (l.id != null) { const k = String(l.id); if (ids.has(k)) { marca(l, 'av', 'com id repetido (use o grupo de orçamento para juntar linhas)'); marca(ids.get(k), 'av', 'com id repetido (use o grupo de orçamento para juntar linhas)'); } else ids.set(k, l); }
+    if (l.grupoOrcamento != null && String(l.grupoOrcamento).trim().length > 80) marca(l, 'er', 'grupo de orçamento com mais de 80 caracteres');
+    if (l.responsavel != null && String(l.responsavel).trim().length > 80) marca(l, 'er', 'responsável com mais de 80 caracteres');
     if (vazio(l.categoria)) marca(l, 'av', 'sem categoria');
     if (vazio(l.natureza)) marca(l, 'av', 'sem OPEX/CAPEX');
     if (vazio(l.justificativa)) marca(l, 'av', 'sem justificativa');
@@ -1790,8 +1793,9 @@ async function trazerDoPlano(o, nome) {
 }
 
 /* ------------------------------- colar da planilha ------------------------------- */
-const DESTINOS = [['', 'Ignorar'], ['descricao', 'Descrição'], ['valor', 'Valor'], ['categoria', 'Categoria'], ['natureza', 'OPEX/CAPEX'], ['tipo', 'Novo/recorrente'], ['valorAnoAnterior', 'Valor do ano anterior'], ['prioridadeTime', 'Prioridade'], ['justificativa', 'Justificativa'], ['objetivoEstrategico', 'Objetivo estratégico'], ['obrigatorio', 'Compromisso'], ['iniciativa', 'Iniciativa'], ['fornecedor', 'Fornecedor'], ['centroCusto', 'Centro de custo'], ['id', 'Id da linha'], ['_extra', 'Guardar como campo extra']];
+const DESTINOS = [['', 'Ignorar'], ['grupoOrcamento', 'Grupo de orçamento'], ['responsavel', 'Responsável'], ['descricao', 'Descrição'], ['valor', 'Valor'], ['categoria', 'Categoria'], ['natureza', 'OPEX/CAPEX'], ['tipo', 'Novo/recorrente'], ['valorAnoAnterior', 'Valor do ano anterior'], ['prioridadeTime', 'Prioridade'], ['justificativa', 'Justificativa'], ['objetivoEstrategico', 'Objetivo estratégico'], ['obrigatorio', 'Compromisso'], ['iniciativa', 'Iniciativa'], ['fornecedor', 'Fornecedor'], ['centroCusto', 'Centro de custo'], ['id', 'Id da linha'], ['_extra', 'Guardar como campo extra']];
 const SINONIMOS = [
+  ['grupoOrcamento', /^grupo$|grupo d[eo] (orcamento|despesa|linha)|grupo orcament|agrupador|^pacote/], ['responsavel', /responsavel|^dono|owner/],
   ['valorAnoAnterior', /anterior|ano passado|realizado|(19|20)\d\d.*(real|anterior)/], ['descricao', /descri|^item$|despesa|^nome|titulo|^o que/], ['valor', /^valor|total|orcamento|orcado|montante|pedido|solicitado/],
   ['categoria', /categoria|conta|grupo de custo/], ['natureza', /natureza|opex|capex|tipo de gasto/], ['tipo', /^tipo|recorren|novo/], ['prioridadeTime', /prioridade|^prio/],
   ['justificativa', /justific|motivo|por ?que|racional/], ['objetivoEstrategico', /objetivo/], ['obrigatorio', /obrigat|compromisso|contrato vigente/], ['iniciativa', /iniciativa|projeto/],
@@ -1926,10 +1930,11 @@ function atualizar() {
   datalists();
 }
 function datalists() {
-  const cats = new Set(CATS_PADRAO), objs = new Set();
-  for (const l of LS()) { if (!vazio(l.categoria)) cats.add(String(l.categoria).trim()); if (!vazio(l.objetivoEstrategico)) objs.add(String(l.objetivoEstrategico).trim()); }
+  const cats = new Set(CATS_PADRAO), objs = new Set(), grps = new Set();
+  for (const l of LS()) { if (!vazio(l.categoria)) cats.add(String(l.categoria).trim()); if (!vazio(l.objetivoEstrategico)) objs.add(String(l.objetivoEstrategico).trim()); if (!vazio(l.grupoOrcamento)) grps.add(String(l.grupoOrcamento).trim()); }
   $('#dlCat').innerHTML = [...cats].map(x => `<option value="${esc(x)}">`).join('');
   $('#dlObj').innerHTML = [...objs].map(x => `<option value="${esc(x)}">`).join('');
+  $('#dlGrp').innerHTML = [...grps].map(x => `<option value="${esc(x)}">`).join('');
 }
 function irPara(v) { view = v; if (db) { db.ultima = v; persistir(); } render(); scrollTo(0, 0); }
 function rodapePasso() {
@@ -1997,13 +2002,14 @@ const linhaPorK = k => LS().find(l => l._k === k);
 function setCampo(l, campo, v) { if (vazio(v) || v === false) { if (campo === 'obrigatorio' && l.obrigatorio === false) return; delete l[campo]; } else l[campo] = v; }
 function vLinhas(el, c) {
   const q = semAcento(busca);
-  const ls = LS().filter(l => (!q || semAcento([l.descricao, l.categoria, l.objetivoEstrategico, l.id, l.fornecedor, l.iniciativa].join(' ')).includes(q)) && (!soPend || c.porLinha.has(l._k)));
+  const ls = LS().filter(l => (!q || semAcento([l.descricao, l.grupoOrcamento, l.categoria, l.objetivoEstrategico, l.id, l.fornecedor, l.iniciativa].join(' ')).includes(q)) && (!soPend || c.porLinha.has(l._k)));
   const t = totais(), sel = (k, v, ops, ph) => `<select class="c ${vazio(v) ? 'vazio' : ''}" data-f="${k}">${`<option value="">${ph}</option>`}${ops.map(([a, b]) => `<option value="${a}" ${String(v) === a ? 'selected' : ''}>${b}</option>`).join('')}${!vazio(v) && !ops.some(([a]) => String(v) === a) ? `<option value="${esc(String(v))}" selected>${esc(String(v))}</option>` : ''}</select>`;
   const linha = l => {
     const m = c.porLinha.get(l._k), ab = abertos.has(l._k), err = m?.er || [];
     const vErr = err.some(x => /valor/.test(x) && !/anterior/.test(x));
     return `<tr class="ln ${ab ? 'aberto' : ''}" data-k="${l._k}">
       <td class="st" title="${esc(m ? [...m.er, ...m.av].join(' · ') : 'Linha completa')}"><span class="dot ${err.length ? 'er' : m?.av.length ? 'av' : ''}"></span></td>
+      <td><input class="c" data-f="grupoOrcamento" list="dlGrp" value="${esc(l.grupoOrcamento ?? '')}" placeholder="—" maxlength="80" style="min-width:150px" title="Grupo de orçamento: várias despesas podem ficar no mesmo grupo"></td>
       <td><input class="c ds ${err.some(x => /descri/.test(x)) ? 'err' : ''}" data-f="descricao" value="${esc(l.descricao ?? '')}" placeholder="O que está sendo pedido" maxlength="160"></td>
       <td><input class="c" data-f="categoria" list="dlCat" value="${esc(l.categoria ?? '')}" placeholder="Categoria" style="min-width:120px"></td>
       <td>${sel('natureza', natureza(l.natureza) || l.natureza, [['OPEX', 'OPEX'], ['CAPEX', 'CAPEX']], 'OPEX/CAPEX')}</td>
@@ -2013,16 +2019,16 @@ function vLinhas(el, c) {
       <td style="width:76px"><input class="c v" data-f="prioridadeTime" value="${esc(l.prioridadeTime ?? '')}" placeholder="—" title="1 = mais importante. Aceita também alta, média e baixa."></td>
       <td><input class="c" data-f="objetivoEstrategico" list="dlObj" value="${esc(l.objetivoEstrategico ?? '')}" placeholder="Objetivo" maxlength="60" style="min-width:130px"></td>
       <td class="cb"><input type="checkbox" data-f="obrigatorio" ${l.obrigatorio === true ? 'checked' : ''} title="Compromisso já assumido: contrato vigente ou obrigação legal"></td>
-      <td class="acs"><button data-abre="${l._k}" title="${ab ? 'Fechar o detalhe' : 'Justificativa, valor por mês e mais'}">${ab ? '▴' : '▾'}</button><button data-dup="${l._k}" title="Duplicar">⧉</button><button class="rm" data-rm="${l._k}" title="Remover">✕</button></td></tr>
+      <td class="acs"><button data-abre="${l._k}" title="${ab ? 'Fechar o detalhe' : 'Justificativa, valor por mês e mais'}">${ab ? '▴' : '▾'}</button><button data-dup="${l._k}" title="Duplicar (a cópia fica no mesmo grupo de orçamento)">⧉</button><button class="rm" data-rm="${l._k}" title="Remover">✕</button></td></tr>
       ${ab ? detalheLinha(l) : ''}`;
   };
   el.innerHTML = `<div class="card">
     <div class="barra-f"><button class="btn pri" id="lAdd">+ Despesa</button><button class="btn" id="lCol">Colar de uma planilha</button><button class="btn" id="lArq">Trazer de um arquivo</button><span class="grow"></span>
-      <input class="sin" id="lBus" placeholder="Buscar despesa, categoria, objetivo…" value="${esc(busca)}"><label class="row small"><input type="checkbox" id="lPend" ${soPend ? 'checked' : ''}> Só com pendências (${c.porLinha.size})</label></div>
-    <div class="ped-w"><table class="ped"><thead><tr><th></th><th>Descrição</th><th>Categoria</th><th>Natureza</th><th>Tipo</th><th class="n">Valor ${esc(String(P().exercicio))}</th><th class="n">Ano anterior</th><th>Prioridade</th><th>Objetivo estratégico</th><th title="Compromisso já assumido">Compr.</th><th></th></tr></thead>
-      <tbody>${ls.map(linha).join('') || `<tr class="sem-l"><td colspan="11">${LS().length ? 'Nenhuma despesa com esse filtro.' : 'Nenhuma despesa ainda. Clique em <b>+ Despesa</b> ou cole de uma planilha.'}</td></tr>`}</tbody>
-      <tfoot><tr><td></td><td id="tfN">${plural(t.n, 'despesa')}</td><td colspan="3"></td><td class="n" id="tfTot">${fm(t.total)}</td><td colspan="5"></td></tr></tfoot></table></div>
-    <p class="small muted" style="margin:10px 0 0">Valores em ${esc(moeda())}, como no Excel: “52.000”, “52 mil” ou “1,2 mi”. Enter na última descrição abre uma linha nova. ▾ abre a justificativa, o valor por mês, a iniciativa, o fornecedor e o centro de custo.</p></div>`;
+      <input class="sin" id="lBus" placeholder="Buscar despesa, grupo, categoria, objetivo…" value="${esc(busca)}"><label class="row small"><input type="checkbox" id="lPend" ${soPend ? 'checked' : ''}> Só com pendências (${c.porLinha.size})</label></div>
+    <div class="ped-w"><table class="ped"><thead><tr><th></th><th title="Grupo de orçamento: junta várias despesas (linhas) do mesmo grupo">Grupo</th><th>Descrição</th><th>Categoria</th><th>Natureza</th><th>Tipo</th><th class="n">Valor ${esc(String(P().exercicio))}</th><th class="n">Ano anterior</th><th>Prioridade</th><th>Objetivo estratégico</th><th title="Compromisso já assumido">Compr.</th><th></th></tr></thead>
+      <tbody>${ls.map(linha).join('') || `<tr class="sem-l"><td colspan="12">${LS().length ? 'Nenhuma despesa com esse filtro.' : 'Nenhuma despesa ainda. Clique em <b>+ Despesa</b> ou cole de uma planilha.'}</td></tr>`}</tbody>
+      <tfoot><tr><td></td><td></td><td id="tfN">${plural(t.n, 'despesa')}</td><td colspan="3"></td><td class="n" id="tfTot">${fm(t.total)}</td><td colspan="5"></td></tr></tfoot></table></div>
+    <p class="small muted" style="margin:10px 0 0">Valores em ${esc(moeda())}, como no Excel: “52.000”, “52 mil” ou “1,2 mi”. Enter na última descrição abre uma linha nova. Um grupo de orçamento pode ter quantas despesas precisar: dê o mesmo nome de grupo a cada linha, ou duplique (⧉) uma linha do grupo. ▾ abre a justificativa, o responsável, o valor por mês, a iniciativa, o fornecedor e o centro de custo.</p></div>`;
   $('#lAdd').onclick = () => { mudar(() => LS().push(novaLinha())); const i = $$('input.ds').at(-1); i?.focus(); };
   $('#lCol').onclick = abrirColar; $('#lArq').onclick = () => $('#arqs').click();
   $('#lBus').oninput = e => { busca = e.target.value; const pos = e.target.selectionStart; render(); const b = $('#lBus'); b.focus(); b.setSelectionRange(pos, pos); };
@@ -2052,8 +2058,9 @@ function ligarCampos(el) {
 function detalheLinha(l) {
   const ano = P().exercicio, ex = extrasDe(l, CAMPOS), pm = temMeses(l);
   const val = v => typeof v === 'object' ? JSON.stringify(v) : String(v);
-  return `<tr class="det" data-k="${l._k}"><td colspan="11"><div class="dg">
+  return `<tr class="det" data-k="${l._k}"><td colspan="12"><div class="dg">
     <div><div class="field"><span>Justificativa · por que o time precisa e o que acontece sem</span><textarea class="sin" data-f="justificativa" placeholder="ex.: Exigência regulatória a partir de março; sem a certificação, não processamos cartão.">${esc(l.justificativa ?? '')}</textarea></div>
+      <div class="f2"><div class="field"><span>Responsável pela despesa (ou pelo grupo)</span><input class="sin" data-f="responsavel" maxlength="80" value="${esc(l.responsavel ?? '')}" placeholder="${esc(P().origem?.responsavel || 'se vazio, o responsável do pedido')}"></div><div></div></div>
       <div class="f2"><div class="field"><span>Iniciativa</span><input class="sin" data-f="iniciativa" value="${esc(l.iniciativa ?? '')}" placeholder="código da Central (PAG-042) ou nome"></div><div class="field"><span>Fornecedor</span><input class="sin" data-f="fornecedor" value="${esc(l.fornecedor ?? '')}"></div></div>
       <div class="f2"><div class="field"><span>Centro de custo</span><input class="sin" data-f="centroCusto" value="${esc(l.centroCusto ?? '')}"></div><div class="field"><span>Id da linha</span><input class="sin code" data-f="id" value="${esc(l.id ?? '')}" title="Mantém a decisão da Revisão ligada à linha quando o pedido é reenviado. Não mude depois de enviar."></div></div>
       ${ex.length ? `<details class="extras"><summary>${plural(ex.length, 'campo')} de outro sistema, preservado${ex.length === 1 ? '' : 's'} no JSON</summary><table>${ex.map(k => `<tr><td class="code">${esc(k)}</td><td>${esc(clamp(val(l[k]), 140))}</td></tr>`).join('')}</table></details>` : ''}</div>
@@ -2084,7 +2091,7 @@ function agrupar(campo, vaz) {
 function vConferir(el, c) {
   const t = totais(), novos = LS().filter(l => l.tipo === 'novo'), cres = LS().filter(l => l.tipo !== 'novo' && cent(l.valorAnoAnterior) > 0 && valorDe(l) > cent(l.valorAnoAnterior) * 1.2);
   const item = (cls, ic, x) => `<div class="chk"><span class="ic ${cls}">${ic}</span><div><b>${esc(x.t)}</b>${x.d ? `<span>${esc(x.d)}</span>` : ''}${x.ls ? `<div class="ls">${x.ls.slice(0, 12).map(l => `<button data-lin="${l._k}" title="${esc(l.descricao || '')}">${esc(clamp(l.descricao || l.id || 'sem descrição', 34))}</button>`).join('')}${x.ls.length > 12 ? `<span class="small muted">+${x.ls.length - 12}</span>` : ''}</div>` : ''}</div>${x.ir ? `<button class="btn sm" data-ir2="${x.ir}">Corrigir</button>` : x.ls?.length === 1 ? `<button class="btn sm" data-lin="${x.ls[0]._k}">Abrir</button>` : '<span></span>'}</div>`;
-  const porCat = agrupar('categoria', 'Sem categoria'), porObj = agrupar('objetivoEstrategico', 'Sem objetivo');
+  const porCat = agrupar('categoria', 'Sem categoria'), porObj = agrupar('objetivoEstrategico', 'Sem objetivo'), porGrp = agrupar('grupoOrcamento', 'Sem grupo');
   el.innerHTML = `<div class="pronto ${c.ok ? 'ok' : 'er'}"><span class="ic">${c.ok ? '✓' : '!'}</span><div><b>${c.ok ? 'O pedido está pronto para gerar o JSON' : `${plural(c.erros.length, 'ponto impede', 'pontos impedem')} a Revisão de ler tudo`}</b><span>${c.ok ? (c.avisos.length ? `Há ${plural(c.avisos.length, 'sugestão', 'sugestões')} abaixo que ajudam quem revisa, mas nenhuma é obrigatória.` : 'Todas as despesas estão completas.') : 'Linhas com esses problemas ficariam de fora da revisão. Clique na despesa para corrigir.'}</span></div><span class="grow"></span>${c.ok ? '<button class="btn pri" data-ir2="gerar">Gerar o JSON →</button>' : ''}</div>
   <div class="ex-c">
     <div>
@@ -2095,6 +2102,7 @@ function vConferir(el, c) {
       <div class="card"><h2>Como fica o pedido</h2>
         <div class="inss" style="grid-template-columns:repeat(3,1fr);margin:6px 0 16px">${cardLeitura({ k: 'Total', v: fc(t.total), s: plural(t.n, 'despesa') })}${cardLeitura({ k: 'Novos gastos', v: fc(t.novo), s: t.total ? Math.round(t.novo / t.total * 100) + '% do pedido' : '' })}${cardLeitura({ k: 'Compromissos', v: fc(t.comp), s: 'contratos e obrigações' })}</div>
         <p class="lbl">Por categoria</p>${porCat.length ? barras(porCat, t.total) : '<div class="empty">Sem despesas ainda.</div>'}
+        ${porGrp.some(g => g.nome !== 'Sem grupo') ? `<p class="lbl" style="margin-top:18px">Por grupo de orçamento</p>${barras(porGrp, t.total)}` : ''}
         ${porObj.some(g => g.nome !== 'Sem objetivo') ? `<p class="lbl" style="margin-top:18px">Por objetivo estratégico</p>${barras(porObj, t.total)}` : ''}
         <div class="leg"><span><i style="background:var(--bv)"></i>OPEX</span><span><i style="background:#0f8b8d"></i>CAPEX</span></div></div>
       ${t.ant ? `<div class="card"><h2>Comparado ao ano anterior</h2><p class="small" style="margin-top:2px">As despesas recorrentes com valor do ano anterior somavam <b>${fm(t.ant)}</b> e agora pedem <b>${fm(t.antAtual)}</b> (${pctTxt2(t.antAtual, t.ant) || 'igual'}). Gastos novos somam ${fm(t.novo)}.</p>
