@@ -3,23 +3,59 @@
   "exercicio": 2027,
   "moeda": "BRL",
   "revisao": {
-    "por": "Executiva de Tecnologia",
-    "em": "2026-12-18T17:30:00-03:00",
-    "ferramenta": "revisao-orcamento 0.1",
-    "teto": {
+    "id": "rev-mxog5p3aw6a8g",
+    "grupo": "Tecnologia de Canais",
+    "por": "",
+    "em": "2026-12-15T08:35:55+00:00",
+    "ferramenta": "revisao-orcamento 0.1.0-prototipo",
+    "orcamentoDisponivel": {
       "total": 7200000,
       "opex": 5000000,
       "capex": 2200000
     },
+    "objetivos": [
+      {
+        "nome": "Risco e conformidade",
+        "meta": null,
+        "solicitado": 942000,
+        "revisado": 942000
+      },
+      {
+        "nome": "Eficiência operacional",
+        "meta": null,
+        "solicitado": 4486000,
+        "revisado": 4366000
+      },
+      {
+        "nome": "Pessoas e capacidades",
+        "meta": null,
+        "solicitado": 84000,
+        "revisado": 48000
+      },
+      {
+        "nome": "Experiência do cliente",
+        "meta": null,
+        "solicitado": 1218000,
+        "revisado": 1218000
+      },
+      {
+        "nome": "Crescimento de receita",
+        "meta": null,
+        "solicitado": 1500000,
+        "revisado": 1500000
+      }
+    ],
     "totais": {
-      "solicitado": 1234000,
-      "revisado": 1066000
+      "solicitado": 8490000,
+      "revisado": 8334000,
+      "diferenca": -156000,
+      "emEspera": 0
     }
   },
   "pedidos": [
     {
       "arquivo": "pagamentos.json",
-      "importadoEm": "2026-12-18T09:12:00-03:00",
+      "importadoEm": "2026-12-15T08:35:55.078Z",
       "conteudo": {
         "schema": "gestao-orcamento-pedido/1",
         "exercicio": 2027,
@@ -46,6 +82,7 @@
             "iniciativa": "PAG-042",
             "fornecedor": "Fornecedor A",
             "obrigatorio": true,
+            "objetivoEstrategico": "Risco e conformidade",
             "centroCusto": "CC-1000",
             "codigoSap": "SAP-4100",
             "aprovadorOriginal": "Ana Lima",
@@ -57,9 +94,9 @@
               "decisao": "aprovado",
               "valorRevisado": 624000,
               "diferenca": 0,
-              "prioridade": 1,
+              "prioridade": 4,
               "comentario": "",
-              "avisos": []
+              "objetivo": "Risco e conformidade"
             }
           },
           {
@@ -73,16 +110,18 @@
             "valorAnoAnterior": 84000,
             "justificativa": "Monitoração do checkout 24x7.",
             "fornecedor": "Datadog",
+            "objetivoEstrategico": "Eficiência operacional",
             "centroCusto": "CC-1000",
             "codigoSap": "SAP-4101",
             "aprovadorOriginal": "Ana Lima",
             "_revisao": {
-              "decisao": "ajustado",
-              "valorRevisado": 84000,
-              "diferenca": -12000,
-              "prioridade": 6,
-              "comentario": "Manter no valor de 2026.",
-              "avisos": []
+              "decisao": "aprovado",
+              "valorRevisado": 96000,
+              "diferenca": 0,
+              "prioridade": 15,
+              "comentario": "",
+              "objetivo": "Eficiência operacional",
+              "semDecisaoExplicita": true
             }
           },
           {
@@ -96,6 +135,7 @@
             "justificativa": "Reduz 3 dias de fechamento contábil por mês.",
             "iniciativa": "PAG-051",
             "fornecedor": "Fornecedor B",
+            "objetivoEstrategico": "Eficiência operacional",
             "centroCusto": "CC-1000",
             "codigoSap": "SAP-4102",
             "aprovadorOriginal": "Ana Lima",
@@ -103,9 +143,9 @@
               "decisao": "ajustado",
               "valorRevisado": 300000,
               "diferenca": -120000,
-              "prioridade": 4,
-              "comentario": "Fazer em duas fases; a segunda volta no reforecast.",
-              "avisos": []
+              "prioridade": 10,
+              "comentario": "Fazer em duas fases.",
+              "objetivo": "Eficiência operacional"
             }
           },
           {
@@ -120,6 +160,7 @@
             "justificativa": "Exigência regulatória; sem ela não processamos cartão.",
             "fornecedor": "Auditoria X",
             "obrigatorio": true,
+            "objetivoEstrategico": "Risco e conformidade",
             "centroCusto": "CC-1000",
             "codigoSap": "SAP-4103",
             "aprovadorOriginal": "Ana Lima",
@@ -127,9 +168,10 @@
               "decisao": "aprovado",
               "valorRevisado": 58000,
               "diferenca": 0,
-              "prioridade": 2,
+              "prioridade": 5,
               "comentario": "",
-              "avisos": []
+              "objetivo": "Risco e conformidade",
+              "semDecisaoExplicita": true
             }
           },
           {
@@ -140,6 +182,7 @@
             "natureza": "OPEX",
             "tipo": "novo",
             "prioridadeTime": 5,
+            "objetivoEstrategico": "Pessoas e capacidades",
             "centroCusto": "CC-1000",
             "codigoSap": "SAP-4104",
             "aprovadorOriginal": "Ana Lima",
@@ -149,7 +192,7 @@
               "diferenca": -36000,
               "prioridade": null,
               "comentario": "Sem justificativa; reapresentar no 2º semestre.",
-              "avisos": []
+              "objetivo": "Pessoas e capacidades"
             }
           }
         ]
