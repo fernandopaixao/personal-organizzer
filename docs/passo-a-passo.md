@@ -1,6 +1,6 @@
 # Passo a passo · como lidar com a solução
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.7.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.8.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
 
 Guia prático, na ordem em que as coisas costumam acontecer. Cada seção é independente. Antes de começar: use **Edge ou Chrome** no computador, abrindo o arquivo com dois cliques (não pela pré-visualização do Outlook, Teams ou OneDrive, nem de dentro do .zip), e tenha à mão um **cofre de senhas** (o gerenciador de senhas da empresa).
 
@@ -305,9 +305,11 @@ Ferramenta: **Revisão de Orçamento** (`revisao_orcamento.html`, no pacote). De
 2. **Preparar:** se o nome de algum time ou do responsável veio errado, corrija direto na tabela **Pedidos recebidos** (o exportado sai com os nomes novos). Se quiser comparar com o ano anterior, preencha a coluna **Orçado 2026** na linha de cada time, em **Pedidos recebidos** (o total é a soma). Diga se há um orçamento disponível (opcional) e revise os objetivos estratégicos (opcionais; renomeie, junte, crie).
 3. **Visão geral:** comece pelos cartões de ação.
 4. **Decidir:** as linhas sem pedido para o ano (despesas descontinuadas) ficam ocultas; desmarque **Ocultar … linhas sem pedido** para vê-las. Elas aparecem agrupadas por time na Visão geral e no resumo executivo. Em cada linha, **Aprovar**, **Ajustar** (digite o valor ou "−15%" e tecle Enter para ir à próxima), **Em espera** ou **Reprovar**, e escreva o comentário ao lado. Use **Colunas** para escolher o que aparece na linha. O nome da despesa abre os detalhes. Para ver as linhas de cada grupo de orçamento juntas, escolha **Agrupar por › Grupo de orçamento**; para corrigir o nome do grupo ou quem responde por ele, clique em **✎ Nome e responsável** no cabeçalho do grupo (agrupado por time, **✎ Responsável** troca o responsável do time).
-5. **Priorizar** (se houver orçamento): ordene com ↑ e ↓ (ou arrastando) e use **✕** para despriorizar uma linha, que vai para baixo da linha d'água (↩ volta). Depois, **Comparar A-B**.
+5. **Priorizar** (se houver orçamento): ordene com ↑ e ↓ (ou arrastando) e use **✕** para despriorizar uma linha, que vai para baixo da linha d'água e sai do revisado (↩ volta). Depois, **Comparar A-B**.
 6. **Fechar a rodada:** em **Modelo do JSON**, escolha **Remessa** (com as decisões) ou **Modelo de finanças** (para quem consolida em finanças). Informe o e-mail de destino e clique em **Gerar e-mail com anexos**. Dê dois cliques no `.eml`: ele abre no Outlook com a base, a planilha e o resumo executivo; confira e clique em Enviar. Se não abrir, use o **Plano B**.
 7. **Devolver a cada time:** no cartão **Um arquivo por time**, baixe o .json e o .csv de um time ou clique em **Baixar um arquivo por time** e escolha a pasta: cada time recebe só o pedido dele, com as decisões. A **base consolidada** (todos os times) fica nos botões **Base consolidada** e **Planilha consolidada**.
+
+**Para mandar o exercício a outra pessoa:** clique em **💾 Salvar o exercício** (no topo). Envie o `revisao-orcamento-dados.js` junto com o `revisao_orcamento.html` (por exemplo, num .zip com os dois); quem receber deixa os dois na mesma pasta e abre o HTML.
 
 **Para a ferramenta abrir já com os dados:**
 1. Em **Ajustes › Abrir já com os dados**, clique em **Gravar na pasta da ferramenta** e escolha a pasta onde está o `revisao_orcamento.html`. A partir daí cada mudança é gravada em `revisao-orcamento-dados.js`. Sem Chrome ou Edge, use **Baixar o arquivo de dados** e ponha o arquivo nessa pasta.

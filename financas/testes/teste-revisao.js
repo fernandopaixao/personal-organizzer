@@ -352,7 +352,10 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   const dp = await p8.evaluate(k => { const { ord, corte } = linhaDagua(); return { ult: ord.at(-1).key === k, abaixo: ord.findIndex(r => r.key === k) >= corte, chip: chipsLinha(linhas().find(r => r.key === k)) }; }, kP1);
   ok(dp.ult && dp.abaixo && /despriorizada/.test(dp.chip) && await p8.$$eval('#pl li', l => l.length) === nP1 - 1 && await p8.$(`#pl2 [data-desp="0"][data-k="${kP1}"]`), '✕ leva a linha para baixo da linha d\'água, com o status despriorizada (e ↩ para voltar)');
   const exP = await p8.evaluate(k => montarSaida().pedidos.flatMap(p => p.conteudo.linhas || p.conteudo.rows).find(l => l._revisao && l._revisao.despriorizado), kP1);
-  ok(!!exP, 'o exportado marca a linha como despriorizado');
+  ok(!!exP && exP._revisao.valorRevisado === 0, 'o exportado marca a linha como despriorizado, com revisado zero');
+  const tD = await p8.evaluate(k => { const r = linhas().find(x => x.key === k); return { B: totais().B, v: r.d.B, top: document.querySelector('.top, header')?.textContent || '' }; }, kP1);
+  const tAntes = await p8.evaluate(k => { const r = linhas().find(x => x.key === k); delete r.d.desp; const b = totais().B; r.d.desp = true; return b; }, kP1);
+  ok(tAntes - tD.B === tD.v && tD.v > 0, 'o revisado (número do topo e totais) desconta o valor da despriorizada');
   await p8.click(`[data-desp="0"][data-k="${kP1}"]`);
   ok(await p8.$$eval('#pl li', l => l.length) === nP1 && !(await p8.evaluate(k => linhas().find(r => r.key === k).d.desp, kP1)), '↩ volta a linha para a lista de cima');
 
@@ -379,6 +382,33 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   ok(await p9.$eval('[data-nt="0"]', i => i.value) === 'Treinamento' && /Já existe o time Treinamento/.test(await p9.textContent('#dlg')), 'reimportar o mesmo arquivo lembra o nome dado e atualiza o mesmo time');
   await btn(p9, 'no');
   ok(await p9.evaluate(() => db.pedidos.length) === 2, '“Não importar” desiste sem mexer em nada');
+
+  console.log('Mesmo líder, responsáveis diferentes: times separados em toda a ferramenta; salvar o exercício');
+  const p10 = await ctxB.newPage(); p10.on('pageerror', e => erros.push(e.message));
+  await p10.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await p10.goto(url);
+  await p10.setInputFiles('#arqs', [{ name: 'consultorias.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finA)) }, { name: 'treinamento.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finB)) }]);
+  await p10.waitForSelector('[data-nr="1"]');
+  await p10.fill('[data-nr="0"]', 'Luís Prado'); await p10.fill('[data-nr="1"]', 'Rui Teles');
+  ok(/Time separado/.test(await p10.textContent('#dlg')) && !/Mesmo time de/.test(await p10.textContent('#dlg')), 'importação: mesmo líder com responsáveis diferentes avisa que entram como times separados');
+  await btn(p10, 'ok'); await p10.waitForSelector('nav.rail');
+  const ts = await p10.evaluate(() => db.pedidos.map(p => ({ t: p.time, id: p.timeId, n: linhas().filter(r => r.timeId === p.timeId).length, ids: linhas().filter(r => r.timeId === p.timeId).map(r => r.l.id).join() })));
+  ok(ts.length === 2 && ts[0].t === 'Paula Ramos · Luís Prado' && ts[1].t === 'Paula Ramos · Rui Teles' && ts[0].ids === 'T1,T2,T3' && ts[1].n === 5, 'cada arquivo vira um time (Líder · Responsável), com as suas próprias linhas');
+  const porTimeTelas = await p10.evaluate(() => agrupado(linhas(), 'time').map(g => g.nome + ':' + g.ls.map(r => r.l.id).join('/')).sort().join(' | '));
+  ok(porTimeTelas === 'Paula Ramos · Luís Prado:T1/T2/T3 | Paula Ramos · Rui Teles:T5/T6/T8/N1702001/N1702002', 'agrupar por time (Decidir, A-B, passo 7) usa o time de cada arquivo');
+  await p10.click('.nv[data-v="final"]');
+  const fin7 = await p10.textContent('main');
+  ok(/Paula Ramos · Luís Prado/.test(fin7) && /Paula Ramos · Rui Teles/.test(fin7), 'passo 7: um time por arquivo, sem misturar linhas do mesmo líder');
+  // dois times que acabaram com o mesmo nome (renomeados no Preparar) continuam separados, com o responsável no rótulo
+  await p10.evaluate(() => { renomearTime(db.pedidos[1].timeId, db.pedidos[0].time); salvar(); });
+  ok(await p10.evaluate(() => agrupado(linhas(), 'time').length) === 2, 'nomes iguais depois do import não juntam os times');
+  const dlE = p10.waitForEvent('download'); await p10.click('#tSalvarEx'); const fE = await dlE;
+  ok(fE.suggestedFilename() === 'revisao-orcamento-dados.js' && /Envie o/.test(await p10.textContent('#dlg')), '“Salvar o exercício” gera o revisao-orcamento-dados.js e diz como enviar junto com o HTML');
+  await btn(p10, 'ok');
+  const dE = fs.mkdtempSync(path.join(os.tmpdir(), 'revisao-exercicio-')); fs.copyFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'), path.join(dE, 'revisao_orcamento.html')); fs.copyFileSync(await fE.path(), path.join(dE, 'revisao-orcamento-dados.js'));
+  const cE = await browser.newContext({ viewport: { width: 1440, height: 900 } }), qE = await cE.newPage(); qE.on('pageerror', e => erros.push('exercicio: ' + e.message));
+  await qE.goto('file://' + dE + '/revisao_orcamento.html'); await qE.waitForSelector('nav.rail');
+  ok(await qE.evaluate(() => db.pedidos.length === 2 && agrupado(linhas(), 'time').length === 2), 'o arquivo salvo, na mesma pasta do HTML, abre o exercício como estava');
+  await cE.close();
 
   console.log('Arquivo de dados na mesma pasta (revisao-orcamento-dados.js)');
   const HTML = fs.readFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'));
