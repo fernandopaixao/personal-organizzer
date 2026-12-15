@@ -246,7 +246,7 @@
           "origemOriginal": {
             "type": "object",
             "description": "Só quando quem revisa corrigiu o nome do time ou o responsável: os valores como chegaram no arquivo do time.",
-            "properties": { "time": { "type": "string" }, "responsavel": { "type": "string" } }
+            "properties": { "time": { "type": "string" }, "timeId": { "type": "string" }, "responsavel": { "type": "string" } }
           },
           "importadoEm": {
             "type": "string"

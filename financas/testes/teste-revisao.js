@@ -271,7 +271,7 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   // segundo arquivo do mesmo líder: muda T2, traz T1 vazio (não apaga) e uma linha nova
   const fin2 = { v: 1, rows: [{ ...fin0.rows[1], m: fin0.rows[1].m.map(() => 20000) }, { ...fin0.rows[0], m: Array(12).fill(null), tipo: '', tema: '', desc: '' }, { id: 'N1702003', lider: 'Paula Ramos', resp: 'Sofia Mendes', grupo: 'Treinamento', classe: 'Idiomas', forn: 'Instituto Ponte', m: Array(12).fill(1000), tipo: 'Prioridade 3', tema: 'Idiomas', desc: 'Espanhol para o time de vendas', novo: true }] };
   await p6.setInputFiles('#arqs', [{ name: 'pessoas-e-cultura-v2.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fin2)) }]); await p6.waitForSelector('#dlg [data-r="ok"]');
-  ok(/juntado ao arquivo anterior/.test(await p6.textContent('#dlg')), 'segundo arquivo do mesmo líder: junta pelo id da linha');
+  ok(/Já existe o time Paula Ramos/.test(await p6.textContent('#dlg')), 'segundo arquivo do mesmo líder: a importação avisa que vai juntar com o time que já está');
   await btn(p6, 'ok');
   const jn = await p6.evaluate(() => { const ls = linhas().filter(r => r.p.formato === 'financas'); return { n: ls.length, t1: ls.find(r => r.l.id === 'T1')?.A, t2: ls.find(r => r.l.id === 'T2')?.A, n3: !!ls.find(r => r.l.id === 'N1702003'), ped: db.pedidos.filter(p => p.formato === 'financas').length }; });
   ok(jn.ped === 1 && jn.n === 9 && jn.t1 === 39000000 && jn.t2 === 24000000 && jn.n3, 'a linha com conteúdo atualiza, a vazia não apaga, a nova entra');
@@ -343,6 +343,30 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   const apD = await p8.evaluate(() => montarApresentacao());
   ok(/Despesas descontinuadas em 2027/.test(apD) && /Prêmio de reconhecimento/.test(apD) && /Cartões · 1/.test(apD), 'resumo executivo: seção de descontinuadas por time');
 
+  console.log('Nome do time na importação: arquivos do mesmo líder ficam separados');
+  const p9 = await ctxB.newPage(); p9.on('pageerror', e => erros.push(e.message));
+  await p9.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await p9.goto(url);
+  const finA = { v: 1, rows: fin0.rows.slice(0, 4) }, finB = { v: 1, rows: fin0.rows.slice(4) };
+  await p9.setInputFiles('#arqs', [{ name: 'consultorias.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finA)) }, { name: 'treinamento.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finB)) }]);
+  await p9.waitForSelector('[data-nt="1"]');
+  ok(/Mesmo time de/.test(await p9.textContent('#dlg')), 'dois arquivos do mesmo líder: a importação avisa que vão juntar');
+  await p9.fill('[data-nt="0"]', 'Consultorias de RH'); await p9.fill('[data-nr="0"]', 'Luís Prado');
+  await p9.fill('[data-nt="1"]', 'Treinamento');
+  ok(!/Mesmo time de/.test(await p9.textContent('#dlg')), 'com nomes diferentes, o aviso some');
+  await btn(p9, 'ok'); await p9.waitForSelector('nav.rail');
+  const sep = await p9.evaluate(() => db.pedidos.map(p => ({ t: p.time, id: p.timeId, n: linhas().filter(r => r.timeId === p.timeId).length, resp: respDoTime(p) })));
+  ok(sep.length === 2 && sep[0].t === 'Consultorias de RH' && sep[0].id === 'consultorias-de-rh' && sep[1].t === 'Treinamento' && sep[0].n === 3 && sep[1].n === 5 && sep[0].resp === 'Luís Prado' && sep[1].resp === 'Paula Ramos', 'cada arquivo vira um time, com o nome e o responsável dados na importação');
+  await p9.click('.nv[data-v="revisao"]'); await p9.selectOption('#rAgr', 'time');
+  const ghs = await p9.$$eval('tr.gh', g => g.map(x => x.textContent.trim()).filter(t => !/^Total/.test(t)));
+  ok(ghs.length === 2 && /Treinamento/.test(ghs.join()) && /Consultorias de RH/.test(ghs.join()), 'Decidir agrupa pelos nomes novos, em dois times');
+  const exS = await p9.evaluate(() => montarSaida());
+  ok(exS.pedidos.map(x => x.time).join() === 'Consultorias de RH,Treinamento' && exS.pedidos[0].origemOriginal.time === 'Paula Ramos' && exS.pedidos[0].conteudo.rows.every(r => r.lider === 'Luís Prado' || !r.lider), 'exportado com os nomes novos e o original em origemOriginal');
+  await p9.setInputFiles('#arqs', [{ name: 'treinamento.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finB)) }]);
+  await p9.waitForSelector('[data-nt="0"]');
+  ok(await p9.$eval('[data-nt="0"]', i => i.value) === 'Treinamento' && /Já existe o time Treinamento/.test(await p9.textContent('#dlg')), 'reimportar o mesmo arquivo lembra o nome dado e atualiza o mesmo time');
+  await btn(p9, 'no');
+  ok(await p9.evaluate(() => db.pedidos.length) === 2, '“Não importar” desiste sem mexer em nada');
+
   console.log('Arquivo de dados na mesma pasta (revisao-orcamento-dados.js)');
   const HTML = fs.readFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'));
   const pasta = (nome, dados) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'revisao-' + nome + '-')); fs.writeFileSync(path.join(d, 'revisao_orcamento.html'), HTML); if (dados) fs.writeFileSync(path.join(d, 'revisao-orcamento-dados.js'), dados); return d; };
@@ -350,8 +374,8 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   const peds = arquivos.map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
   const d1 = pasta('pedidos', '// pedidos dos times\nwindow.REVISAO_ORCAMENTO_DADOS = ' + JSON.stringify(peds) + ';\n');
   const q1 = await abrePasta(d1); await q1.waitForSelector('#dlg [data-r="ok"]');
-  ok(await q1.evaluate(() => db.pedidos.length) === 5, 'pedidos na pasta: importados sozinhos ao abrir, com o relatório de importação');
-  await btn(q1, 'ok'); await q1.click('.nv[data-v="revisao"]'); await q1.click('.rv [data-dec="cortado"] >> nth=0').catch(() => {});
+  await btn(q1, 'ok'); await q1.waitForSelector('nav.rail');
+  ok(await q1.evaluate(() => db.pedidos.length) === 5, 'pedidos na pasta: importados sozinhos ao abrir, com o relatório de importação'); await q1.click('.nv[data-v="revisao"]'); await q1.click('.rv [data-dec="cortado"] >> nth=0').catch(() => {});
   const txtDados = await q1.evaluate(async () => { db.grupo = 'Grupo da pasta'; salvar(); await filaGrava; return textoDados(); });
   ok(/^\/\/ Dados da Revisão de Orçamento/.test(txtDados) && /window\.REVISAO_ORCAMENTO_DADOS = \{"schema":"gestao-orcamento-trabalho\/1"/.test(txtDados), 'a ferramenta gera o arquivo de dados com o exercício inteiro');
   const q1b = await abrePasta(d1, q1.context()); await q1b.waitForSelector('#wPasta');

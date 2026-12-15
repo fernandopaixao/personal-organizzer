@@ -28,3 +28,5 @@ Depois da revisão, quem revisa também precisa devolver a cada time só o que �
 ## Revisão em 15/12/2026 (Revisão de Orçamento 1.5, contratos 1.8)
 
 A pedido do Fernando, o **nome do time** e o **responsável** passam a ser corrigidos no Preparar (tabela Pedidos recebidos) e o arquivo exportado sai **com os nomes novos**: `conteudo.origem.time` e `conteudo.origem.responsavel` (no modelo de finanças, o `lider` das linhas que tinham o líder antigo). Para não perder a ligação com o que chegou, os valores originais vão em `pedidos[].origemOriginal`, e `pedidos[].time` traz o nome na revisão. É a única exceção à regra "a ferramenta só acrescenta": nome de grupo de orçamento e responsável do grupo continuam em `_revisao`.
+
+Revisão 1.6 (15/12/2026): o nome do time passa a ser dado **na importação**, antes de juntar, porque o nome define o time (`timeId`): renomear depois só troca o rótulo e não separa arquivos que já foram juntados. O `timeId` original vai em `origemOriginal.timeId` quando muda.

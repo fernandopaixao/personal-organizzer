@@ -180,7 +180,7 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   const r = await nova(`${base}/financas/revisao_orcamento.html`);
   await r.setInputFiles('#arqs', fJson); await r.waitForSelector('#dlg [data-r="ok"]');
   const rel = await r.textContent('#dlg');
-  ok(/Importado/.test(rel) && !/Não importado/.test(rel), 'a Revisão importa o pedido gerado');
+  ok(/Importar/.test(rel) && !/Não importado/.test(rel), 'a Revisão importa o pedido gerado');
   ok(/codigoSap/.test(rel), 'a coluna extra da planilha chega como campo preservado');
   await r.click('#dlg [data-r="ok"]');
   ok(await r.evaluate(n => linhas().length === n, out.linhas.length), 'todas as linhas entram na Revisão');
