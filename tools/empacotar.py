@@ -32,6 +32,7 @@ def main():
         'financas_grupo.html': RAIZ / 'financas' / 'financas_grupo.html',
         'financas_time.html': RAIZ / 'financas' / 'financas_time.html',
         'revisao_orcamento.html': RAIZ / 'financas' / 'revisao_orcamento.html',
+        'pedido_orcamento.html': RAIZ / 'financas' / 'pedido_orcamento.html',
         # Sem ferias.html: as férias ficam na página Férias da Central e só o gestor cadastra (ADR-0036).
     }
     # Pasta de contratos inteira (ADR-0032): especificação, schemas, referência de cripto, validador,
