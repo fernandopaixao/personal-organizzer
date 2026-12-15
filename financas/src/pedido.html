@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="pt-BR" data-tema-padrao="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedido de Orçamento</title>
+<style>
+/*NUCLEO-CSS*/
+/* ---------------- Pedido de Orçamento: peças próprias ---------------- */
+.top .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.passo-t{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--bv);margin-bottom:2px}
+.serve{font-size:13px;color:var(--ink);margin:2px 0 4px;font-weight:500}.serve::before{content:'Para que serve · ';color:var(--muted);font-weight:600}
+.nv.passo .pnum{width:22px;height:22px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700;line-height:1;flex:none}
+.nv.passo.feito:not(.on) .pnum{background:var(--ok);border-color:var(--ok);color:#fff}
+/* Faixa do total: presente em todas as páginas, logo abaixo do título */
+.tot{flex-basis:100%;display:grid;grid-template-columns:repeat(5,minmax(0,auto)) minmax(160px,1fr);gap:4px 22px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;margin-top:4px}
+.tot .tv{display:flex;flex-direction:column;min-width:0}
+.tot .tv span{font-size:11px;color:var(--muted);font-weight:550;white-space:nowrap}
+.tot .tv b{font-family:var(--title);font-size:17px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot .tv.late b{color:var(--late)}.tot .tv.ok b{color:var(--ok)}
+.oc{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bv-soft)}
+.oc i{display:block;height:100%}.oc .o{background:var(--bv)}.oc .c{background:#0f8b8d}
+@media (max-width:980px){.tot{grid-template-columns:repeat(3,minmax(0,1fr))}.tot .oc{grid-column:1/-1}}
+.prox{display:flex;align-items:center;gap:16px;margin:24px 0 8px;padding:16px 20px;border:1px solid var(--bv-line);background:var(--bv-soft);border-radius:16px}
+.prox-d{flex:1;text-align:right;display:flex;flex-direction:column}.prox-d span{font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.prox-d b{font-family:var(--title);font-size:15px}.prox-d small{color:var(--muted);font-size:12px}
+.welcome .card h1{font-family:var(--title);font-size:24px;margin:0 0 6px;letter-spacing:-.02em}
+.cont{display:flex;gap:12px;align-items:center;border:1.5px solid var(--bv);background:var(--bv-soft);border-radius:14px;padding:12px 14px;margin:16px 0 8px}
+.cont b{display:block}.cont span{font-size:12px;color:var(--muted)}
+.ex-c{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:980px){.ex-c{grid-template-columns:1fr}}
+.req::after{content:' *';color:var(--late)}
+/* Tabela de despesas, editável na própria linha */
+.ped-w{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.ped{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:1060px}
+.ped th{font-size:10.5px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:8px 5px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--card)}
+.ped td{padding:5px 5px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ped th.n,.ped td.n{text-align:right}
+.ped tr.ln:hover>td{background:var(--bv-soft)}
+.ped tr.ln.aberto>td{background:var(--bv-soft);border-bottom-color:transparent}
+.ped tr.ln.foco>td{animation:foco 1.6s ease-out}
+@keyframes foco{0%{background:#ffe9a8}100%{background:transparent}}
+.ped input.c,.ped select.c{width:100%;border:1px solid transparent;background:transparent;border-radius:8px;padding:5px 7px;font-size:12.5px;color:var(--ink);outline:none;min-width:0}
+.ped input.c:hover,.ped select.c:hover{border-color:var(--line);background:var(--card)}
+.ped input.c:focus,.ped select.c:focus{border-color:var(--bv);background:var(--card);box-shadow:0 0 0 3px var(--bv-soft)}
+.ped input.c.v{text-align:right;font-variant-numeric:tabular-nums}
+.ped input.c.err{border-color:var(--late);background:var(--late-soft)}
+.ped input.c::placeholder{color:var(--faint)}
+.ped input.c.ds{font-weight:600;min-width:170px}
+.ped select.c.vazio{color:var(--faint)}
+.ped .pm{display:flex;flex-direction:column;align-items:flex-end;padding:0 7px;font-variant-numeric:tabular-nums;font-weight:600;cursor:pointer}.ped .pm small{font-size:10px;color:var(--bv);font-weight:650}
+.ped .acs{white-space:nowrap;text-align:right}.ped .acs button{width:26px;height:26px;border-radius:7px;color:var(--muted)}.ped .acs button:hover{color:var(--bv);background:var(--card)}.ped .acs button.rm:hover{color:var(--late)}
+.ped tfoot td{font-weight:650;border-bottom:0;padding-top:10px}
+.ped .dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--ok)}.ped .dot.av{background:#d79b00}.ped .dot.er{background:var(--late)}
+.ped td.st{width:22px;text-align:center}
+.ped td.cb{text-align:center}.ped td.cb input{width:16px;height:16px;accent-color:var(--bv)}
+.ped select.c[data-f="natureza"]{min-width:90px}.ped select.c[data-f="tipo"]{min-width:112px}
+.ped .sem-l td{padding:26px 8px;text-align:center;color:var(--muted)}
+.det td{background:var(--bv-soft);padding:4px 14px 16px!important}
+.det .dg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;background:var(--card);border:1px solid var(--bv-line);border-radius:14px;padding:14px 16px}
+.det .field{margin-bottom:8px}
+.det textarea.sin{min-height:84px}
+.mes-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.mes-g label{display:flex;flex-direction:column;font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.mes-g input{text-align:right;font-variant-numeric:tabular-nums;margin-top:2px;padding:5px 6px!important}
+.extras{border:1px dashed var(--line);border-radius:12px;padding:8px 12px;margin-top:8px}.extras summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.extras table{width:100%;font-size:12px;border-collapse:collapse;margin-top:6px}.extras td{padding:3px 0;vertical-align:top}.extras td:first-child{color:var(--muted);width:38%;padding-right:10px}
+.barra-f{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.barra-f .sin{max-width:260px}
+/* Conferir */
+.chk{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}.chk:last-child{border-bottom:0}
+.chk .ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:12px}
+.chk .ic.er{background:var(--late-soft);color:var(--late)}.chk .ic.av{background:#fff5dc;color:#8a6200}.chk .ic.ok{background:var(--ok-soft);color:var(--ok)}
+.chk b{display:block;font-size:13px}.chk span{color:var(--muted)}
+.chk .ls{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.chk .ls button{font-size:11.5px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--ink);background:var(--card);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chk .ls button:hover{border-color:var(--bv);color:var(--bv)}
+.hbar{display:grid;grid-template-columns:minmax(110px,34%) 1fr auto;gap:9px 12px;align-items:center;font-size:12.5px}
+.hbar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.hbar .tr{height:12px;border-radius:4px;background:var(--bv-soft);display:flex;overflow:hidden}
+.hbar .tr i{display:block;height:100%}
+.hbar .vl{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}.hbar .vl small{color:var(--muted);font-weight:500;margin-left:6px}
+.leg{display:flex;gap:14px;font-size:11.5px;color:var(--muted);margin-top:10px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hach{background:repeating-linear-gradient(135deg,#b88a1b 0 3px,#f3e3b5 3px 6px)!important}
+.pronto{display:flex;gap:14px;align-items:center;border-radius:16px;padding:16px 18px;margin-bottom:16px;border:1px solid var(--line);background:var(--card)}
+.pronto .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;font-weight:700;flex:none}
+.pronto.ok{border-color:color-mix(in srgb,var(--ok) 35%,transparent)}.pronto.ok .ic{background:var(--ok-soft);color:var(--ok)}
+.pronto.er{border-color:color-mix(in srgb,var(--late) 35%,transparent)}.pronto.er .ic{background:var(--late-soft);color:var(--late)}
+.pronto b{font-family:var(--title);font-size:16px;display:block}.pronto span{font-size:12.5px;color:var(--muted)}
+/* Gerar o JSON */
+.json{background:#0f1a3a;color:#dfe6ff;border-radius:14px;padding:14px 16px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-height:560px;overflow:auto;white-space:pre;margin:0}
+.json .k{color:#9fb6ff}.json .s{color:#b5e3b0}.json .n{color:#ffd28a}.json .b{color:#ff9fb0}.json .x{color:#c9a4ff}
+.arq{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:2px 0 12px}
+.arq .ic{width:34px;height:40px;border-radius:6px;background:var(--bv-soft);color:var(--bv);display:grid;place-items:center;font-size:10px;font-weight:700}
+.arq b{display:block;font-size:13px}.arq span{font-size:11.5px;color:var(--muted)}
+/* Colar da planilha */
+.cola textarea{width:100%;min-height:120px;font:12px ui-monospace,Menlo,Consolas,monospace}
+.mapa-t{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.mapa-t th,.mapa-t td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.mapa-t th select{font-size:11.5px;max-width:170px}
+.mapa-t th small{display:block;color:var(--muted);font-weight:500;margin-bottom:3px}
+.mapa-w{overflow:auto;max-height:300px;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+body.arrastando::after{content:'Solte o arquivo para abrir';position:fixed;inset:12px;border:3px dashed var(--bv);border-radius:20px;background:rgba(34,58,210,.08);display:grid;place-items:center;font:600 20px var(--title);color:var(--bv);z-index:200;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="arqs" accept=".json,application/json" hidden>
+<datalist id="dlCat"></datalist><datalist id="dlObj"></datalist>
+<script>
+/*NUCLEO-JS*/
+</script>
+<script>
+/* =====================================================================
+   Pedido de Orçamento · monta o pedido de um time e gera o JSON que a Revisão de Orçamento lê
+   - Saída no contrato gestao-orcamento-pedido/1 (contratos/06-pedido-de-orcamento.md, ADR-0047).
+   - Linhas digitadas, coladas de uma planilha, trazidas do plano do time ou de um pedido já gerado.
+   - Campos que a ferramenta não conhece (de um pedido aberto ou de colunas extras da planilha) são preservados.
+   - Rascunho gravado a cada mudança neste navegador e, se escolhido, no próprio arquivo do pedido.
+   ===================================================================== */
+const TOOL = 'pedido-orcamento', TOOL_NOME = 'Pedido de Orçamento', TOOL_VERSION = '1.0.0';
+const PEDIDO = 'gestao-orcamento-pedido/1', MONTAGEM = 'gestao-orcamento-montagem/1', PLANO = 'gestao-financas-plano/1', REVISAO = 'gestao-orcamento-revisao/1';
+const RASCUNHO = 'pedido-orcamento.rascunho', ARQ_KV = 'pedido-orcamento.arquivo';
+const EXEMPLO = /*EXEMPLO*/null/*FIM-EXEMPLO*/;
+// Campos do dicionário, na ordem em que saem numa linha nova
+const CAMPOS = ['id', 'descricao', 'valor', 'meses', 'categoria', 'natureza', 'tipo', 'valorAnoAnterior', 'prioridadeTime', 'justificativa', 'iniciativa', 'fornecedor', 'centroCusto', 'obrigatorio', 'objetivoEstrategico'];
+const RAIZ_OK = ['schema', 'exercicio', 'moeda', 'origem', 'linhas'];
+const ORIGEM_OK = ['time', 'timeId', 'grupo', 'responsavel', 'enviadoEm'];
+const CATS_PADRAO = ['Pessoas', 'Ferramentas e licenças', 'Infraestrutura e nuvem', 'Projetos', 'Serviços de terceiros', 'Compliance', 'Treinamento', 'Viagens e eventos'];
+const MOEDAS = ['BRL', 'USD', 'EUR'];
+
+let db = null, ctx = null, view = 'sobre', arqH = null, salvoEm = null, gravando = false, hist = [], futuro = [];
+let abertos = new Set(), busca = '', soPend = false;
+
+/* ------------------------------- dados ------------------------------- */
+function novoDb() {
+  return { schema: MONTAGEM, id: uid('ped-'), criadoEm: new Date().toISOString(), emailPara: '', senha: false, visitados: [],
+    pedido: { schema: PEDIDO, exercicio: new Date().getFullYear() + 1, moeda: 'BRL', origem: { time: '', timeId: '', grupo: '', responsavel: '' }, linhas: [] } };
+}
+const P = () => db.pedido;
+const LS = () => db.pedido.linhas;
+const moeda = () => P().moeda || 'BRL';
+const fm = c => fmtMoeda(c, moeda());
+const fc = c => (moeda() === 'BRL' ? 'R$ ' : moeda() + ' ') + fmtCurto(c);
+const cent = v => typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) : typeof v === 'string' ? parseValor(v) : null;
+const reais = c => Math.round(c) / 100;
+const semAcento = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const clone = o => JSON.parse(JSON.stringify(o));
+const vazio = v => v == null || (typeof v === 'string' && !v.trim());
+const fmtIn = v => v == null || v === '' ? '' : typeof v === 'number' ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(v);
+const pctTxt2 = (b, a) => { if (!a) return ''; const p = (b - a) / a * 100; return (p > 0 ? '+' : '') + p.toLocaleString('pt-BR', { maximumFractionDigits: Math.abs(p) < 10 ? 1 : 0 }) + '%'; };
+const plural = (n, s, p = s + 's') => `${n} ${n === 1 ? s : p}`;
+function natureza(v) { const s = semAcento(v); return s === 'capex' || s === 'investimento' ? 'CAPEX' : s === 'opex' || s === 'despesa' ? 'OPEX' : ''; }
+function prefixo() { const t = P().origem?.timeId || slugify(P().origem?.time || ''); return (t.replace(/-/g, '').slice(0, 3) || 'LIN').toUpperCase(); }
+function novoId() {
+  const pre = prefixo(), usados = new Set(LS().map(l => String(l.id ?? '')));
+  let n = LS().length + 1; while (usados.has(`${pre}-L${pad2(n)}`)) n++;
+  return `${pre}-L${pad2(n)}`;
+}
+function novaLinha(base = {}) {
+  const l = { _k: uid('l-') }; for (const c of CAMPOS) if (c in base) l[c] = base[c];
+  for (const [k, v] of Object.entries(base)) if (!(k in l)) l[k] = v;
+  if (l.id == null) l.id = novoId();
+  return l;
+}
+// Valor da linha em centavos: o total informado ou, por mês, a soma dos meses
+function valorDe(l) {
+  if (l.meses && typeof l.meses === 'object' && Object.keys(l.meses).length) { let s = 0; for (const v of Object.values(l.meses)) s += cent(v) || 0; return s; }
+  return l.valor == null ? null : cent(l.valor);
+}
+const temMeses = l => l.meses && typeof l.meses === 'object' && Object.keys(l.meses).length > 0;
+function extrasDe(o, ok) { return Object.keys(o || {}).filter(k => !ok.includes(k) && k !== '_k'); }
+
+function totais(ls = LS()) {
+  const t = { n: ls.length, total: 0, opex: 0, capex: 0, semNat: 0, novo: 0, rec: 0, comp: 0, ant: 0, antAtual: 0, semValor: 0 };
+  for (const l of ls) {
+    const v = valorDe(l); if (v == null || v < 0) { t.semValor++; continue; }
+    t.total += v; const n = natureza(l.natureza);
+    if (n === 'CAPEX') t.capex += v; else { t.opex += v; if (!n) t.semNat += v; }
+    if (l.tipo === 'novo') t.novo += v; else if (l.tipo === 'recorrente') t.rec += v;
+    if (l.obrigatorio === true) t.comp += v;
+    const a = cent(l.valorAnoAnterior); if (a != null && a >= 0 && l.tipo !== 'novo') { t.ant += a; t.antAtual += v; }
+  }
+  return t;
+}
+
+/* ------------------------- conferência (o mesmo que o contrato pede) ------------------------- */
+// Erros: a Revisão deixaria a linha de fora ou o arquivo não confere com o schema. Avisos: campos recomendados.
+function conferir() {
+  const p = P(), erros = [], avisos = [], porLinha = new Map();
+  const marca = (l, tipo, msg) => { const m = porLinha.get(l._k) || porLinha.set(l._k, { er: [], av: [] }).get(l._k); m[tipo].push(msg); };
+  if (!LS().length) erros.push({ id: 'vazio', t: 'O pedido não tem despesas', d: 'Inclua pelo menos uma linha com descrição e valor.' });
+  if (!Number.isInteger(+p.exercicio) || +p.exercicio < 2000 || +p.exercicio > 2100) erros.push({ id: 'ano', t: 'Ano do orçamento inválido', d: 'Informe um ano entre 2000 e 2100 em “Sobre o pedido”.', ir: 'sobre' });
+  if (p.moeda && !/^[A-Z]{3}$/.test(p.moeda)) erros.push({ id: 'moeda', t: 'Moeda inválida', d: 'Use o código de 3 letras (BRL).', ir: 'sobre' });
+  if (vazio(p.origem?.time)) avisos.push({ id: 'time', t: 'Falta o nome do time', d: 'Sem ele, a Revisão usa o nome do arquivo. Informe em “Sobre o pedido”.', ir: 'sobre' });
+  const ids = new Map();
+  for (const l of LS()) {
+    const v = valorDe(l);
+    if (vazio(l.descricao)) marca(l, 'er', 'sem descrição');
+    else if (String(l.descricao).trim().length > 160) marca(l, 'er', 'descrição com mais de 160 caracteres');
+    if (v == null) marca(l, 'er', 'sem valor');
+    else if (v < 0) marca(l, 'er', 'valor negativo');
+    else if (v === 0) marca(l, 'av', 'valor zero');
+    if (l.valor != null && typeof l.valor !== 'number' && !temMeses(l)) marca(l, cent(l.valor) == null ? 'er' : 'av', 'valor em texto');
+    if (temMeses(l)) {
+      if (Object.keys(l.meses).some(m => !/^\d{4}-\d{2}$/.test(m))) marca(l, 'er', 'mês fora do formato AAAA-MM');
+      else if (Object.keys(l.meses).some(m => !m.startsWith(String(p.exercicio)))) marca(l, 'av', `mês fora de ${p.exercicio}`);
+      if (l.valor != null && Math.abs((cent(l.valor) ?? 0) - v) > 100) marca(l, 'av', 'soma dos meses diferente do valor');
+    }
+    if (l.valorAnoAnterior != null && (cent(l.valorAnoAnterior) == null || cent(l.valorAnoAnterior) < 0)) marca(l, 'er', 'valor do ano anterior inválido');
+    if (l.prioridadeTime != null && !((Number.isInteger(l.prioridadeTime) && l.prioridadeTime >= 1) || ['alta', 'media', 'baixa'].includes(l.prioridadeTime))) marca(l, 'er', 'prioridade inválida');
+    if (l.natureza != null && !natureza(l.natureza)) marca(l, 'er', 'natureza diferente de OPEX ou CAPEX');
+    if (l.tipo != null && !['recorrente', 'novo'].includes(l.tipo)) marca(l, 'er', 'tipo diferente de recorrente ou novo');
+    if (l.objetivoEstrategico != null && String(l.objetivoEstrategico).length > 60) marca(l, 'er', 'objetivo com mais de 60 caracteres');
+    if ('_revisao' in l) marca(l, 'er', 'traz _revisao (nome reservado)');
+    if (l.id != null) { const k = String(l.id); if (ids.has(k)) { marca(l, 'er', 'id repetido'); marca(ids.get(k), 'er', 'id repetido'); } else ids.set(k, l); }
+    if (vazio(l.categoria)) marca(l, 'av', 'sem categoria');
+    if (vazio(l.natureza)) marca(l, 'av', 'sem OPEX/CAPEX');
+    if (vazio(l.justificativa)) marca(l, 'av', 'sem justificativa');
+    if (vazio(l.tipo)) marca(l, 'av', 'sem novo/recorrente');
+    if (l.tipo === 'recorrente' && l.valorAnoAnterior == null) marca(l, 'av', 'recorrente sem valor do ano anterior');
+  }
+  // Agrupa por motivo, para a lista do passo Conferir
+  const grupos = new Map();
+  for (const l of LS()) { const m = porLinha.get(l._k); if (!m) continue; for (const tipo of ['er', 'av']) for (const msg of m[tipo]) { const g = grupos.get(tipo + msg) || grupos.set(tipo + msg, { tipo, msg, ls: [] }).get(tipo + msg); if (!g.ls.includes(l)) g.ls.push(l); } }
+  for (const g of grupos.values()) (g.tipo === 'er' ? erros : avisos).push({ id: g.tipo + g.msg, t: `${plural(g.ls.length, 'linha')} ${g.msg}`, ls: g.ls });
+  return { erros, avisos, porLinha, ok: !erros.length };
+}
+
+/* ------------------------------- saída ------------------------------- */
+// O JSON no contrato: campos do dicionário + tudo o que veio de fora, sem as chaves internas (_k).
+function montarPedido(envio = true) {
+  const p = clone(P()), o = { schema: PEDIDO, exercicio: +p.exercicio, moeda: p.moeda || 'BRL' };
+  const org = {}; for (const [k, v] of Object.entries(p.origem || {})) if (!vazio(v)) org[k] = typeof v === 'string' ? v.trim() : v;
+  if (!org.timeId && org.time) org.timeId = slugify(org.time);
+  if (envio) org.enviadoEm = isoComFuso();
+  if (Object.keys(org).length) o.origem = org;
+  for (const k of extrasDe(p, RAIZ_OK)) o[k] = p[k];
+  o.linhas = p.linhas.map(l => {
+    const r = {};
+    for (const [k, v] of Object.entries(l)) {
+      if (k === '_k' || vazio(v)) continue;
+      if (k === 'obrigatorio' && v !== true) continue;
+      r[k] = typeof v === 'string' && CAMPOS.includes(k) ? v.trim() : v;
+    }
+    if (temMeses(l)) { const m = {}; for (const [k, v] of Object.entries(l.meses)) { const c = cent(v); if (c) m[k] = reais(c); } r.meses = m; r.valor = reais(valorDe(l)); }
+    else if (typeof r.valor === 'string' && cent(r.valor) != null) r.valor = reais(cent(r.valor));
+    if (r.valorAnoAnterior != null && typeof r.valorAnoAnterior === 'string' && cent(r.valorAnoAnterior) != null) r.valorAnoAnterior = reais(cent(r.valorAnoAnterior));
+    return r;
+  });
+  return o;
+}
+const textoPedido = (envio = true) => JSON.stringify(montarPedido(envio), null, 2);
+function nomeArquivo() { const o = P().origem || {}; const t = o.timeId || slugify(o.time || '') || 'time'; return `pedido-orcamento-${P().exercicio}-${t}.json`; }
+
+/* ------------------------- mudanças, desfazer e salvar ------------------------- */
+function mudar(fn, { rend = true, msg = '' } = {}) {
+  hist.push(JSON.stringify(db)); if (hist.length > 60) hist.shift(); futuro = [];
+  fn(); salvar(); if (rend) render(); else atualizar();
+  if (msg) toastDesfazer(msg);
+}
+function desfazer() { if (!hist.length) return toast('Nada para desfazer.'); futuro.push(JSON.stringify(db)); db = JSON.parse(hist.pop()); salvar(); render(); toast('Desfeito.'); }
+function refazer() { if (!futuro.length) return; hist.push(JSON.stringify(db)); db = JSON.parse(futuro.pop()); salvar(); render(); }
+function toastDesfazer(msg) {
+  $$('.toast').forEach(t => t.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `${esc(msg)} <button style="color:#9fb0ff;font-weight:650;margin-left:10px">Desfazer</button>`;
+  t.querySelector('button').onclick = () => { t.remove(); desfazer(); };
+  document.body.appendChild(t); setTimeout(() => t.remove(), 6000);
+}
+// Senha opcional (Ajustes): com ctx, o rascunho deste navegador fica cifrado (gestao-local-cifrado/1).
+// O arquivo do pedido nunca é cifrado: é o que vai para quem revisa (contrato 06).
+let salvarT = null, filaGrava = Promise.resolve();
+function persistir() {
+  const instante = JSON.parse(JSON.stringify(db)), c = ctx;
+  filaGrava = filaGrava.then(async () => {
+    try { localStorage.setItem(RASCUNHO, c ? await cifrarLocal(instante, c) : JSON.stringify(instante)); salvoEm = instante.salvoEm; }
+    catch (e) { toast('Não deu para guardar o rascunho neste navegador: ' + e.message, 6000); }
+    pintarSalvo();
+  });
+  return filaGrava;
+}
+function salvar() {
+  db.salvoEm = new Date().toISOString();
+  persistir();
+  if (arqH) { gravando = true; clearTimeout(salvarT); salvarT = setTimeout(gravarArquivo, 500); }
+  pintarSalvo();
+}
+async function gravarArquivo() {
+  try { const w = await arqH.createWritable(); await w.write(textoPedido()); await w.close(); gravando = false; }
+  catch (e) { gravando = false; toast('Não deu para gravar no arquivo do pedido: ' + e.message, 6000); }
+  pintarSalvo();
+}
+function pintarSalvo() {
+  const p = $('#tSalvo'); if (!p) return;
+  const h = salvoEm ? new Date(salvoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  p.innerHTML = gravando ? '<span class="led wait"></span>Salvando…' : arqH ? `<span class="led"></span>Salvo em ${esc(arqH.name)} · ${h}` : `<span class="led wait"></span>Rascunho neste navegador · ${h}`;
+  p.title = arqH ? 'Cada mudança é gravada no arquivo do pedido (JSON pronto para a Revisão) e no rascunho deste navegador.' : 'Cada mudança fica guardada neste navegador. Clique para gravar também direto no arquivo do pedido.';
+}
+async function escolherArquivo() {
+  if (typeof window.showSaveFilePicker !== 'function') return toast('Este navegador não grava arquivos direto. Use o Chrome ou o Edge; o rascunho continua guardado aqui e o botão Baixar funciona.', 7000);
+  try {
+    arqH = await showSaveFilePicker({ suggestedName: nomeArquivo(), types: [{ description: 'Pedido de orçamento', accept: { 'application/json': ['.json'] } }] });
+    kv.set(ARQ_KV, arqH); salvar(); toast('Pronto. A partir de agora cada mudança é gravada nesse arquivo, já no formato da Revisão.');
+  } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
+}
+window.addEventListener('beforeunload', e => { if (gravando) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('keydown', e => {
+  if (!db || e.target.matches('input,textarea,select')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? refazer() : desfazer(); }
+});
+
+/* ------------------------------- trazer linhas ------------------------------- */
+// Pedido já gerado (para continuar), plano.json do time (aberto ou cifrado com a chave do time) ou a base da Revisão.
+async function abrirArquivo(f) {
+  let o; try { o = JSON.parse(await f.text()); } catch { return toast('O arquivo não é um JSON válido.'); }
+  if (o?.schema === LOCAL_ENC) return toast('Este arquivo é de outra ferramenta da Remessa (protegido com senha).', 6000);
+  if (o?.schema === 'gestao-envelope/1') {
+    if (o.content !== PLANO) return toast('Arquivo cifrado que não é o plano de finanças do time.', 6000);
+    const txt = await pedirChave(o.team); if (!txt) return;
+    try { const ch = lerChaveTexto(txt); o = await decifrarEnv(o, new Map([[ch.kid, await importarChave(ch.raw)]])); }
+    catch (e) { return toast(e.message, 6000); }
+  }
+  if (o?.schema === PLANO) return trazerDoPlano(o, f.name);
+  if (o?.schema === REVISAO) return toast('Este é o arquivo exportado pela Revisão de Orçamento (vários times). Abra aqui o pedido de um time só.', 7000);
+  if (o?.schema === MONTAGEM) return toast('Arquivo interno de rascunho: use “Continuar de onde parei”.', 6000);
+  if (!o || !Array.isArray(o.linhas)) return toast('Não achei a lista "linhas" na raiz: este arquivo não é um pedido de orçamento.', 7000);
+  return abrirPedido(o, f.name);
+}
+async function pedirChave(time) {
+  const r = await perguntar('Plano cifrado do time', `<p class="small" style="margin-top:0">Este é o <span class="code">plano.json</span> da pasta compartilhada${time ? ` do time <b>${esc(time)}</b>` : ''}, cifrado. Cole a chave do time (começa com <span class="code">GK1.</span>) para ler. A chave não fica guardada.</p>
+    <div class="field"><span>Chave do time</span><input class="sin" id="chT" autocomplete="off" placeholder="GK1.…"></div>`, [['no', 'Cancelar'], ['ok', 'Ler o plano', 'pri']]);
+  return r === 'ok' ? ($('#chT')?.value || '').trim() || null : null;
+}
+function abrirPedido(o, nome) {
+  const avisos = [], extras = new Set();
+  extrasDe(o, RAIZ_OK).forEach(k => extras.add(k)); extrasDe(o.origem, ORIGEM_OK).forEach(k => extras.add('origem.' + k));
+  const ls = o.linhas.filter(l => l && typeof l === 'object').map(l => { const c = clone(l); if ('_revisao' in c) { delete c._revisao; avisos.push(`Linha ${c.id || c.descricao || ''}: tirei _revisao (decisão de uma revisão anterior).`); } extrasDe(c, CAMPOS).forEach(k => extras.add(k)); return { ...c, _k: uid('l-') }; });
+  const aplicar = () => {
+    db = db || novoDb();
+    const org = { time: '', timeId: '', grupo: '', responsavel: '', ...(o.origem || {}) }; delete org.enviadoEm;
+    db.pedido = { ...clone(o), schema: PEDIDO, exercicio: +o.exercicio || db.pedido.exercicio, moeda: o.moeda || 'BRL', origem: org, linhas: ls };
+    db.arquivoOrigem = nome;
+  };
+  const temAtual = db && LS().length;
+  hist = hist || []; if (temAtual) mudar(aplicar, { rend: false }); else { aplicar(); salvar(); }
+  view = 'linhas'; render();
+  perguntar('Pedido aberto', `<p style="margin-top:0"><b>${esc(o.origem?.time || nome)}</b> · ${plural(ls.length, 'linha')} · ${fm(totais().total)}</p>
+    ${extras.size ? `<p class="small"><span class="muted">Campos fora do dicionário, preservados como vieram no JSON gerado:</span> ${[...extras].map(k => `<span class="chip code">${esc(k)}</span>`).join(' ')}</p>` : ''}
+    ${avisos.length ? `<ul class="small muted">${avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}`, [['ok', 'Continuar', 'pri']]);
+}
+async function trazerDoPlano(o, nome) {
+  // Para o pedido do ano que vem, o orçado costuma estar vazio e a previsão (forecast) já existe: a pessoa escolhe a fonte.
+  const soma = (ano, campo) => (o.lines || []).reduce((s, l) => s + Object.entries(l.months || {}).reduce((a, [m, v]) => a + (m.startsWith(ano) ? v?.[campo] || 0 : 0), 0), 0);
+  const anos = [...new Set((o.lines || []).flatMap(l => Object.keys(l.months || {}).map(m => +m.slice(0, 4))))].filter(a => soma(String(a), 'budget') || soma(String(a), 'forecast')).sort();
+  if (!anos.length) return toast('O plano não tem valores por mês.');
+  const pad = anos.includes(+P().exercicio) ? +P().exercicio : anos.at(-1);
+  const cats = new Map((o.categories || []).map(c => [c.id, c]));
+  const d = modal(`<div class="mh"><h2>Trazer do plano do time</h2></div><div class="mb">
+    <p class="small" style="margin-top:0">Cada linha do plano de <b>${esc(o.team?.name || o.source?.team || nome)}</b> vira uma despesa, com o valor de cada mês do ano escolhido. Linhas sem valor no ano ficam de fora. Depois é só completar justificativa, tipo e objetivo.</p>
+    <div class="f2"><div class="field"><span>Ano</span><select class="sel" id="plAno">${anos.map(a => `<option ${a === pad ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
+      <div class="field"><span>Valor de cada mês</span><select class="sel" id="plFonte"><option value="budget">Orçado</option><option value="forecast">Previsão</option></select></div></div>
+    <div class="field"><span>As despesas que já estão no pedido</span><select class="sel" id="plModo"><option value="add">Manter e acrescentar</option><option value="sub" ${LS().length ? '' : 'selected'}>Substituir</option></select></div>
+    <p class="small muted" id="plRes" style="margin:0"></p></div>
+    <div class="mf"><button class="btn" data-r="no">Cancelar</button><button class="btn pri" data-r="ok">Trazer</button></div>`);
+  const res = () => { const a = $('#plAno', d).value; $('#plRes', d).textContent = `${a}: orçado ${fm(soma(a, 'budget'))} · previsão ${fm(soma(a, 'forecast'))}`; };
+  $('#plAno', d).onchange = () => { $('#plFonte', d).value = soma($('#plAno', d).value, 'budget') ? 'budget' : 'forecast'; res(); };
+  $('#plFonte', d).onchange = res; $('#plAno', d).onchange();
+  const r = await new Promise(ok => { $$('[data-r]', d).forEach(b => b.onclick = () => ok(b.dataset.r)); aoFechar(d, () => ok(null)); });
+  const ano = String($('#plAno', d).value || pad), fonte = $('#plFonte', d).value, modo = $('#plModo', d).value || 'add';
+  fecharModal(); if (r !== 'ok') return;
+  const novas = [];
+  for (const l of o.lines || []) {
+    const meses = {}; for (const [m, v] of Object.entries(l.months || {})) if (m.startsWith(ano) && v?.[fonte]) meses[m] = v[fonte] / 100;
+    if (!Object.keys(meses).length) continue;
+    const c = cats.get(l.category);
+    novas.push({ id: String(l.id), descricao: clamp(String(l.name || ''), 160), meses, categoria: c?.name || l.category || '', natureza: l.kind || c?.kind || '', iniciativa: l.initiative || '', fornecedor: l.supplier || '', centroCusto: l.costCenter || '' });
+  }
+  if (!novas.length) return toast(`O plano não tem valores em ${ano}.`, 6000);
+  mudar(() => {
+    if (modo === 'sub') db.pedido.linhas = [];
+    db.pedido.exercicio = +ano;
+    const org = db.pedido.origem; if (!org.time) org.time = o.team?.name || ''; if (!org.timeId) org.timeId = o.team?.slug || o.source?.team || '';
+    const ids = new Set(LS().map(l => String(l.id)));
+    for (const n of novas) { if (ids.has(n.id)) delete n.id; const l = novaLinha(Object.fromEntries(Object.entries(n).filter(([, v]) => !vazio(v)))); l.valor = reais(valorDe(l)); ids.add(String(l.id)); LS().push(l); }
+  }, { rend: false, msg: `${plural(novas.length, 'despesa')} trazida${novas.length === 1 ? '' : 's'} do plano (${fonte === 'budget' ? 'orçado' : 'previsão'} de ${ano}).` });
+  view = 'linhas'; render();
+}
+
+/* ------------------------------- colar da planilha ------------------------------- */
+const DESTINOS = [['', 'Ignorar'], ['descricao', 'Descrição'], ['valor', 'Valor'], ['categoria', 'Categoria'], ['natureza', 'OPEX/CAPEX'], ['tipo', 'Novo/recorrente'], ['valorAnoAnterior', 'Valor do ano anterior'], ['prioridadeTime', 'Prioridade'], ['justificativa', 'Justificativa'], ['objetivoEstrategico', 'Objetivo estratégico'], ['obrigatorio', 'Compromisso'], ['iniciativa', 'Iniciativa'], ['fornecedor', 'Fornecedor'], ['centroCusto', 'Centro de custo'], ['id', 'Id da linha'], ['_extra', 'Guardar como campo extra']];
+const SINONIMOS = [
+  ['valorAnoAnterior', /anterior|ano passado|realizado|(19|20)\d\d.*(real|anterior)/], ['descricao', /descri|^item$|despesa|^nome|titulo|^o que/], ['valor', /^valor|total|orcamento|orcado|montante|pedido|solicitado/],
+  ['categoria', /categoria|conta|grupo de custo/], ['natureza', /natureza|opex|capex|tipo de gasto/], ['tipo', /^tipo|recorren|novo/], ['prioridadeTime', /prioridade|^prio/],
+  ['justificativa', /justific|motivo|por ?que|racional/], ['objetivoEstrategico', /objetivo/], ['obrigatorio', /obrigat|compromisso|contrato vigente/], ['iniciativa', /iniciativa|projeto/],
+  ['fornecedor', /fornecedor|vendor|parceiro/], ['centroCusto', /centro|^cc$|c\.c/], ['id', /^id$|^codigo$|^cod\.?$/]
+];
+const MESES_TXT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function mesDoCabecalho(h, ano) {
+  const s = semAcento(h); let m;
+  if ((m = /^(\d{4})-(\d{2})$/.exec(s))) return `${m[1]}-${m[2]}`;
+  if ((m = /^(\d{1,2})\/(\d{4}|\d{2})$/.exec(s))) return `${m[2].length === 2 ? '20' + m[2] : m[2]}-${pad2(+m[1])}`;
+  if ((m = /^([a-z]{3})[a-z]*[\/\-\s]?(\d{4}|\d{2})?$/.exec(s)) && MESES_TXT.includes(m[1])) return `${m[2] ? (m[2].length === 2 ? '20' + m[2] : m[2]) : ano}-${pad2(MESES_TXT.indexOf(m[1]) + 1)}`;
+  return '';
+}
+function camelo(h) { const p = semAcento(h).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean); return p.length ? p[0] + p.slice(1).map(x => x[0].toUpperCase() + x.slice(1)).join('') : ''; }
+function adivinhar(h, ano) {
+  const s = semAcento(h); if (!s) return '';
+  const m = mesDoCabecalho(h, ano); if (m) return 'm:' + m;
+  for (const [d, rx] of SINONIMOS) if (rx.test(s)) return d;
+  return '_extra';
+}
+function lerTabela(txt) {
+  const linhas = String(txt || '').replace(/\r/g, '').split('\n').filter(l => l.trim());
+  if (!linhas.length) return [];
+  const sep = linhas[0].includes('\t') ? '\t' : linhas[0].includes(';') ? ';' : ',';
+  return linhas.map(l => {
+    const out = []; let cur = '', q = false;
+    for (let i = 0; i < l.length; i++) { const ch = l[i];
+      if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"' && !cur) q = true; else if (ch === sep) { out.push(cur.trim()); cur = ''; } else cur += ch; }
+    out.push(cur.trim()); return out;
+  });
+}
+function converter(dest, v) {
+  const s = String(v ?? '').trim(); if (!s) return undefined;
+  if (dest === 'valor' || dest === 'valorAnoAnterior' || dest.startsWith('m:')) { const c = parseValor(s); return c == null ? s : reais(c); }
+  if (dest === 'natureza') return natureza(s) || (semAcento(s).includes('capex') || semAcento(s).includes('invest') ? 'CAPEX' : semAcento(s).includes('opex') || semAcento(s).includes('despesa') ? 'OPEX' : s);
+  if (dest === 'tipo') { const t = semAcento(s); return t.includes('novo') ? 'novo' : t.includes('recor') ? 'recorrente' : s; }
+  if (dest === 'obrigatorio') return /^(sim|s|x|true|1|verdadeiro|yes)$/i.test(s) || undefined;
+  if (dest === 'prioridadeTime') { const n = parseInt(s, 10); if (n >= 1) return n; const t = semAcento(s); return ['alta', 'media', 'baixa'].includes(t) ? t : s; }
+  if (dest === 'descricao') return clamp(s, 160);
+  return s;
+}
+function abrirColar() {
+  const ano = +P().exercicio;
+  let rows = [], cab = true, mapa = [];
+  const d = modal(`<div class="mh"><h2>Colar de uma planilha</h2><span class="grow"></span><button class="btn ghost" data-x>Fechar</button></div>
+    <div class="mb cola"><p class="small muted" style="margin-top:0">No Excel, selecione as linhas <b>com o cabeçalho</b>, copie (Ctrl+C) e cole aqui (Ctrl+V). Cada coluna é reconhecida pelo nome; confira e troque o destino se precisar. Colunas de meses (jan, fev… ou 01/${ano}) viram o valor por mês. Colunas que não são do dicionário podem ser guardadas como campo extra: elas vão no JSON como vieram.</p>
+      <textarea class="sin" id="cTxt" placeholder="Cole aqui as células copiadas da planilha"></textarea>
+      <div class="row" style="margin-top:8px"><label class="row small"><input type="checkbox" id="cCab" checked> A primeira linha é o cabeçalho</label><span class="grow"></span>
+        <label class="small">As linhas que já estão no pedido <select class="sel" id="cModo" style="width:auto;display:inline-block"><option value="add">manter e acrescentar</option><option value="sub" ${LS().length ? '' : 'selected'}>substituir</option></select></label></div>
+      <div id="cPrev"></div></div>
+    <div class="mf"><span class="small muted grow" id="cRes"></span><button class="btn" data-x>Cancelar</button><button class="btn pri" id="cOk" disabled>Trazer as linhas</button></div>`, 'wide');
+  $$('[data-x]', d).forEach(b => b.onclick = fecharModal);
+  const pintar = () => {
+    const corpo = cab ? rows.slice(1) : rows, hs = cab ? rows[0] || [] : [];
+    const n = Math.max(0, ...rows.map(r => r.length));
+    if (mapa.length !== n) mapa = Array.from({ length: n }, (_, i) => cab ? adivinhar(hs[i], ano) : '');
+    const opts = i => DESTINOS.map(([v, t]) => `<option value="${v}" ${mapa[i] === v ? 'selected' : ''}>${t}${v === '_extra' && cab && hs[i] ? ` (${esc(camelo(hs[i]))})` : ''}</option>`).join('') + mesesDoAno(ano).map(m => `<option value="m:${m}" ${mapa[i] === 'm:' + m ? 'selected' : ''}>Mês ${nomeMes(m)}</option>`).join('') + (mapa[i]?.startsWith('m:') && !mesesDoAno(ano).includes(mapa[i].slice(2)) ? `<option value="${mapa[i]}" selected>Mês ${mapa[i].slice(2)}</option>` : '');
+    const temDesc = mapa.includes('descricao'), temValor = mapa.includes('valor') || mapa.some(m => m.startsWith('m:'));
+    $('#cPrev', d).innerHTML = rows.length ? `<div class="mapa-w"><table class="mapa-t"><tr>${Array.from({ length: n }, (_, i) => `<th>${cab ? `<small>${esc(hs[i] || '(sem nome)')}</small>` : ''}<select class="sel" data-col="${i}">${opts(i)}</select></th>`).join('')}</tr>
+      ${corpo.slice(0, 6).map(r => `<tr>${Array.from({ length: n }, (_, i) => `<td class="${mapa[i] ? '' : 'faint'}">${esc(r[i] ?? '')}</td>`).join('')}</tr>`).join('')}</table></div>
+      ${corpo.length > 6 ? `<p class="small muted" style="margin:6px 0 0">e mais ${plural(corpo.length - 6, 'linha')}</p>` : ''}
+      ${!temDesc || !temValor ? `<p class="small latec" style="margin:8px 0 0">Indique qual coluna é a ${!temDesc ? '<b>descrição</b>' : ''}${!temDesc && !temValor ? ' e qual é o ' : ''}${!temValor ? '<b>valor</b> (ou os meses)' : ''}.</p>` : ''}` : '';
+    $('#cRes', d).textContent = rows.length ? `${plural(corpo.length, 'linha')} para trazer` : '';
+    $('#cOk', d).disabled = !(corpo.length && temDesc && temValor);
+    $$('[data-col]', d).forEach(s => s.onchange = () => { mapa[+s.dataset.col] = s.value; pintar(); });
+  };
+  $('#cTxt', d).oninput = e => { rows = lerTabela(e.target.value); mapa = []; pintar(); };
+  $('#cCab', d).onchange = e => { cab = e.target.checked; mapa = []; pintar(); };
+  $('#cOk', d).onclick = () => {
+    const corpo = cab ? rows.slice(1) : rows, hs = cab ? rows[0] : [], modo = $('#cModo', d).value;
+    const novas = corpo.map(r => {
+      const b = {}; mapa.forEach((dest, i) => {
+        if (!dest) return;
+        if (dest === '_extra') { const k = camelo(hs[i] || `coluna${i + 1}`); if (!CAMPOS.includes(k) && k !== '_revisao' && !vazio(r[i])) b[k] = String(r[i]).trim(); return; }
+        const v = converter(dest, r[i]); if (v === undefined) return;
+        if (dest.startsWith('m:')) { b.meses = b.meses || {}; b.meses[dest.slice(2)] = v; } else b[dest] = v;
+      });
+      return b;
+    }).filter(b => !vazio(b.descricao) || b.valor != null || b.meses);
+    fecharModal();
+    mudar(() => {
+      if (modo === 'sub') db.pedido.linhas = [];
+      const ids = new Set(LS().map(l => String(l.id)));
+      for (const b of novas) { if (b.id != null && ids.has(String(b.id))) delete b.id; const l = novaLinha(b); if (temMeses(l)) l.valor = reais(valorDe(l)); ids.add(String(l.id)); LS().push(l); }
+    }, { rend: false, msg: `${plural(novas.length, 'despesa')} trazida${novas.length === 1 ? '' : 's'} da planilha.` });
+    view = 'linhas'; render();
+  };
+}
+
+/* ------------------------------- telas ------------------------------- */
+const ICO = {
+  ajustes: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>'
+};
+// Jornada de quem monta o pedido: quatro passos, cada página termina apontando o próximo.
+// [id, nome no trilho, título, para que serve (uma linha)]
+const PASSOS = [
+  ['sobre', 'Sobre o pedido', 'Sobre o pedido', 'Para dizer de quem é o pedido, de que ano, e de onde vêm as despesas.'],
+  ['linhas', 'Despesas', 'Montar as despesas', 'Para escrever cada despesa com valor, categoria e o porquê.'],
+  ['conferir', 'Conferir', 'Conferir o pedido', 'Para ver o total e corrigir o que falta antes de enviar.'],
+  ['gerar', 'Gerar o JSON', 'Gerar o JSON', 'Para baixar o arquivo que a Revisão de Orçamento lê e mandar para quem revisa.']
+];
+const TITULO = { ajustes: 'Ajustes' };
+function passoFeito(k, c) {
+  const o = P().origem || {}, vis = db.visitados || [];
+  if (k === 'sobre') return !vazio(o.time) && LS().length > 0;
+  if (k === 'linhas') return LS().length > 0 && !c.porLinha.size;
+  if (k === 'conferir') return vis.includes('conferir') && c.ok;
+  if (k === 'gerar') return !!db.geradoEm;
+}
+function render() {
+  if (!db) return boasVindas();
+  const c = conferir(), pendL = [...c.porLinha.values()].filter(m => m.er.length).length;
+  db.visitados = db.visitados || []; if (!db.visitados.includes(view)) db.visitados.push(view);
+  $('#app').innerHTML = `<nav class="rail"><div class="logo">PED</div>${PASSOS.map(([k, n], i) => { const f = passoFeito(k, c); return `<button class="nv passo ${view === k ? 'on' : ''} ${f ? 'feito' : ''}" data-v="${k}" title="Passo ${i + 1}: ${esc(PASSOS[i][3])}"><span class="pnum">${f && view !== k ? '✓' : i + 1}</span>${n}${k === 'linhas' && pendL ? `<span class="b">${pendL}</span>` : ''}</button>`; }).join('')}
+      <span class="grow" style="flex:1"></span><button class="nv ${view === 'ajustes' ? 'on' : ''}" data-v="ajustes">${ICO.ajustes}Ajustes</button></nav>
+    <main class="main"><header class="top" id="topo"></header><div id="pg"></div><div id="prox"></div></main>`;
+  $$('.nv').forEach(b => b.onclick = () => irPara(b.dataset.v));
+  topo();
+  ({ sobre: vSobre, linhas: vLinhas, conferir: vConferir, gerar: vGerar, ajustes: vAjustes })[view]($('#pg'), c);
+  rodapePasso();
+  datalists();
+}
+// Depois de editar um campo na linha: atualiza o total, as marcas das linhas e o trilho, sem redesenhar a tabela (não perde o foco).
+function atualizar() {
+  topo(); const c = conferir();
+  $$('tr.ln[data-k]').forEach(tr => { const m = c.porLinha.get(tr.dataset.k), d = $('.dot', tr); if (!d) return; d.className = 'dot' + (m?.er.length ? ' er' : m?.av.length ? ' av' : ''); d.parentElement.title = m ? [...m.er, ...m.av].join(' · ') : 'Linha completa'; });
+  const tf = $('#tfTot'); if (tf) { const t = totais(); tf.textContent = fm(t.total); $('#tfN').textContent = plural(t.n, 'despesa'); }
+  $$('.nv.passo').forEach(b => { const k = b.dataset.v, f = passoFeito(k, c); b.classList.toggle('feito', f); });
+  const pendL = [...c.porLinha.values()].filter(m => m.er.length).length, nb = $('.nv[data-v="linhas"]');
+  if (nb) { let b = $('.b', nb); if (pendL && !b) { b = document.createElement('span'); b.className = 'b'; nb.appendChild(b); } if (b) { if (pendL) b.textContent = pendL; else b.remove(); } }
+  datalists();
+}
+function datalists() {
+  const cats = new Set(CATS_PADRAO), objs = new Set();
+  for (const l of LS()) { if (!vazio(l.categoria)) cats.add(String(l.categoria).trim()); if (!vazio(l.objetivoEstrategico)) objs.add(String(l.objetivoEstrategico).trim()); }
+  $('#dlCat').innerHTML = [...cats].map(x => `<option value="${esc(x)}">`).join('');
+  $('#dlObj').innerHTML = [...objs].map(x => `<option value="${esc(x)}">`).join('');
+}
+function irPara(v) { view = v; if (db) { db.ultima = v; persistir(); } render(); scrollTo(0, 0); }
+function rodapePasso() {
+  const i = PASSOS.findIndex(p => p[0] === view), el = $('#prox'); if (i < 0 || !el) return;
+  const ant = PASSOS[i - 1], prox = PASSOS[i + 1];
+  el.innerHTML = `<div class="prox">${ant ? `<button class="btn ghost" data-ir="${ant[0]}">← ${esc(ant[2])}</button>` : '<span></span>'}
+    ${prox ? `<div class="prox-d"><span>Próximo passo · ${i + 2} de ${PASSOS.length}</span><b>${esc(prox[2])}</b><small>${esc(prox[3])}</small></div><button class="btn pri" data-ir="${prox[0]}">Ir para ${esc(prox[1].toLowerCase())} →</button>` : '<span></span>'}</div>`;
+  $$('[data-ir]', el).forEach(b => b.onclick = () => irPara(b.dataset.ir));
+}
+function topo() {
+  const t = totais(), o = P().origem || {}, i = PASSOS.findIndex(p => p[0] === view);
+  const pc = v => (t.total ? v / t.total * 100 : 0).toFixed(2) + '%', cresce = t.ant ? pctTxt2(t.antAtual, t.ant) : '';
+  $('#topo').innerHTML = `<div><div class="passo-t">${i >= 0 ? `Passo ${i + 1} de ${PASSOS.length}` : ''}</div><h1>${esc(i >= 0 ? PASSOS[i][2] : TITULO[view])}</h1>${i >= 0 ? `<div class="serve">${esc(PASSOS[i][3])}</div>` : ''}<div class="sub">Pedido de orçamento ${esc(String(P().exercicio))}${o.time ? ' · ' + esc(o.time) : ''}${o.grupo ? ' · ' + esc(o.grupo) : ''} · ${esc(moeda())}</div></div>
+    <span class="grow"></span><div class="acts"><button class="pill" id="tSalvo"></button>${hist.length ? '<button class="btn ghost" id="tDesf" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>' : ''}${view !== 'gerar' ? '<button class="btn" id="tGerar">Gerar o JSON</button>' : ''}</div>
+    <div class="tot" role="group" aria-label="Total do pedido">
+      <div class="tv"><span>Total do pedido</span><b>${fc(t.total)}</b></div>
+      <div class="tv"><span>OPEX</span><b>${fc(t.opex)}</b></div>
+      <div class="tv"><span>CAPEX</span><b>${fc(t.capex)}</b></div>
+      <div class="tv"><span>Despesas</span><b>${t.n}</b></div>
+      <div class="tv ${cresce.startsWith('+') ? 'late' : ''}"><span>${t.ant ? 'Recorrentes vs ano anterior' : 'Compromissos já assumidos'}</span><b>${t.ant ? cresce || 'igual' : fc(t.comp)}</b></div>
+      <div class="oc" title="Azul: OPEX · verde-azulado: CAPEX"><i class="o" style="width:${pc(t.opex)}"></i><i class="c" style="width:${pc(t.capex)}"></i></div>
+    </div>`;
+  pintarSalvo();
+  $('#tSalvo').onclick = () => arqH ? toast(`Gravando em ${arqH.name} e no rascunho deste navegador.`) : escolherArquivo();
+  if ($('#tDesf')) $('#tDesf').onclick = desfazer;
+  if ($('#tGerar')) $('#tGerar').onclick = () => irPara('gerar');
+}
+
+/* --- Passo 1 · Sobre o pedido --- */
+function vSobre(el) {
+  const o = P().origem, t = totais();
+  el.innerHTML = `<div class="ex-c">
+    <div class="card"><h2>Quem pede</h2>
+      <p class="small muted" style="margin:2px 0 12px">Aparece em todas as telas da Revisão. Os campos com * são os que fazem falta; o resto ajuda quem revisa.</p>
+      <div class="f2"><div class="field"><span class="req">Time</span><input class="sin" id="sTime" value="${esc(o.time || '')}" placeholder="ex.: Pagamentos"></div>
+        <div class="field"><span>Grupo ou diretoria</span><input class="sin" id="sGrupo" value="${esc(o.grupo || '')}" placeholder="ex.: Tecnologia de Canais"></div></div>
+      <div class="f2"><div class="field"><span>Responsável pelo pedido</span><input class="sin" id="sResp" value="${esc(o.responsavel || '')}" placeholder="seu nome"></div>
+        <div class="field"><span>Código do time</span><input class="sin code" id="sTid" value="${esc(o.timeId || '')}" placeholder="${esc(slugify(o.time || '') || 'gerado do nome')}" title="Identificador estável: mandar o pedido de novo com o mesmo código atualiza o time na Revisão, em vez de duplicar."></div></div>
+      <div class="f2"><div class="field"><span class="req">Ano do orçamento</span><input class="sin" id="sAno" type="number" min="2000" max="2100" value="${esc(String(P().exercicio))}"></div>
+        <div class="field"><span>Moeda</span><select class="sel" id="sMoeda">${[...new Set([...MOEDAS, moeda()])].map(m => `<option ${m === moeda() ? 'selected' : ''}>${m}</option>`).join('')}</select></div></div>
+    </div>
+    <div class="card"><h2>De onde vêm as despesas</h2>
+      <p class="small muted" style="margin:2px 0 12px">${t.n ? `O pedido tem <b>${plural(t.n, 'despesa')}</b> somando <b>${fm(t.total)}</b>. Dá para acrescentar mais por qualquer caminho.` : 'Escolha como começar. Dá para combinar os caminhos depois.'}</p>
+      <div class="grid" style="gap:8px">
+        <button class="opt" id="sDig"><b>Digitar as despesas</b><span>Uma linha por despesa, direto na tabela.</span></button>
+        <button class="opt" id="sCol"><b>Colar de uma planilha</b><span>Copie do Excel com o cabeçalho; as colunas são reconhecidas pelo nome, inclusive meses.</span></button>
+        <button class="opt" id="sPla"><b>Trazer do plano de finanças do time</b><span>O <span class="code">plano.json</span> do Finanças do Time: cada linha vem com o orçado do ano, mês a mês. Se for o cifrado da pasta, pede a chave do time.</span></button>
+        <button class="opt" id="sAbr"><b>Abrir um pedido já gerado</b><span>Um JSON de pedido (deste ano ou do anterior) para continuar ou reaproveitar. Campos de outros sistemas são preservados.</span></button>
+      </div></div>
+  </div>`;
+  const campo = (sel, fn) => $(sel).onchange = e => mudar(() => fn(e.target.value), { rend: false });
+  campo('#sTime', v => { o.time = clamp(v.trim(), 80); $('#sTid').placeholder = slugify(o.time) || 'gerado do nome'; });
+  campo('#sGrupo', v => { o.grupo = clamp(v.trim(), 80); });
+  campo('#sResp', v => { o.responsavel = clamp(v.trim(), 80); });
+  campo('#sTid', v => { o.timeId = slugify(v); $('#sTid').value = o.timeId; });
+  campo('#sAno', v => { P().exercicio = parseInt(v, 10) || P().exercicio; });
+  campo('#sMoeda', v => { P().moeda = v; });
+  $('#sDig').onclick = () => { if (!LS().length) mudar(() => LS().push(novaLinha()), { rend: false }); irPara('linhas'); setTimeout(() => $('input.ds')?.focus(), 40); };
+  $('#sCol').onclick = abrirColar;
+  $('#sPla').onclick = $('#sAbr').onclick = () => $('#arqs').click();
+}
+
+/* --- Passo 2 · Despesas --- */
+const linhaPorK = k => LS().find(l => l._k === k);
+function setCampo(l, campo, v) { if (vazio(v) || v === false) { if (campo === 'obrigatorio' && l.obrigatorio === false) return; delete l[campo]; } else l[campo] = v; }
+function vLinhas(el, c) {
+  const q = semAcento(busca);
+  const ls = LS().filter(l => (!q || semAcento([l.descricao, l.categoria, l.objetivoEstrategico, l.id, l.fornecedor, l.iniciativa].join(' ')).includes(q)) && (!soPend || c.porLinha.has(l._k)));
+  const t = totais(), sel = (k, v, ops, ph) => `<select class="c ${vazio(v) ? 'vazio' : ''}" data-f="${k}">${`<option value="">${ph}</option>`}${ops.map(([a, b]) => `<option value="${a}" ${String(v) === a ? 'selected' : ''}>${b}</option>`).join('')}${!vazio(v) && !ops.some(([a]) => String(v) === a) ? `<option value="${esc(String(v))}" selected>${esc(String(v))}</option>` : ''}</select>`;
+  const linha = l => {
+    const m = c.porLinha.get(l._k), ab = abertos.has(l._k), err = m?.er || [];
+    const vErr = err.some(x => /valor/.test(x) && !/anterior/.test(x));
+    return `<tr class="ln ${ab ? 'aberto' : ''}" data-k="${l._k}">
+      <td class="st" title="${esc(m ? [...m.er, ...m.av].join(' · ') : 'Linha completa')}"><span class="dot ${err.length ? 'er' : m?.av.length ? 'av' : ''}"></span></td>
+      <td><input class="c ds ${err.some(x => /descri/.test(x)) ? 'err' : ''}" data-f="descricao" value="${esc(l.descricao ?? '')}" placeholder="O que está sendo pedido" maxlength="160"></td>
+      <td><input class="c" data-f="categoria" list="dlCat" value="${esc(l.categoria ?? '')}" placeholder="Categoria" style="min-width:120px"></td>
+      <td>${sel('natureza', natureza(l.natureza) || l.natureza, [['OPEX', 'OPEX'], ['CAPEX', 'CAPEX']], 'OPEX/CAPEX')}</td>
+      <td>${sel('tipo', l.tipo, [['recorrente', 'Recorrente'], ['novo', 'Novo']], 'Novo ou recorrente')}</td>
+      <td class="n" style="min-width:104px">${temMeses(l) ? `<div class="pm" data-abre="${l._k}" title="Valor por mês: abra o detalhe para mudar">${fmtIn(reais(valorDe(l)))}<small>por mês</small></div>` : `<input class="c v ${vErr ? 'err' : ''}" data-f="valor" value="${esc(fmtIn(l.valor))}" placeholder="0,00">`}</td>
+      <td class="n" style="min-width:96px"><input class="c v" data-f="valorAnoAnterior" value="${esc(fmtIn(l.valorAnoAnterior))}" placeholder="—" title="Quanto custou (ou foi orçado) no ano anterior"></td>
+      <td style="width:76px"><input class="c v" data-f="prioridadeTime" value="${esc(l.prioridadeTime ?? '')}" placeholder="—" title="1 = mais importante. Aceita também alta, média e baixa."></td>
+      <td><input class="c" data-f="objetivoEstrategico" list="dlObj" value="${esc(l.objetivoEstrategico ?? '')}" placeholder="Objetivo" maxlength="60" style="min-width:130px"></td>
+      <td class="cb"><input type="checkbox" data-f="obrigatorio" ${l.obrigatorio === true ? 'checked' : ''} title="Compromisso já assumido: contrato vigente ou obrigação legal"></td>
+      <td class="acs"><button data-abre="${l._k}" title="${ab ? 'Fechar o detalhe' : 'Justificativa, valor por mês e mais'}">${ab ? '▴' : '▾'}</button><button data-dup="${l._k}" title="Duplicar">⧉</button><button class="rm" data-rm="${l._k}" title="Remover">✕</button></td></tr>
+      ${ab ? detalheLinha(l) : ''}`;
+  };
+  el.innerHTML = `<div class="card">
+    <div class="barra-f"><button class="btn pri" id="lAdd">+ Despesa</button><button class="btn" id="lCol">Colar de uma planilha</button><button class="btn" id="lArq">Trazer de um arquivo</button><span class="grow"></span>
+      <input class="sin" id="lBus" placeholder="Buscar despesa, categoria, objetivo…" value="${esc(busca)}"><label class="row small"><input type="checkbox" id="lPend" ${soPend ? 'checked' : ''}> Só com pendências (${c.porLinha.size})</label></div>
+    <div class="ped-w"><table class="ped"><thead><tr><th></th><th>Descrição</th><th>Categoria</th><th>Natureza</th><th>Tipo</th><th class="n">Valor ${esc(String(P().exercicio))}</th><th class="n">Ano anterior</th><th>Prioridade</th><th>Objetivo estratégico</th><th title="Compromisso já assumido">Compr.</th><th></th></tr></thead>
+      <tbody>${ls.map(linha).join('') || `<tr class="sem-l"><td colspan="11">${LS().length ? 'Nenhuma despesa com esse filtro.' : 'Nenhuma despesa ainda. Clique em <b>+ Despesa</b> ou cole de uma planilha.'}</td></tr>`}</tbody>
+      <tfoot><tr><td></td><td id="tfN">${plural(t.n, 'despesa')}</td><td colspan="3"></td><td class="n" id="tfTot">${fm(t.total)}</td><td colspan="5"></td></tr></tfoot></table></div>
+    <p class="small muted" style="margin:10px 0 0">Valores em ${esc(moeda())}, como no Excel: “52.000”, “52 mil” ou “1,2 mi”. Enter na última descrição abre uma linha nova. ▾ abre a justificativa, o valor por mês, a iniciativa, o fornecedor e o centro de custo.</p></div>`;
+  $('#lAdd').onclick = () => { mudar(() => LS().push(novaLinha())); const i = $$('input.ds').at(-1); i?.focus(); };
+  $('#lCol').onclick = abrirColar; $('#lArq').onclick = () => $('#arqs').click();
+  $('#lBus').oninput = e => { busca = e.target.value; const pos = e.target.selectionStart; render(); const b = $('#lBus'); b.focus(); b.setSelectionRange(pos, pos); };
+  $('#lPend').onchange = e => { soPend = e.target.checked; render(); };
+  ligarCampos(el);
+  $$('[data-abre]', el).forEach(b => b.onclick = () => { const k = b.dataset.abre; abertos.has(k) ? abertos.delete(k) : abertos.add(k); render(); });
+  $$('[data-dup]', el).forEach(b => b.onclick = () => { const l = linhaPorK(b.dataset.dup); mudar(() => { const c2 = clone(l); delete c2._k; delete c2.id; LS().splice(LS().indexOf(l) + 1, 0, novaLinha(c2)); }, { msg: 'Despesa duplicada.' }); });
+  $$('[data-rm]', el).forEach(b => b.onclick = () => { const l = linhaPorK(b.dataset.rm); mudar(() => { db.pedido.linhas = LS().filter(x => x !== l); abertos.delete(l._k); }, { msg: `Despesa “${clamp(l.descricao || 'sem descrição', 40)}” removida.` }); });
+  const fo = sessionStorage.getItem('pedido.foco'); if (fo) { sessionStorage.removeItem('pedido.foco'); const tr = $(`tr.ln[data-k="${fo}"]`); if (tr) { tr.classList.add('foco'); tr.scrollIntoView({ block: 'center' }); } }
+}
+// Liga os campos editáveis (na tabela e no detalhe) ao pedido
+function ligarCampos(el) {
+  $$('[data-f]', el).forEach(i => {
+    const tr = i.closest('[data-k]'), l = linhaPorK(tr.dataset.k), f = i.dataset.f;
+    i.onchange = () => {
+      let v = i.type === 'checkbox' ? i.checked : i.value;
+      if (f === 'valor' || f === 'valorAnoAnterior') { const c = parseValor(v); v = vazio(v) ? '' : c == null ? v : reais(c); if (typeof v === 'number') i.value = fmtIn(v); }
+      else if (f === 'prioridadeTime') { const n = parseInt(v, 10), s = semAcento(v); v = vazio(v) ? '' : n >= 1 && String(n) === String(v).trim() ? n : ['alta', 'media', 'baixa'].includes(s) ? s : String(v).trim(); }
+      else if (f.startsWith('m:')) { const m = f.slice(2), c = parseValor(v); mudar(() => { l.meses = l.meses || {}; if (vazio(v)) delete l.meses[m]; else l.meses[m] = c == null ? v : reais(c); l.valor = reais(valorDe(l) || 0); }, { rend: false }); i.value = fmtIn(l.meses?.[m]); const pm = $(`tr.ln[data-k="${l._k}"] .pm`); if (pm) pm.firstChild.textContent = fmtIn(reais(valorDe(l))); return; }
+      else if (typeof v === 'string' && f !== 'justificativa') v = v.trim();
+      if (i.tagName === 'SELECT') i.classList.toggle('vazio', vazio(v));
+      mudar(() => setCampo(l, f, v), { rend: false });
+    };
+    if (f === 'descricao') i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); i.onchange(); const todos = $$('input.ds'); const idx = todos.indexOf(i); if (idx === todos.length - 1) { mudar(() => LS().push(novaLinha())); $$('input.ds').at(-1)?.focus(); } else todos[idx + 1]?.focus(); } };
+  });
+}
+function detalheLinha(l) {
+  const ano = P().exercicio, ex = extrasDe(l, CAMPOS), pm = temMeses(l);
+  const val = v => typeof v === 'object' ? JSON.stringify(v) : String(v);
+  return `<tr class="det" data-k="${l._k}"><td colspan="11"><div class="dg">
+    <div><div class="field"><span>Justificativa · por que o time precisa e o que acontece sem</span><textarea class="sin" data-f="justificativa" placeholder="ex.: Exigência regulatória a partir de março; sem a certificação, não processamos cartão.">${esc(l.justificativa ?? '')}</textarea></div>
+      <div class="f2"><div class="field"><span>Iniciativa</span><input class="sin" data-f="iniciativa" value="${esc(l.iniciativa ?? '')}" placeholder="código da Central (PAG-042) ou nome"></div><div class="field"><span>Fornecedor</span><input class="sin" data-f="fornecedor" value="${esc(l.fornecedor ?? '')}"></div></div>
+      <div class="f2"><div class="field"><span>Centro de custo</span><input class="sin" data-f="centroCusto" value="${esc(l.centroCusto ?? '')}"></div><div class="field"><span>Id da linha</span><input class="sin code" data-f="id" value="${esc(l.id ?? '')}" title="Mantém a decisão da Revisão ligada à linha quando o pedido é reenviado. Não mude depois de enviar."></div></div>
+      ${ex.length ? `<details class="extras"><summary>${plural(ex.length, 'campo')} de outro sistema, preservado${ex.length === 1 ? '' : 's'} no JSON</summary><table>${ex.map(k => `<tr><td class="code">${esc(k)}</td><td>${esc(clamp(val(l[k]), 140))}</td></tr>`).join('')}</table></details>` : ''}</div>
+    <div><label class="row" style="margin-bottom:8px"><input type="checkbox" data-pm="${l._k}" ${pm ? 'checked' : ''}> <b style="font-size:13px">Informar o valor por mês</b></label>
+      ${pm ? `<div class="mes-g">${mesesDoAno(ano).map(m => `<label>${NOMES_MES[+m.slice(5) - 1]}<input class="sin" data-f="m:${m}" value="${esc(fmtIn(l.meses[m]))}" placeholder="0"></label>`).join('')}</div>
+        ${Object.keys(l.meses).some(m => !m.startsWith(String(ano))) ? `<p class="small latec" style="margin:6px 0 0">Há meses de outro ano neste item: ${Object.keys(l.meses).filter(m => !m.startsWith(String(ano))).map(esc).join(', ')}.</p>` : ''}
+        <p class="small muted" style="margin:8px 0 0">O valor da linha é a soma dos meses. No JSON saem os dois: <span class="code">valor</span> e <span class="code">meses</span>.</p>`
+      : `<p class="small muted" style="margin:0">Opcional. Útil quando o gasto começa no meio do ano ou não é igual todo mês. Ao ligar, o valor anual é dividido igualmente nos 12 meses para você ajustar.</p>`}</div>
+  </div></td></tr>`;
+}
+document.addEventListener('change', e => {
+  const k = e.target.dataset?.pm; if (!k) return; const l = linhaPorK(k); if (!l) return;
+  if (e.target.checked) mudar(() => { const c = cent(l.valor) || 0, base = Math.floor(c / 12); l.meses = {}; mesesDoAno(P().exercicio).forEach((m, i) => { l.meses[m] = reais(i === 11 ? c - base * 11 : base); }); l.valor = reais(c); });
+  else mudar(() => { l.valor = reais(valorDe(l) || 0); delete l.meses; }, { msg: 'Valor por mês desligado; ficou o total anual.' });
+});
+
+/* --- Passo 3 · Conferir --- */
+function irParaLinha(k) { abertos.add(k); sessionStorage.setItem('pedido.foco', k); busca = ''; soPend = false; irPara('linhas'); }
+function barras(itens, total) {
+  const mx = Math.max(1, ...itens.map(x => x.v));
+  return `<div class="hbar">${itens.map(x => `<div class="nm" title="${esc(x.nome)}">${esc(x.nome)}</div><div class="tr" title="${esc(x.nome)}: ${fm(x.v)}">${x.seg.map(([v, cor, cls]) => `<i class="${cls || ''}" style="width:${(v / mx * 100).toFixed(2)}%;background:${cor}"></i>`).join('')}</div><div class="vl">${fc(x.v)}<small>${total ? Math.round(x.v / total * 100) + '%' : ''}</small></div>`).join('')}</div>`;
+}
+function agrupar(campo, vaz) {
+  const m = new Map();
+  for (const l of LS()) { const v = valorDe(l); if (v == null || v < 0) continue; const k = vazio(l[campo]) ? vaz : String(l[campo]).trim(); const g = m.get(semAcento(k)) || m.set(semAcento(k), { nome: k, v: 0, o: 0, c: 0, comp: 0 }).get(semAcento(k)); g.v += v; natureza(l.natureza) === 'CAPEX' ? g.c += v : g.o += v; if (l.obrigatorio === true) g.comp += v; }
+  return [...m.values()].sort((a, b) => b.v - a.v).map(g => ({ ...g, seg: [[g.o, 'var(--bv)'], [g.c, '#0f8b8d']] }));
+}
+function vConferir(el, c) {
+  const t = totais(), novos = LS().filter(l => l.tipo === 'novo'), cres = LS().filter(l => l.tipo !== 'novo' && cent(l.valorAnoAnterior) > 0 && valorDe(l) > cent(l.valorAnoAnterior) * 1.2);
+  const item = (cls, ic, x) => `<div class="chk"><span class="ic ${cls}">${ic}</span><div><b>${esc(x.t)}</b>${x.d ? `<span>${esc(x.d)}</span>` : ''}${x.ls ? `<div class="ls">${x.ls.slice(0, 12).map(l => `<button data-lin="${l._k}" title="${esc(l.descricao || '')}">${esc(clamp(l.descricao || l.id || 'sem descrição', 34))}</button>`).join('')}${x.ls.length > 12 ? `<span class="small muted">+${x.ls.length - 12}</span>` : ''}</div>` : ''}</div>${x.ir ? `<button class="btn sm" data-ir2="${x.ir}">Corrigir</button>` : x.ls?.length === 1 ? `<button class="btn sm" data-lin="${x.ls[0]._k}">Abrir</button>` : '<span></span>'}</div>`;
+  const porCat = agrupar('categoria', 'Sem categoria'), porObj = agrupar('objetivoEstrategico', 'Sem objetivo');
+  el.innerHTML = `<div class="pronto ${c.ok ? 'ok' : 'er'}"><span class="ic">${c.ok ? '✓' : '!'}</span><div><b>${c.ok ? 'O pedido está pronto para gerar o JSON' : `${plural(c.erros.length, 'ponto impede', 'pontos impedem')} a Revisão de ler tudo`}</b><span>${c.ok ? (c.avisos.length ? `Há ${plural(c.avisos.length, 'sugestão', 'sugestões')} abaixo que ajudam quem revisa, mas nenhuma é obrigatória.` : 'Todas as despesas estão completas.') : 'Linhas com esses problemas ficariam de fora da revisão. Clique na despesa para corrigir.'}</span></div><span class="grow"></span>${c.ok ? '<button class="btn pri" data-ir2="gerar">Gerar o JSON →</button>' : ''}</div>
+  <div class="ex-c">
+    <div>
+      ${c.erros.length ? `<div class="card"><h2>Precisa corrigir</h2>${c.erros.map(x => item('er', '!', x)).join('')}</div>` : ''}
+      <div class="card"><h2>Ajuda quem revisa <span class="chip">opcional</span></h2>${c.avisos.length ? c.avisos.map(x => item('av', '•', x)).join('') : item('ok', '✓', { t: 'Nada a sugerir', d: 'Todas as despesas têm categoria, OPEX/CAPEX, tipo e justificativa.' })}</div>
+    </div>
+    <div>
+      <div class="card"><h2>Como fica o pedido</h2>
+        <div class="inss" style="grid-template-columns:repeat(3,1fr);margin:6px 0 16px">${cardLeitura({ k: 'Total', v: fc(t.total), s: plural(t.n, 'despesa') })}${cardLeitura({ k: 'Novos gastos', v: fc(t.novo), s: t.total ? Math.round(t.novo / t.total * 100) + '% do pedido' : '' })}${cardLeitura({ k: 'Compromissos', v: fc(t.comp), s: 'contratos e obrigações' })}</div>
+        <p class="lbl">Por categoria</p>${porCat.length ? barras(porCat, t.total) : '<div class="empty">Sem despesas ainda.</div>'}
+        ${porObj.some(g => g.nome !== 'Sem objetivo') ? `<p class="lbl" style="margin-top:18px">Por objetivo estratégico</p>${barras(porObj, t.total)}` : ''}
+        <div class="leg"><span><i style="background:var(--bv)"></i>OPEX</span><span><i style="background:#0f8b8d"></i>CAPEX</span></div></div>
+      ${t.ant ? `<div class="card"><h2>Comparado ao ano anterior</h2><p class="small" style="margin-top:2px">As despesas recorrentes com valor do ano anterior somavam <b>${fm(t.ant)}</b> e agora pedem <b>${fm(t.antAtual)}</b> (${pctTxt2(t.antAtual, t.ant) || 'igual'}). Gastos novos somam ${fm(t.novo)}.</p>
+        ${cres.length ? `<p class="small muted" style="margin:0 0 6px">Crescem mais de 20%: quem revisa costuma perguntar o porquê.</p><div class="chk" style="border:0;padding-top:0"><span></span><div class="ls">${cres.map(l => `<button data-lin="${l._k}">${esc(clamp(l.descricao, 34))} · ${pctTxt2(valorDe(l), cent(l.valorAnoAnterior))}</button>`).join('')}</div><span></span></div>` : ''}</div>` : ''}
+    </div>
+  </div>`;
+  $$('[data-lin]', el).forEach(b => b.onclick = () => irParaLinha(b.dataset.lin));
+  $$('[data-ir2]', el).forEach(b => b.onclick = () => irPara(b.dataset.ir2));
+}
+
+/* --- Passo 4 · Gerar o JSON --- */
+function realcar(json) {
+  return esc(json).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g, (m, s, dois, b, n) => s ? (dois ? `<span class="${/^&quot;_?(revisao)&quot;$/.test(s) ? 'x' : 'k'}">${s}</span>${dois}` : `<span class="s">${s}</span>`) : b ? `<span class="b">${b}</span>` : `<span class="n">${n}</span>`);
+}
+function b64utf8(s) { return b64.enc(te.encode(s)).replace(/.{76}/g, '$&\r\n'); }
+function montarEml() {
+  const t = totais(), o = P().origem || {}, txt = textoPedido(), nome = nomeArquivo();
+  const assunto = `Pedido de orçamento ${P().exercicio}${o.time ? ' · ' + o.time : ''}`;
+  const cats = agrupar('categoria', 'Sem categoria').map(g => `<tr><td style="padding:3px 14px 3px 0">${esc(g.nome)}</td><td style="padding:3px 0;text-align:right">${fm(g.v)}</td></tr>`).join('');
+  const corpo = `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#161a23">
+    <p>Segue o pedido de orçamento ${P().exercicio}${o.time ? ` do time <b>${esc(o.time)}</b>` : ''}${o.responsavel ? `, por ${esc(o.responsavel)}` : ''}.</p>
+    <p>Total: <b>${fm(t.total)}</b> em ${plural(t.n, 'despesa')}<br>OPEX: ${fm(t.opex)} · CAPEX: ${fm(t.capex)}${t.comp ? `<br>Compromissos já assumidos: ${fm(t.comp)}` : ''}${t.novo ? `<br>Gastos novos: ${fm(t.novo)}` : ''}</p>
+    <table style="border-collapse:collapse;font-size:13px">${cats}</table>
+    <p style="color:#6f7689;font-size:12px">Anexo: ${esc(nome)}, no formato ${PEDIDO}. Importe na Revisão de Orçamento (Importar pedidos).</p></div>`;
+  const B = 'ped-' + Math.random().toString(36).slice(2), enc = s => `=?UTF-8?B?${b64.enc(te.encode(s))}?=`;
+  return [`To: ${db.emailPara.trim()}`, `Subject: ${enc(assunto)}`, 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`, '',
+    `--${B}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64utf8(corpo)}\r\n`
+    + `--${B}\r\nContent-Type: application/json; name="${nome}"\r\nContent-Disposition: attachment; filename="${nome}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64utf8(txt)}\r\n--${B}--\r\n`].join('\r\n');
+}
+async function confirmarComErros(c) {
+  if (c.ok) return true;
+  return await perguntar('Gerar mesmo assim?', `<p style="margin-top:0">${plural(c.erros.length, 'ponto ainda impede', 'pontos ainda impedem')} a Revisão de ler tudo: ${c.erros.map(x => esc(x.t)).join('; ')}. As linhas com problema ficariam de fora.</p>`, [['no', 'Voltar e corrigir'], ['ok', 'Gerar assim mesmo']]) === 'ok';
+}
+function vGerar(el, c) {
+  const txt = textoPedido(false), nome = nomeArquivo(), nL = txt.split('\n').length, kb = Math.max(1, Math.round(new Blob([txt]).size / 1024));
+  const marcar = () => { db.geradoEm = new Date().toISOString(); salvar(); };
+  el.innerHTML = `<div class="g21">
+    <div class="card" style="min-width:0"><div class="row"><h2>O JSON</h2><span class="grow"></span><span class="chip ${c.ok ? 'ok' : 'late'}">${c.ok ? '✓ confere com ' + PEDIDO : plural(c.erros.length, 'problema') + ' a corrigir'}</span></div>
+      <p class="small muted" style="margin:2px 0 10px">Exatamente o que vai no arquivo. A hora de envio (<span class="code">origem.enviadoEm</span>) entra quando você baixa ou gera o e-mail.</p>
+      <pre class="json" id="gJson">${realcar(txt)}</pre></div>
+    <div>
+      ${c.ok ? '' : `<div class="pronto er" style="margin-bottom:16px"><span class="ic">!</span><div><b>Ainda há o que corrigir</b><span>${c.erros.map(x => esc(x.t)).join(' · ')}</span></div><button class="btn sm" data-ir2="conferir">Conferir</button></div>`}
+      <div class="card"><h2>Baixar</h2>
+        <div class="arq"><span class="ic">JSON</span><div class="grow" style="min-width:0"><b class="code" style="word-break:break-all">${esc(nome)}</b><span>${plural(LS().length, 'despesa')} · ${fm(totais().total)} · ${kb} KB · ${nL} linhas</span></div></div>
+        <div class="row"><button class="btn pri" id="gBaixar">Baixar o JSON</button><button class="btn" id="gCopiar">Copiar</button><button class="btn ghost" id="gArq">${arqH ? 'Gravando em ' + esc(arqH.name) : 'Gravar direto num arquivo'}</button></div>
+        <p class="small muted" style="margin:10px 0 0">Na Revisão de Orçamento: <b>Importar pedidos</b> e escolha este arquivo. Se mandar de novo depois de mudar, o time é atualizado e as decisões nas linhas de mesmo id continuam.</p></div>
+      <div class="card"><h2>Mandar para quem revisa</h2>
+        <p class="small muted" style="margin-top:2px">Gera um e-mail pronto com o JSON anexo e o resumo no corpo. Dê dois cliques no arquivo: ele abre no Outlook como mensagem nova; confira e clique em Enviar.</p>
+        <div class="field"><span>Para</span><input class="sin" id="gPara" type="email" value="${esc(db.emailPara || '')}" placeholder="e-mail de quem revisa os pedidos"></div>
+        <div class="row"><button class="btn" id="gEml">Gerar e-mail com o JSON (.eml)</button></div></div>
+    </div></div>`;
+  $$('[data-ir2]', el).forEach(b => b.onclick = () => irPara(b.dataset.ir2));
+  $('#gBaixar').onclick = async () => { if (!await confirmarComErros(c)) return; baixar(nome, textoPedido(), 'application/json'); marcar(); render(); toast('JSON baixado. Leve o arquivo para a Revisão de Orçamento ou mande por e-mail.', 6000); };
+  $('#gCopiar').onclick = async () => { try { await navigator.clipboard.writeText(textoPedido()); toast('JSON copiado.'); } catch { const r = document.createRange(); r.selectNodeContents($('#gJson')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Selecionado: tecle Ctrl+C para copiar.'); } };
+  $('#gArq').onclick = () => arqH ? toast(`Cada mudança já é gravada em ${arqH.name}.`) : escolherArquivo();
+  $('#gPara').onchange = e => mudar(() => { db.emailPara = e.target.value.trim(); }, { rend: false });
+  $('#gEml').onclick = async () => {
+    db.emailPara = $('#gPara').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(db.emailPara)) { toast('Informe o e-mail de quem revisa.'); return $('#gPara').focus(); }
+    if (!await confirmarComErros(c)) return;
+    baixar(nome.replace(/\.json$/, '.eml'), montarEml(), 'message/rfc822'); marcar(); render();
+    toast('E-mail baixado. Abra o arquivo .eml: ele abre no Outlook com o JSON anexo. Confira e clique em Enviar.', 8000);
+  };
+}
+
+/* --- Ajustes --- */
+function vAjustes(el) {
+  const ex = extrasDe(P(), RAIZ_OK), exO = extrasDe(P().origem, ORIGEM_OK);
+  el.innerHTML = `<div class="g21"><div>
+    <div class="card"><h2>Onde fica o trabalho</h2>
+      <p class="small" style="margin-top:0">Cada mudança é guardada na hora <b>neste navegador</b>. Se a aba fechar, ao abrir de novo aparece “Continuar de onde parei”.</p>
+      <p class="small">${arqH ? `Também está sendo gravado no arquivo <b class="code">${esc(arqH.name)}</b>, já no formato da Revisão.` : 'Para ter o pedido no disco o tempo todo (e abrir em outro computador), escolha um arquivo: cada mudança é gravada nele, já como o JSON final. De preferência numa pasta só sua do OneDrive.'}</p>
+      <div class="row"><button class="btn ${arqH ? '' : 'pri'}" id="aArq">${arqH ? 'Trocar o arquivo' : 'Gravar direto num arquivo'}</button></div></div>
+    ${ex.length || exO.length ? `<div class="card"><h2>Campos de outro sistema</h2><p class="small muted" style="margin-top:2px">Vieram no pedido aberto e saem no JSON como chegaram.</p>${[...ex, ...exO.map(k => 'origem.' + k)].map(k => `<span class="chip code">${esc(k)}</span>`).join(' ')}</div>` : ''}
+  </div><div>
+    <div class="card"><h2>Senha <span class="chip">opcional</span></h2>
+      <p class="small" style="margin-top:0">${ctx ? 'O rascunho deste navegador está <b>protegido com senha</b>.' : 'O rascunho deste navegador está em JSON aberto.'} O arquivo do pedido nunca é cifrado: ele é o que vai para quem revisa.</p>
+      <div class="row"><button class="btn" id="aCif">${ctx ? 'Tirar a senha' : 'Proteger o rascunho com senha'}</button></div></div>
+    <div class="card"><h2>Começar outro pedido</h2><p class="small muted" style="margin-top:2px">Apaga o rascunho deste navegador. ${arqH ? 'O arquivo no disco não é apagado.' : 'Baixe o JSON antes, se quiser guardar.'}</p>
+      <button class="btn danger" id="aNovo">Começar do zero</button></div>
+  </div></div>`;
+  $('#aArq').onclick = escolherArquivo;
+  $('#aCif').onclick = async () => {
+    if (ctx) { if (await perguntar('Tirar a senha?', '<p>O rascunho volta a ser gravado em JSON aberto neste navegador.</p>', [['no', 'Cancelar'], ['ok', 'Tirar a senha', 'danger']]) !== 'ok') return; ctx = null; db.senha = false; }
+    else { const s = await criarSenhaDlg('Senha do rascunho'); if (!s) return; ctx = await novoCtx(s, TOOL); db.senha = true; window.gestaoSessao?.definir?.(s); }
+    hist = []; futuro = []; salvar(); render(); toast(ctx ? 'Rascunho protegido com senha.' : 'Senha retirada.');
+  };
+  $('#aNovo').onclick = async () => { if (await perguntar('Começar do zero?', '<p>O rascunho deste pedido será apagado deste navegador.</p>', [['no', 'Cancelar'], ['ok', 'Apagar e começar', 'danger']]) !== 'ok') return; localStorage.removeItem(RASCUNHO); kv.del(ARQ_KV); db = null; ctx = null; arqH = null; hist = []; render(); };
+}
+
+/* ------------------------------- boas-vindas ------------------------------- */
+async function abrirRascunho(bruto) {
+  let o; try { o = JSON.parse(bruto); } catch { return null; }
+  if (o?.schema !== LOCAL_ENC) { ctx = null; return o; }
+  for (let i = 0; i < 3; i++) {
+    const s = await pedirSenhaDlg('Rascunho protegido com senha', i > 0); if (s == null) return null;
+    try { const r = await decifrarLocal(bruto, s); ctx = r.ctx; return r.dados; } catch (e) { if (e.code !== 'SENHA') { toast(e.message); return null; } }
+  }
+  toast('Senha incorreta. A senha está no seu cofre de senhas.', 6000); return null;
+}
+function boasVindas() {
+  const bruto = localStorage.getItem(RASCUNHO) || 'null';
+  let r = null; try { r = JSON.parse(bruto); } catch {}
+  const cifrado = r?.schema === LOCAL_ENC, temR = cifrado || (r && r.schema === MONTAGEM);
+  let resumo = ''; if (temR && !cifrado) { const sv = db; db = r; const t = totais(); resumo = `${r.pedido.origem?.time || 'sem time'} · ${plural(t.n, 'despesa')} · ${fc(t.total)}`; db = sv; }
+  $('#app').innerHTML = `<div class="welcome"><div class="card">
+    <h1>Pedido de Orçamento</h1>
+    <p class="muted" style="margin:0">Monte o pedido de orçamento do seu time, despesa por despesa, e gere o JSON que a <b>Revisão de Orçamento</b> lê, sem precisar de de-para.</p>
+    ${temR ? `<div class="cont"><div class="grow"><b>Continuar de onde parei</b><span>${cifrado ? 'Protegido com senha neste navegador' : `Orçamento ${r.pedido.exercicio} · ${esc(resumo)} · salvo ${fmtDataHora(r.salvoEm)}`}</span></div><button class="btn pri" id="wCont">Continuar</button></div>` : ''}
+    <div class="grid" style="gap:8px;margin-top:${temR ? 8 : 18}px">
+      <button class="opt" id="wNovo"><b>${temR ? 'Começar outro pedido' : 'Começar um pedido'}</b><span>Dizer de quem é e de que ano, e montar as despesas: digitando, colando do Excel ou trazendo do plano do time.</span></button>
+      <button class="opt" id="wAbr"><b>Abrir um pedido já gerado</b><span>Um JSON de pedido (ou o plano.json do time) para continuar ou reaproveitar. Pode arrastar o arquivo para esta janela.</span></button>
+      ${EXEMPLO ? '<button class="opt" id="wEx"><b>Ver com um exemplo</b><span>O pedido fictício do time Pagamentos, com campos de outro sistema preservados.</span></button>' : ''}
+    </div>
+    <p class="small muted" style="margin:16px 0 0">Gera o formato <span class="code">${PEDIDO}</span> (dicionário em <span class="code">contratos/06-pedido-de-orcamento.md</span>). O pedido não é cifrado: é o arquivo que vai para quem revisa.</p>
+  </div></div>`;
+  if ($('#wCont')) $('#wCont').onclick = async () => { const o = cifrado ? await abrirRascunho(bruto) : r; if (!o) return; db = o; salvoEm = o.salvoEm; const h = await kv.get(ARQ_KV); if (h && (await h.queryPermission?.({ mode: 'readwrite' })) === 'granted') arqH = h; view = db.ultima || 'sobre'; render(); };
+  $('#wNovo').onclick = () => { if (temR && !confirm('Começar outro pedido? O rascunho atual será substituído.')) return; db = novoDb(); ctx = null; arqH = null; hist = []; futuro = []; kv.del(ARQ_KV); salvar(); view = 'sobre'; render(); setTimeout(() => $('#sTime')?.focus(), 30); };
+  $('#wAbr').onclick = () => $('#arqs').click();
+  if ($('#wEx')) $('#wEx').onclick = () => { ctx = null; arqH = null; hist = []; futuro = []; db = null; abrirPedido(clone(EXEMPLO), 'pagamentos.json'); };
+}
+$('#arqs').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!db) { db = novoDb(); hist = []; }
+  await abrirArquivo(f);
+};
+let arrastoN = 0;
+document.addEventListener('dragenter', e => { if (e.dataTransfer?.types?.includes('Files')) { arrastoN++; document.body.classList.add('arrastando'); } });
+document.addEventListener('dragleave', () => { if (--arrastoN <= 0) { arrastoN = 0; document.body.classList.remove('arrastando'); } });
+document.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', async e => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); arrastoN = 0; document.body.classList.remove('arrastando'); if (!db) { db = novoDb(); hist = []; } await abrirArquivo(e.dataTransfer.files[0]); });
+
+/* ------------------------------- início ------------------------------- */
+(() => {
+  try { const r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); if (r && r.schema === MONTAGEM && sessionStorage.getItem('pedido-orcamento.aberto')) { db = r; salvoEm = r.salvoEm; view = PASSOS.some(x => x[0] === r.ultima) || r.ultima === 'ajustes' ? r.ultima : 'sobre'; } } catch {}
+  sessionStorage.setItem('pedido-orcamento.aberto', '1');
+  render();
+})();
+</script>
+</body>
+</html>

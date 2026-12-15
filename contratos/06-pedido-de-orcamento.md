@@ -6,6 +6,8 @@ Diferente dos outros contratos desta pasta, o pedido de orçamento **não passa 
 
 Este documento diz exatamente o que a ferramenta **Revisão de Orçamento** espera ler. Ele foi escrito para quem faz o de-para (pessoa ou IA) a partir do JSON original de cada time.
 
+**Sem de-para:** o time pode montar o pedido no **Pedido de Orçamento** (`pedido_orcamento.html`, [ADR-0047](../docs/adr/0047-pedido-de-orcamento.md)), digitando, colando do Excel ou trazendo do `plano.json`. Ele gera este formato e confere com as mesmas regras.
+
 ## As três regras
 
 1. **Só três coisas são obrigatórias:** a lista `linhas`, e em cada linha a `descricao` e um valor (`valor` ou `meses`). Todo o resto é opcional e melhora a análise.
@@ -140,5 +142,5 @@ window.REVISAO_ORCAMENTO_DADOS = [ { "schema": "gestao-orcamento-pedido/1", "exe
 
 ## Histórico
 
-- 1 (15/12/2026): primeira versão, com a Revisão de Orçamento 1.0.
+- 1 (15/12/2026): primeira versão, com a Revisão de Orçamento 1.0. No mesmo dia, o Pedido de Orçamento 1.0 passou a gerar este formato (sem mudança no contrato).
 - 15/12/2026, Revisão de Orçamento 1.2: os pedidos também podem chegar no `revisao-orcamento-dados.js` da pasta da ferramenta. O formato do pedido não mudou.

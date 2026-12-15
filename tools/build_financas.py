@@ -12,6 +12,7 @@
 - financas/financas_grupo.html  ← src/grupo.html (+ Finanças do Time embutido, para gerar o HTML de cada time)
 - hub.html                      ← src/hub.html (tela inicial do dia a dia, sem nada embutido)
 - financas/revisao_orcamento.html ← src/revisao.html (+ os pedidos de exemplo de src/revisao-exemplo.json, ADR-0046)
+- financas/pedido_orcamento.html  ← src/pedido.html (+ o pedido de exemplo de contratos/exemplos/orcamento/pedidos/pagamentos.json, ADR-0047)
 - ferias/ferias.html            ← src/ferias.html (Mapa de Férias montado: fonte da cópia na Central e dos testes; não vai no pacote, ADR-0036)
 - Central (gestao_pessoal_v*.html, a mais nova) ← cópia do Mapa de Férias embutida em #feriasEmb: a página Férias (ADR-0033)
 - apresentacao.html             ← src/apresentacao.html (página que apresenta a Remessa, com ícones e versões)
@@ -56,7 +57,7 @@ def tema(html):
 # tools/build_experimental.py monta (vinda de experimental/src/): aí cada HTML ganha também o visual novo.
 ICONES = {'Remessa': 'remessa', 'Central de Gestão': 'central', 'Quadro do Time': 'quadro', 'Hub da solução': 'hub',
           'Início da solução': 'inicio', 'Finanças do Time': 'financas-time',
-          'Finanças do Grupo': 'financas-grupo', 'Mapa de Férias': 'ferias', 'Revisão de Orçamento': 'revisao'}
+          'Finanças do Grupo': 'financas-grupo', 'Mapa de Férias': 'ferias', 'Revisão de Orçamento': 'revisao', 'Pedido de Orçamento': 'pedido'}
 
 def marca(html):
     """Põe (ou troca) <script id="marca"> com financas/src/marca.js: tela de entrada da Remessa (fundo, painel com a versão, caixa à direita)."""
@@ -164,6 +165,11 @@ def main():
     assert '/*EXEMPLO*/[]/*FIM-EXEMPLO*/' in rev and '</' not in exemplo
     rev = nucleo(rev.replace('/*EXEMPLO*/[]/*FIM-EXEMPLO*/', '/*EXEMPLO*/' + exemplo + '/*FIM-EXEMPLO*/', 1))
     (RAIZ / 'financas' / 'revisao_orcamento.html').write_text(rev, encoding='utf-8')
+    ped = (SRC / 'pedido.html').read_text(encoding='utf-8')
+    ex_ped = json.dumps(json.loads((RAIZ / 'contratos' / 'exemplos' / 'orcamento' / 'pedidos' / 'pagamentos.json').read_text(encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
+    assert '/*EXEMPLO*/null/*FIM-EXEMPLO*/' in ped and '</' not in ex_ped
+    ped = nucleo(ped.replace('/*EXEMPLO*/null/*FIM-EXEMPLO*/', '/*EXEMPLO*/' + ex_ped + '/*FIM-EXEMPLO*/', 1))
+    (RAIZ / 'financas' / 'pedido_orcamento.html').write_text(ped, encoding='utf-8')
     hub = nucleo((SRC / 'hub.html').read_text(encoding='utf-8'))
     (RAIZ / 'hub.html').write_text(hub, encoding='utf-8')
     fer = nucleo((SRC / 'ferias.html').read_text(encoding='utf-8'))
@@ -178,10 +184,10 @@ def main():
     ini, _ = embutir(ini, 'quadroEmb', q.read_bytes(), versao(q.read_text(encoding='utf-8')))
     ini, _ = embutir(ini, 'hubEmb', hub.encode('utf-8'), versao(hub))
     apr = apresentacao({'hub': versao(hub), 'central': re.search(r"APP_VERSION='([^']+)'", c.read_text(encoding='utf-8')).group(1),
-                        'quadro': versao(q.read_text(encoding='utf-8')), 'financas-grupo': versao(grupo), 'financas-time': versao(tempo), 'inicio': versao(ini), 'revisao': versao(rev)})
+                        'quadro': versao(q.read_text(encoding='utf-8')), 'financas-grupo': versao(grupo), 'financas-time': versao(tempo), 'inicio': versao(ini), 'revisao': versao(rev), 'pedido': versao(ped)})
     ini, _ = embutir(ini, 'apresEmb', apr.encode('utf-8'), versao(ini))
     (RAIZ / 'inicio.html').write_text(ini, encoding='utf-8')
-    for p in [RAIZ / 'financas' / 'financas_time.html', RAIZ / 'financas' / 'financas_grupo.html', RAIZ / 'financas' / 'revisao_orcamento.html', RAIZ / 'hub.html', RAIZ / 'ferias' / 'ferias.html', RAIZ / 'inicio.html', RAIZ / 'apresentacao.html']:
+    for p in [RAIZ / 'financas' / 'financas_time.html', RAIZ / 'financas' / 'financas_grupo.html', RAIZ / 'financas' / 'revisao_orcamento.html', RAIZ / 'financas' / 'pedido_orcamento.html', RAIZ / 'hub.html', RAIZ / 'ferias' / 'ferias.html', RAIZ / 'inicio.html', RAIZ / 'apresentacao.html']:
         print(f'{p.relative_to(RAIZ)}: {p.stat().st_size // 1024} KB')
     print(f'Central embutida: {c.name}; Quadro: {q.name}')
 
