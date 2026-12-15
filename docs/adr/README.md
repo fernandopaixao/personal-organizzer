@@ -1,6 +1,6 @@
 # Decisões de arquitetura (ADRs)
 
-*15/12/2026 · estado: Remessa · Revisão de Orçamento 1.5.0, Pedido de Orçamento 1.2.0, Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, Finanças do Grupo 1.7.2 e do Time 1.5.2, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8, visual experimental*
+*15/12/2026 · estado: Remessa · Revisão de Orçamento 1.6.0, Pedido de Orçamento 1.2.0, Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, Finanças do Grupo 1.7.2 e do Time 1.5.2, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8, visual experimental*
 
 Cada ADR registra **uma** decisão: o contexto, o que foi decidido, as consequências e o que observar ao evoluir. Elas existem para que uma funcionalidade nova comece pelas regras certas, sem precisar reler todos os planos.
 

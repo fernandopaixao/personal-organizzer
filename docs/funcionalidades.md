@@ -1,6 +1,6 @@
 # Funcionalidades, usos e objetivos
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.5.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.6.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
 
 Este documento descreve **o que cada ferramenta faz, para quê e quando usar**. Para as regras técnicas por trás, veja as [decisões de arquitetura](adr/README.md). Para o caminho de quem usa, veja a [jornada do usuário](jornada-do-usuario.md) e o [passo a passo](passo-a-passo.md).
 
@@ -362,7 +362,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 ---
 
-## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.5)
+## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.6)
 
 **Para quê:** montar o orçamento do ano seguinte com os times. Cada time manda um pedido em JSON, a executiva decide linha a linha olhando o total, envia a revisão e, quando a empresa decide, registra o que foi aprovado de fato. É diferente do Finanças do Grupo, que controla o ano corrente ([ADR-0046](adr/0046-revisao-de-orcamento.md)).
 
@@ -395,6 +395,8 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 **Exportar consolidado ou por time (1.3):** em **Fechar a rodada**, a **base consolidada** (.json e .csv, todos os times) e, no cartão **Um arquivo por time**, o .json e o .csv de cada time, só com o pedido dele e as decisões. **Baixar um arquivo por time** grava todos de uma vez na pasta que você escolher (Chrome ou Edge) ou baixa um a um. O arquivo do time não leva o orçamento disponível do grupo.
 
 **Despesas descontinuadas (1.5):** linhas que vieram no arquivo sem valor pedido para o exercício (comum no modelo de finanças, que traz as despesas do ano anterior zeradas) ficam **ocultas no Decidir** por padrão: a caixa **Ocultar N linhas sem pedido para 2027**, ao lado da busca, mostra ou esconde. A Visão geral ganha o cartão **Descontinuadas em 2027 · por time** (com o valor do ano anterior, quando o pedido informa, e **Ver no Decidir** para ver só elas), e o resumo executivo, a seção **Despesas descontinuadas em 2027**, agrupada por time.
+
+**Nome do time na importação (1.6):** a importação mostra, para cada arquivo, o **nome do time** e o **responsável**, editáveis, **antes** de juntar. O nome define o time: arquivos com o mesmo nome são juntados (finanças do mesmo líder, pelo id da linha) ou atualizam o time que já está na revisão, e a tela avisa enquanto você digita ("Mesmo time de…", "Já existe o time…"). Para manter separados, por exemplo dois arquivos de finanças do mesmo líder, dê nomes diferentes. O nome dado a um arquivo volta preenchido quando ele é reimportado. **Não importar** desiste sem mexer em nada. O exportado sai com os nomes novos e os originais em `origemOriginal`.
 
 **Corrigir o nome do time e o responsável (1.5):** no Preparar, na tabela **Pedidos recebidos**, o nome do time e o responsável de cada time são campos editáveis; embaixo aparece o que veio no arquivo. A troca vale para todas as telas, o resumo e o CSV, e o arquivo exportado sai com os **nomes novos** (no pedido da Remessa, em `origem`; no modelo de finanças, no líder das linhas), com os originais guardados em `origemOriginal`. Reimportar o pedido do time mantém o nome dado na revisão.
 

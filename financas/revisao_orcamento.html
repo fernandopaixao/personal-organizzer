@@ -1649,7 +1649,7 @@ function finJson(o) {
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.5.0';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.6.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 // Arquivo de dados ao lado do HTML, lido sozinho ao abrir (ADR-0046, item 9), e a pasta onde ele é gravado.
@@ -2060,7 +2060,17 @@ async function importarArquivos(files) {
   const res = [];
   for (const f of files) res.push(lerPedido(f.name, await f.text()));
   const ok = res.filter(r => r.ped);
+  // Nome dado a um arquivo numa importação anterior volta preenchido (o mesmo arquivo reimportado cai no mesmo time)
+  for (const { ped } of ok) { const m = (db.nomesImport || {})[ped.arquivo]; if (m?.time && m.time !== ped.time) nomearPedido(ped, m.time); }
+  const nomes = await relatorioImportacao(res);
+  if (!nomes) return;
+  ok.forEach(({ ped }, k) => { const n = nomes[k]; if (n) nomearPedido(ped, n.time); });
   if (ok.length) mudar(() => {
+    ok.forEach(({ ped }, k) => {
+      const n = nomes[k] || {}, ro = respOrigTime(ped);
+      db.nomesImport = db.nomesImport || {}; db.nomesImport[ped.arquivo] = { time: ped.time, ...(n.resp != null ? { resp: n.resp } : {}) };
+      if (n.resp != null) { db.timeResp = db.timeResp || {}; if (n.resp === ro) delete db.timeResp[ped.timeId]; else db.timeResp[ped.timeId] = n.resp; }
+    });
     for (const { ped } of ok) {
       if (!db.pedidos.length && ped.conteudo.exercicio) db.exercicio = +ped.conteudo.exercicio;
       if (!db.grupo && ped.grupo) db.grupo = ped.grupo;
@@ -2072,25 +2082,55 @@ async function importarArquivos(files) {
         for (const r of ped.conteudo.rows) { if (!r || r.id == null) continue; const j = pos.get(String(r.id)); if (j == null) { pos.set(String(r.id), base.rows.length); base.rows.push(r); } else if (finTemConteudo(r)) base.rows[j] = r; }
         ped.conteudo = base; ped.juntou = true;
       }
-      const nt = (db.timeNome || {})[ped.timeId]; if (nt && nt !== ped.time) { ped.timeOrig = ped.time; ped.time = nt; }
+      const nt = (db.timeNome || {})[ped.timeId]; if (nt && nt !== ped.time) { ped.timeOrig = ped.timeOrig || ped.time; ped.time = nt; }
       if (i >= 0) { ped.substituiu = db.pedidos[i].importadoEm; db.pedidos[i] = ped; } else db.pedidos.push(ped);
     }
     objetivosDosPedidos();
   }, { rend: false });
   if (ok.length && !(db.visitados || []).length) view = 'preparar';
-  relatorioImportacao(res);
   render();
+  const at = ok.filter(r => r.ped.substituiu).length, jn = ok.filter(r => r.ped.juntou).length;
+  if (ok.length) toast(`${ok.length} arquivo${ok.length === 1 ? '' : 's'} importado${ok.length === 1 ? '' : 's'}${at ? ` · ${at} atualiz${at === 1 ? 'ou' : 'aram'} um time que já estava` : ''}${jn ? ` · ${jn} juntado${jn === 1 ? '' : 's'} pelo id da linha` : ''}.`, 5000);
 }
+// Dá a um pedido o nome de time escolhido na importação. O timeId sai do nome: nomes diferentes = times separados.
+function nomearPedido(ped, nome) {
+  if (ped.timeOrig == null) { ped.timeOrig = ped.time; ped.timeIdOrig = ped.timeId; }
+  const nn = clamp(String(nome || '').trim(), 80) || ped.timeOrig;
+  if (nn === ped.timeOrig) { ped.time = ped.timeOrig; ped.timeId = ped.timeIdOrig || ped.timeId; delete ped.timeOrig; delete ped.timeIdOrig; }
+  else { ped.time = nn; ped.timeId = slugify(nn) || ped.timeIdOrig; }
+}
+// Relatório da importação, antes de juntar: confere o que foi lido e dá nome a cada time.
+// Devolve [{ time, resp }] na ordem dos arquivos importados, ou null se a pessoa desistiu.
 function relatorioImportacao(res) {
-  const html = res.map(({ rel, ped }) => `<div class="rel">
-    <div class="row"><b>${esc(rel.time || rel.arquivo)}</b><span class="code faint">${esc(rel.arquivo)}</span><span class="grow"></span>
-      ${ped ? `<span class="chip ok">${ped.substituiu ? 'Atualizado' : 'Importado'}</span>` : '<span class="chip late">Não importado</span>'}</div>
-    ${ped ? `<div class="small muted" style="margin-top:4px"><span class="chip">${rel.modelo === 'financas' ? 'Modelo de finanças' : rel.ehPlano ? 'Plano do time' : 'Dicionário da Remessa'}</span> ${rel.linhas} linha${rel.linhas === 1 ? '' : 's'} · ${fm(rel.total)} pedidos${rel.ehPlano ? ' · lido do plano.json do time (orçado do ano)' : ''}${rel.vazias ? ` · ${rel.vazias} linhas vazias do modelo guardadas (voltam no exportado)` : ''}${ped.juntou ? ' · juntado ao arquivo anterior do mesmo líder, pelo id da linha' : ''}${ped.substituiu ? ' · as decisões já tomadas nas linhas de mesmo id foram mantidas' : ''}</div>` : ''}
+  let k = -1;
+  const html = res.map(({ rel, ped }) => { if (ped) k++; return `<div class="rel">
+    <div class="row"><b>${esc(ped ? ped.timeOrig || ped.time : rel.time || rel.arquivo)}</b><span class="code faint">${esc(rel.arquivo)}</span><span class="grow"></span>
+      ${ped ? `<span class="chip ok" data-st="${k}">Importar</span>` : '<span class="chip late">Não importado</span>'}</div>
+    ${ped ? `<div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap"><label class="small muted" style="display:flex;flex-direction:column;gap:3px">Time<input class="sin" data-nt="${k}" value="${esc(ped.time)}" maxlength="80" style="min-width:220px;font-weight:600"></label><label class="small muted" style="display:flex;flex-direction:column;gap:3px">Responsável<input class="sin" data-nr="${k}" value="${esc((db.nomesImport || {})[ped.arquivo]?.resp ?? (db.timeResp || {})[ped.timeId] ?? respOrigTime(ped))}" maxlength="80" style="min-width:200px"></label><span class="small" data-dj="${k}" style="align-self:flex-end;padding-bottom:6px"></span></div>` : ''}
+    ${ped ? `<div class="small muted" style="margin-top:4px"><span class="chip">${rel.modelo === 'financas' ? 'Modelo de finanças' : rel.ehPlano ? 'Plano do time' : 'Dicionário da Remessa'}</span> ${rel.linhas} linha${rel.linhas === 1 ? '' : 's'} · ${fm(rel.total)} pedidos${rel.ehPlano ? ' · lido do plano.json do time (orçado do ano)' : ''}${rel.vazias ? ` · ${rel.vazias} linha${rel.vazias === 1 ? "" : "s"} vazia${rel.vazias === 1 ? "" : "s"} do modelo guardada${rel.vazias === 1 ? "" : "s"} (voltam no exportado)` : ''}${ped.juntou ? ' · juntado ao arquivo anterior do mesmo líder, pelo id da linha' : ''}${ped.substituiu ? ' · as decisões já tomadas nas linhas de mesmo id foram mantidas' : ''}</div>` : ''}
     ${rel.erros.length ? `<ul class="latec">${rel.erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
     ${rel.avisos.length ? `<details style="margin-top:6px"><summary class="small">${rel.avisos.length} aviso${rel.avisos.length === 1 ? '' : 's'}</summary><ul class="small muted">${rel.avisos.map(e => `<li>${esc(e)}</li>`).join('')}</ul></details>` : ''}
     ${rel.extras.size ? `<div class="small" style="margin-top:6px"><span class="muted">Campos não interpretados, preservados no exportado:</span> ${[...rel.extras].map(k => `<span class="chip code">${esc(k)}</span>`).join(' ')}</div>` : ''}
-  </div>`).join('');
-  perguntar('Importação dos pedidos', `<p class="small muted" style="margin:0">Confira o que foi lido. Campos com nome fora do dicionário não são usados nas telas, mas voltam idênticos no arquivo exportado.</p>${html}`, [['ok', 'Continuar', 'pri']], 'wide');
+  </div>`; }).join('');
+  const peds = res.filter(r => r.ped).map(r => r.ped);
+  const resp = perguntar('Importação dos pedidos', `<p class="small muted" style="margin:0">Confira o que foi lido e o <b>nome de cada time</b>. Arquivos com o mesmo nome de time são juntados (finanças do mesmo líder, pelo id da linha) ou atualizam o time que já está na revisão: para mantê-los separados, dê nomes diferentes agora. Campos com nome fora do dicionário não são usados nas telas, mas voltam idênticos no arquivo exportado.</p>${html}`, peds.length ? [['no', 'Não importar'], ['ok', 'Importar', 'pri']] : [['ok', 'Fechar', 'pri']], 'wide');
+  if (!peds.length) return resp.then(() => null);
+  // Mostra, enquanto a pessoa digita, quais arquivos vão para o mesmo time
+  const d = $('#dlg'), vals = () => peds.map((p, i) => ({ time: clamp(($(`[data-nt="${i}"]`, d)?.value || '').trim(), 80) || p.timeOrig || p.time, resp: clamp(($(`[data-nr="${i}"]`, d)?.value || '').trim(), 80) }));
+  const idDe = (p, t) => t === (p.timeOrig || p.time) ? (p.timeIdOrig || p.timeId) : slugify(t) || p.timeId;
+  const pintar = () => {
+    const v = vals(), ids = peds.map((p, i) => idDe(p, v[i].time));
+    ids.forEach((id, i) => {
+      const outros = ids.map((x, j) => x === id && j !== i ? j : -1).filter(j => j >= 0), ja = db.pedidos.find(p => p.timeId === id);
+      const st = $(`[data-st="${i}"]`, d), dj = $(`[data-dj="${i}"]`, d); if (!st || !dj) return;
+      st.textContent = ja ? 'Atualiza o time' : outros.length ? 'Junta' : 'Importar';
+      dj.className = 'small ' + (ja || outros.length ? 'latec' : 'muted');
+      dj.textContent = ja ? `Já existe o time ${ja.time} na revisão: este arquivo atualiza (ou junta com) ele.` : outros.length ? `Mesmo time de ${outros.map(j => peds[j].arquivo).join(', ')}: ${peds[i].formato === 'financas' && outros.every(j => peds[j].formato === 'financas') ? 'as linhas são juntadas pelo id' : 'o último arquivo vale'}.` : '';
+    });
+  };
+  if (d) { $$('[data-nt]', d).forEach(x => x.oninput = pintar); pintar(); }
+  let ultimo = vals(); if (d) d.addEventListener('input', () => { ultimo = vals(); });
+  return resp.then(r => r === 'no' ? null : ultimo);
 }
 function abrirImportar() {
   const d = modal(`<div class="mh"><h2>Importar pedidos dos times</h2><span class="grow"></span><button class="btn ghost" data-x>Fechar</button></div>
@@ -2172,11 +2212,11 @@ function montarSaida(soTime) {
       // e os originais ficam em origemOriginal, para quem precisar ligar ao pedido que chegou.
       const rt = (db.timeResp || {})[p.timeId], ro = respOrigTime(p), mudouR = rt != null && rt !== ro, mudouT = timeOrig(p) !== p.time;
       if (mudouT || mudouR) {
-        if (c.origem && typeof c.origem === 'object') { if (mudouT) c.origem.time = p.time; if (mudouR) c.origem.responsavel = rt; }
+        if (c.origem && typeof c.origem === 'object') { if (mudouT) { c.origem.time = p.time; if (p.timeIdOrig && c.origem.timeId) c.origem.timeId = p.timeId; } if (mudouR) c.origem.responsavel = rt; }
         if (p.formato === 'financas' && mudouR) (c.rows || []).forEach(x => { if (x && x.lider === ro) x.lider = rt; });
       }
       return { arquivo: p.arquivo, importadoEm: p.importadoEm, time: p.time, ...(mudouR ? { responsavelRevisado: rt } : {}),
-        ...(mudouT || mudouR ? { origemOriginal: { ...(mudouT ? { time: timeOrig(p) } : {}), ...(mudouR ? { responsavel: ro } : {}) } } : {}), conteudo: c };
+        ...(mudouT || mudouR ? { origemOriginal: { ...(mudouT ? { time: timeOrig(p), ...(p.timeIdOrig && p.timeIdOrig !== p.timeId ? { timeId: p.timeIdOrig } : {}) } : {}), ...(mudouR ? { responsavel: ro } : {}) } } : {}), conteudo: c };
     })
   };
 }
@@ -2621,7 +2661,7 @@ function vPreparar(el, ls) {
   el.innerHTML = `<div class="ex-c">
     <div>
       <div class="card"><div class="row"><h2>1 · Pedidos recebidos</h2><span class="grow"></span><button class="btn sm" id="pImp">Importar mais</button></div>
-        <p class="small muted" style="margin:2px 0 12px">${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} pediram <b>${fm(t.A)}</b> em ${t.n} linhas para ${db.exercicio}. O nome do time e o responsável podem ser corrigidos aqui: o arquivo exportado sai com os nomes novos. Na coluna <b>Orçado ${db.exercicio - 1}</b> (opcional), o orçamento que cada time teve no ano anterior: o total é a soma, e a comparação aparece no topo, no Comparar A-B e no resumo.</p>
+        <p class="small muted" style="margin:2px 0 12px">${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} pediram <b>${fm(t.A)}</b> em ${t.n} linhas para ${db.exercicio}. O nome do time e o responsável podem ser corrigidos aqui: o arquivo exportado sai com os nomes novos. Para separar arquivos que chegaram como um time só, dê nomes diferentes na importação. Na coluna <b>Orçado ${db.exercicio - 1}</b> (opcional), o orçamento que cada time teve no ano anterior: o total é a soma, e a comparação aparece no topo, no Comparar A-B e no resumo.</p>
         <table class="t"><tr><th>Time</th><th class="n">Linhas</th><th class="n" title="Opcional: o orçamento que o time teve no ano anterior, para comparar">Orçado ${db.exercicio - 1}</th><th class="n">Solicitado ${db.exercicio}</th><th>Enviado</th></tr>
         ${agrupado(ls, 'time').sort((a, b) => b.A - a.A).map(g => { const p = g.ls[0].p, pt = partidaTime(p); return `<tr><td><input class="sin" data-tn="${esc(p.timeId)}" value="${esc(p.time)}" maxlength="80" aria-label="Nome do time" style="font-weight:650;min-width:180px">${timeOrig(p) !== p.time ? `<div class="small muted">No arquivo: ${esc(timeOrig(p))}</div>` : ''}<input class="sin small" data-tr="${esc(p.timeId)}" value="${esc(respDoTime(p))}" maxlength="80" placeholder="responsável" aria-label="Responsável de ${esc(p.time)}" style="margin-top:4px;min-width:180px">${respDoTime(p) !== respOrigTime(p) && respOrigTime(p) ? `<div class="small muted">No arquivo: ${esc(respOrigTime(p))}</div>` : ''}</td><td class="n">${g.ls.length}</td><td class="n"><input class="sin" data-pt="${esc(p.timeId)}" value="${v(pt)}" placeholder="—" style="text-align:right;max-width:120px" aria-label="Orçado ${db.exercicio - 1} de ${esc(g.nome)}"></td><td class="n">${fm(g.A)}${pt ? `<div class="small ${g.A > pt ? 'latec' : 'okc'}">${varAnt(g.A, pt).replace(/ sobre.*/, '')} sobre ${db.exercicio - 1}</div>` : ''}</td><td class="small muted">${p.conteudo.origem?.enviadoEm ? fmtData(p.conteudo.origem.enviadoEm) : fmtData(p.importadoEm)}</td></tr>`; }).join('')}
         <tr class="tot"><td>Total</td><td class="n">${t.n}</td><td class="n">${partidaTotal() ? fm(partidaTotal()) : '—'}</td><td class="n">${fm(t.A)}${partidaTotal() ? `<div class="small">${varAnt(t.A, partidaTotal()).replace(/ sobre.*/, '')} sobre ${db.exercicio - 1}</div>` : ''}</td><td></td></tr></table></div>
