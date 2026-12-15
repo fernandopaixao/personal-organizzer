@@ -24,6 +24,7 @@
       "iniciativa": "PAG-042",
       "fornecedor": "Fornecedor A",
       "obrigatorio": true,
+      "objetivoEstrategico": "Risco e conformidade",
       "centroCusto": "CC-1000",
       "codigoSap": "SAP-4100",
       "aprovadorOriginal": "Ana Lima",
@@ -43,6 +44,7 @@
       "valorAnoAnterior": 84000,
       "justificativa": "Monitoração do checkout 24x7.",
       "fornecedor": "Datadog",
+      "objetivoEstrategico": "Eficiência operacional",
       "centroCusto": "CC-1000",
       "codigoSap": "SAP-4101",
       "aprovadorOriginal": "Ana Lima"
@@ -58,6 +60,7 @@
       "justificativa": "Reduz 3 dias de fechamento contábil por mês.",
       "iniciativa": "PAG-051",
       "fornecedor": "Fornecedor B",
+      "objetivoEstrategico": "Eficiência operacional",
       "centroCusto": "CC-1000",
       "codigoSap": "SAP-4102",
       "aprovadorOriginal": "Ana Lima"
@@ -74,6 +77,7 @@
       "justificativa": "Exigência regulatória; sem ela não processamos cartão.",
       "fornecedor": "Auditoria X",
       "obrigatorio": true,
+      "objetivoEstrategico": "Risco e conformidade",
       "centroCusto": "CC-1000",
       "codigoSap": "SAP-4103",
       "aprovadorOriginal": "Ana Lima"
@@ -86,6 +90,7 @@
       "natureza": "OPEX",
       "tipo": "novo",
       "prioridadeTime": 5,
+      "objetivoEstrategico": "Pessoas e capacidades",
       "centroCusto": "CC-1000",
       "codigoSap": "SAP-4104",
       "aprovadorOriginal": "Ana Lima"

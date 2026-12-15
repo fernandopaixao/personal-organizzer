@@ -47,6 +47,7 @@ Este documento diz exatamente o que a ferramenta **Revisão de Orçamento** espe
 | `iniciativa` | texto | não | Código ou nome da iniciativa. Se for um código da Central (ex.: `PAG-042`), a ferramenta mostra o nome dela quando conhecer. | `"PAG-042"` |
 | `fornecedor` | texto | não | Fornecedor, se houver. Alimenta a análise de concentração. | `"Fornecedor A"` |
 | `centroCusto` | texto | não | Centro de custo contábil. | `"CC-1020"` |
+| `objetivoEstrategico` | texto | não | Objetivo estratégico que a despesa sustenta, independentemente do time. A ferramenta cria os objetivos a partir dos nomes que chegarem (ignorando maiúsculas e acentos); a executiva pode renomear, juntar e mudar a despesa de objetivo a qualquer momento. | `"Experiência do cliente"` |
 | `obrigatorio` | `true` ou `false` | não | Marca custo que não pode ser cortado (contrato, lei). A executiva ainda pode mexer, mas a tela avisa. | `true` |
 
 ## Valores e formatos aceitos
@@ -81,7 +82,9 @@ Ver `exemplo-pedido.json` nesta pasta. Os campos `codigoSap`, `aprovadorOriginal
   "schema": "gestao-orcamento-revisao/1",
   "exercicio": 2027,
   "moeda": "BRL",
-  "revisao": { "por": "…", "em": "…", "teto": { "total": 0, "opex": 0, "capex": 0 }, "totais": { "solicitado": 0, "revisado": 0 } },
+  "revisao": { "por": "…", "em": "…", "orcamentoDisponivel": { "total": 0, "opex": 0, "capex": 0 },
+    "objetivos": [ { "nome": "…", "meta": null, "solicitado": 0, "revisado": 0 } ],
+    "totais": { "solicitado": 0, "revisado": 0, "diferenca": 0, "emEspera": 0 } },
   "pedidos": [ { "arquivo": "pagamentos.json", "importadoEm": "…", "conteudo": { "…o JSON original inteiro, com cada linha acrescida de _revisao…" } } ]
 }
 ```
@@ -95,10 +98,14 @@ Ver `exemplo-pedido.json` nesta pasta. Os campos `codigoSap`, `aprovadorOriginal
 | `mesesRevisados` | Só quando a linha tinha `meses`: os meses revisados, proporcionais |
 | `diferenca` | `valorRevisado − valor` (negativo = corte) |
 | `prioridade` | Ordem da executiva (1 = primeira) |
+| `objetivo` | Objetivo estratégico em que a executiva deixou a despesa (pode ser diferente do `objetivoEstrategico` que veio) |
+| `semDecisaoExplicita` | `true` quando a linha seguiu pelo valor pedido sem a executiva decidir |
 | `comentario` | Comentário da executiva para o time |
 | `idGerado` | Só quando a linha veio sem `id` |
 | `avisos` | Avisos da importação desta linha |
 
 ## Texto para a IA que fará o de-para
 
-> Converta o JSON de origem para o formato `gestao-orcamento-pedido/1` descrito no dicionário. Não remova nenhum campo do original: mantenha todos e acrescente os campos do dicionário ao lado (`descricao`, `valor` ou `meses`, `categoria`, `natureza`, `tipo`, `prioridadeTime`, `justificativa`, `iniciativa`, `fornecedor`, `centroCusto`, `id`). Valores em reais como número com ponto decimal. Coloque as linhas do pedido numa lista `linhas` na raiz e os dados de quem pede em `origem`. Não use o nome `_revisao`. Quando não souber mapear um campo, deixe-o como está: ele será preservado.
+> Converta o JSON de origem para o formato `gestao-orcamento-pedido/1` descrito no dicionário. Não remova nenhum campo do original: mantenha todos e acrescente os campos do dicionário ao lado (`descricao`, `valor` ou `meses`, `categoria`, `natureza`, `tipo`, `objetivoEstrategico`, `prioridadeTime`, `justificativa`, `iniciativa`, `fornecedor`, `centroCusto`, `id`). Valores em reais como número com ponto decimal. Coloque as linhas do pedido numa lista `linhas` na raiz e os dados de quem pede em `origem`. Não use o nome `_revisao`. Quando não souber mapear um campo, deixe-o como está: ele será preservado.
+
+`orcamentoDisponivel` é `null` quando a revisão foi feita sem orçamento definido (ele é opcional).

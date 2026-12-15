@@ -39,7 +39,8 @@
           "iniciativa": { "type": "string" },
           "fornecedor": { "type": "string" },
           "centroCusto": { "type": "string" },
-          "obrigatorio": { "type": "boolean" }
+          "obrigatorio": { "type": "boolean" },
+          "objetivoEstrategico": { "type": "string", "maxLength": 60 }
         }
       }
     }
