@@ -22,6 +22,7 @@ Este documento diz exatamente o que a ferramenta **Revisão de Orçamento** espe
 | `exercicio` | número inteiro | não (recomendado) | Ano do orçamento pedido. Se faltar, a ferramenta usa o ano dos `meses` ou pergunta na importação. | `2027` |
 | `moeda` | texto, 3 letras | não | Código ISO da moeda. Padrão `BRL`. Arquivos de moedas diferentes não são somados. | `"BRL"` |
 | `origem` | objeto | não (recomendado) | Quem pede. Ver abaixo. | |
+| `orcadoAnoAnterior` | número (reais) | não | **Ponto de partida:** o total orçado do time no ano anterior ao `exercicio`. A Revisão compara com o solicitado e o revisado. | `1100000` |
 | `linhas` | lista de objetos | **sim** | Os itens do pedido. Ver abaixo. | |
 
 ## `origem`
@@ -120,6 +121,8 @@ Ver [`exemplos/orcamento/pedidos/`](exemplos/orcamento/pedidos/) (um arquivo por
 
 `orcamentoDisponivel` é `null` quando a revisão foi feita sem orçamento definido (ele é opcional).
 
+`orcadoAnoAnterior` (ponto de partida) é `null` quando ninguém informou o orçado do ano anterior; senão traz `{ ano, total, solicitado, revisado, porTime: [{ time, timeId, orcado, solicitado, revisado }] }`. O `total` é o valor que quem revisa digitou ou, sem ele, a soma do `orcadoAnoAnterior` dos pedidos (que quem revisa também pode corrigir por time).
+
 Cada item de `pedidos` pode trazer `responsavelRevisado`: só quando quem revisa trocou o responsável do time (o `origem.responsavel` do pedido continua como chegou).
 
 ### Consolidado ou por time
@@ -154,4 +157,4 @@ window.REVISAO_ORCAMENTO_DADOS = [ { "schema": "gestao-orcamento-pedido/1", "exe
 
 - 1 (15/12/2026): primeira versão, com a Revisão de Orçamento 1.0. No mesmo dia, o Pedido de Orçamento 1.0 passou a gerar este formato (sem mudança no contrato).
 - 15/12/2026, Revisão de Orçamento 1.2: os pedidos também podem chegar no `revisao-orcamento-dados.js` da pasta da ferramenta. O formato do pedido não mudou.
-- 15/12/2026, contratos 1.6 (aditivo, [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)): campos de linha `grupoOrcamento` (um grupo com várias linhas) e `responsavel`; `id` repetido passa de erro a aviso; no exportado, `_revisao.grupoOrcamento`, `_revisao.responsavel`, `pedidos[].responsavelRevisado` e `revisao.recorte` (arquivo de um time só). Revisão de Orçamento 1.3 e Pedido de Orçamento 1.1.
+- 15/12/2026, contratos 1.6 (aditivo, [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)): campos de linha `grupoOrcamento` (um grupo com várias linhas) e `responsavel`; na raiz, `orcadoAnoAnterior` (total orçado no ano anterior, ponto de partida); `id` repetido passa de erro a aviso; no exportado, `revisao.orcadoAnoAnterior`, `_revisao.grupoOrcamento`, `_revisao.responsavel`, `pedidos[].responsavelRevisado` e `revisao.recorte` (arquivo de um time só). Revisão de Orçamento 1.3 e Pedido de Orçamento 1.1.

@@ -67,6 +67,8 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   await p.fill('#sGrupo', 'Tecnologia de Canais'); await p.press('#sGrupo', 'Tab');
   await p.fill('#sResp', 'Ana Lima'); await p.press('#sResp', 'Tab');
   await p.fill('#sAno', '2027'); await p.press('#sAno', 'Tab');
+  await p.fill('#sPart', '1,1 mi'); await p.press('#sPart', 'Tab');
+  ok(await p.evaluate(() => P().orcadoAnoAnterior === 1100000), 'total orçado em 2026 aceita “1,1 mi”');
   ok(await p.evaluate(() => P().origem.time === 'Pagamentos' && P().exercicio === 2027), 'time e ano guardados');
   await tela(p, '1-sobre');
 
@@ -147,6 +149,7 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   const c = await p.evaluate(() => conferir());
   ok(c.ok, 'sem erros: ' + c.erros.map(e => e.t).join('; '));
   ok(c.avisos.some(a => /sem justificativa/.test(a.t)), 'sugere justificativa nas linhas que não têm');
+  ok(/Orçado em 2026: R\$\s?1\.100\.000/.test(await p.textContent('main')), 'Conferir compara o pedido com o total orçado em 2026');
   await tela(p, '3-conferir');
   await p.click('[data-lin] >> nth=0'); await p.waitForSelector('tr.det');
   ok(await p.evaluate(() => view) === 'linhas', 'clicar numa despesa na conferência abre a linha');

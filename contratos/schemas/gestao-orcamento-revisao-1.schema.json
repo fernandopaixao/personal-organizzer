@@ -41,6 +41,31 @@
         "grupo": {
           "type": "string"
         },
+        "orcadoAnoAnterior": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Ponto de partida: total orçado no ano anterior comparado com o solicitado e o revisado. null quando não foi informado.",
+          "properties": {
+            "ano": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "number",
+              "minimum": 0
+            },
+            "solicitado": {
+              "type": "number"
+            },
+            "revisado": {
+              "type": "number"
+            },
+            "porTime": {
+              "type": "array"
+            }
+          }
+        },
         "recorte": {
           "type": "object",
           "description": "Só no arquivo de um time (exportação por time): qual time o arquivo traz. Sem recorte, a base é a consolidada.",

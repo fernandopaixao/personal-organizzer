@@ -121,7 +121,7 @@ const RASCUNHO = 'pedido-orcamento.rascunho', ARQ_KV = 'pedido-orcamento.arquivo
 const EXEMPLO = /*EXEMPLO*/null/*FIM-EXEMPLO*/;
 // Campos do dicionário, na ordem em que saem numa linha nova
 const CAMPOS = ['id', 'grupoOrcamento', 'responsavel', 'descricao', 'valor', 'meses', 'categoria', 'natureza', 'tipo', 'valorAnoAnterior', 'prioridadeTime', 'justificativa', 'iniciativa', 'fornecedor', 'centroCusto', 'obrigatorio', 'objetivoEstrategico'];
-const RAIZ_OK = ['schema', 'exercicio', 'moeda', 'origem', 'linhas'];
+const RAIZ_OK = ['schema', 'exercicio', 'moeda', 'origem', 'orcadoAnoAnterior', 'linhas'];
 const ORIGEM_OK = ['time', 'timeId', 'grupo', 'responsavel', 'enviadoEm'];
 const CATS_PADRAO = ['Pessoas', 'Ferramentas e licenças', 'Infraestrutura e nuvem', 'Projetos', 'Serviços de terceiros', 'Compliance', 'Treinamento', 'Viagens e eventos'];
 const MOEDAS = ['BRL', 'USD', 'EUR'];
@@ -235,6 +235,7 @@ function montarPedido(envio = true) {
   if (!org.timeId && org.time) org.timeId = slugify(org.time);
   if (envio) org.enviadoEm = isoComFuso();
   if (Object.keys(org).length) o.origem = org;
+  if (!vazio(p.orcadoAnoAnterior)) o.orcadoAnoAnterior = p.orcadoAnoAnterior;
   for (const k of extrasDe(p, RAIZ_OK)) o[k] = p[k];
   o.linhas = p.linhas.map(l => {
     const r = {};
@@ -569,6 +570,7 @@ function vSobre(el) {
         <div class="field"><span>Código do time</span><input class="sin code" id="sTid" value="${esc(o.timeId || '')}" placeholder="${esc(slugify(o.time || '') || 'gerado do nome')}" title="Identificador estável: mandar o pedido de novo com o mesmo código atualiza o time na Revisão, em vez de duplicar."></div></div>
       <div class="f2"><div class="field"><span class="req">Ano do orçamento</span><input class="sin" id="sAno" type="number" min="2000" max="2100" value="${esc(String(P().exercicio))}"></div>
         <div class="field"><span>Moeda</span><select class="sel" id="sMoeda">${[...new Set([...MOEDAS, moeda()])].map(m => `<option ${m === moeda() ? 'selected' : ''}>${m}</option>`).join('')}</select></div></div>
+      <div class="f2"><div class="field"><span>Total orçado em ${esc(String(P().exercicio - 1))} (ponto de partida)</span><input class="sin" id="sPart" value="${esc(fmtIn(P().orcadoAnoAnterior))}" placeholder="opcional · ex.: 1,1 mi" title="Quanto o time tinha de orçamento no ano anterior. Quem revisa compara com o pedido e com o revisado."></div><div></div></div>
     </div>
     <div class="card"><h2>De onde vêm as despesas</h2>
       <p class="small muted" style="margin:2px 0 12px">${t.n ? `O pedido tem <b>${plural(t.n, 'despesa')}</b> somando <b>${fm(t.total)}</b>. Dá para acrescentar mais por qualquer caminho.` : 'Escolha como começar. Dá para combinar os caminhos depois.'}</p>
@@ -586,6 +588,7 @@ function vSobre(el) {
   campo('#sTid', v => { o.timeId = slugify(v); $('#sTid').value = o.timeId; });
   campo('#sAno', v => { P().exercicio = parseInt(v, 10) || P().exercicio; });
   campo('#sMoeda', v => { P().moeda = v; });
+  campo('#sPart', v => { const c = parseValor(v); if (vazio(v) || c == null) delete P().orcadoAnoAnterior; else P().orcadoAnoAnterior = reais(c); $('#sPart').value = fmtIn(P().orcadoAnoAnterior); });
   $('#sDig').onclick = () => { if (!LS().length) mudar(() => LS().push(novaLinha()), { rend: false }); irPara('linhas'); setTimeout(() => $('input.ds')?.focus(), 40); };
   $('#sCol').onclick = abrirColar;
   $('#sPla').onclick = $('#sAbr').onclick = () => $('#arqs').click();
@@ -695,6 +698,7 @@ function vConferir(el, c) {
     <div>
       <div class="card"><h2>Como fica o pedido</h2>
         <div class="inss" style="grid-template-columns:repeat(3,1fr);margin:6px 0 16px">${cardLeitura({ k: 'Total', v: fc(t.total), s: plural(t.n, 'despesa') })}${cardLeitura({ k: 'Novos gastos', v: fc(t.novo), s: t.total ? Math.round(t.novo / t.total * 100) + '% do pedido' : '' })}${cardLeitura({ k: 'Compromissos', v: fc(t.comp), s: 'contratos e obrigações' })}</div>
+        ${(() => { const pt = cent(P().orcadoAnoAnterior); return pt ? `<p class="small" style="margin:-6px 0 14px">Orçado em ${P().exercicio - 1}: <b>${fm(pt)}</b>. O pedido de ${P().exercicio} é <b class="${t.total > pt ? 'latec' : 'okc'}">${t.total >= pt ? '+' : '−'}${Math.abs((t.total / pt - 1) * 100).toFixed(1).replace('.', ',')}%</b> (${t.total >= pt ? '+' : '−'}${fm(Math.abs(t.total - pt))}).</p>` : ''; })()}
         <p class="lbl">Por categoria</p>${porCat.length ? barras(porCat, t.total) : '<div class="empty">Sem despesas ainda.</div>'}
         ${porGrp.some(g => g.nome !== 'Sem grupo') ? `<p class="lbl" style="margin-top:18px">Por grupo de orçamento</p>${barras(porGrp, t.total)}` : ''}
         ${porObj.some(g => g.nome !== 'Sem objetivo') ? `<p class="lbl" style="margin-top:18px">Por objetivo estratégico</p>${barras(porObj, t.total)}` : ''}

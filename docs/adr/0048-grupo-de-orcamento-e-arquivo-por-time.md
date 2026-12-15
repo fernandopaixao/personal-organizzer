@@ -1,4 +1,4 @@
-# ADR-0048 · Grupo de orçamento com várias linhas e arquivo revisado por time
+# ADR-0048 · Grupo de orçamento com várias linhas, ponto de partida e arquivo revisado por time
 
 *15/12/2026 · aceita · vale para o Pedido de Orçamento 1.1 e a Revisão de Orçamento 1.3 · contratos 1.6*
 
@@ -15,6 +15,8 @@ Depois da revisão, quem revisa também precisa devolver a cada time só o que �
 3. **Na Revisão, o grupo de orçamento é uma dimensão**: agrupar por grupo no Decidir (com aprovar o grupo e −10% no grupo), coluna da linha, Comparar A-B por grupo, coluna no CSV. No Pedido: coluna **Grupo** na tabela, total por grupo no Conferir, reconhecimento da coluna "Grupo" ao colar do Excel.
 4. **Renomear o grupo e trocar o responsável sem alterar o original.** A regra "a ferramenta só acrescenta" continua: o novo nome e o novo responsável do grupo saem em `_revisao.grupoOrcamento` e `_revisao.responsavel`; o novo responsável do time sai em `pedidos[].responsavelRevisado`. O `grupoOrcamento`, o `responsavel` e o `origem.responsavel` originais ficam como chegaram.
 5. **Exportar consolidado e por time.** O arquivo consolidado é a base de sempre. O arquivo de um time usa o mesmo formato (`gestao-orcamento-revisao/1`) com só o pedido daquele time, `revisao.recorte = { timeId, time }`, totais do time, prioridade da rodada inteira e sem o orçamento disponível do grupo (que é do grupo, não do time). No Chrome e no Edge, **Baixar um arquivo por time** grava o .json e o .csv de cada time na pasta escolhida; nos outros navegadores, baixa um a um.
+
+6. **Ponto de partida: o orçado do ano anterior.** Campo opcional `orcadoAnoAnterior` na raiz do pedido (total do time, em reais), preenchido no Pedido em **Sobre o pedido**. Na Revisão, o card **Orçado em <ano anterior> · ponto de partida** do Preparar aceita o total (em branco, vale a soma dos times) e corrige o valor de cada time. A comparação aparece na barra do topo, no Preparar (por time), no Comparar A-B (orçado → solicitado → revisado), no resumo executivo e no exportado (`revisao.orcadoAnoAnterior`, também no arquivo de cada time). É diferente do `valorAnoAnterior` da linha: aquele compara despesa a despesa; este, o tamanho total.
 
 ## Consequências
 

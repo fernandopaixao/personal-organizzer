@@ -388,6 +388,8 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 **Grupos de orçamento com várias linhas (1.3):** um grupo (pacote, squad, conta) pode ter quantas linhas de orçamento precisar, pelo campo `grupoOrcamento` do pedido. No Decidir, **Agrupar por › Grupo de orçamento** junta as linhas do grupo, com o total, **Aprovar o grupo** e **−10% no grupo**; cada linha continua com a própria decisão, mesmo quando o sistema de origem repetiu o `id`. O grupo também aparece como coluna da linha, no detalhe da despesa, no Comparar A-B e no CSV ([ADR-0048](adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)).
 
+**Orçado do ano anterior, o ponto de partida (1.3):** no Preparar, o card **Orçado em 2026 · ponto de partida** recebe o total orçado no ano anterior (em branco, vale a soma do que os times informaram no pedido) e o valor de cada time, com a variação do solicitado e do revisado de 2027. A barra do topo passa a mostrar **Orçado 2026**, **Solicitado** e **Revisado** com a variação; o Comparar A-B ganha o quadro **Orçado 2026 → solicitado e revisado 2027**; o resumo executivo diz quanto o total varia sobre o orçado em 2026; e o exportado leva os três valores, também por time.
+
 **Corrigir nome do grupo e responsável (1.3):** no Decidir, agrupado por grupo de orçamento, **✎ Nome e responsável** renomeia o grupo e troca quem responde por ele (vale para todas as linhas do grupo); agrupado por time, **✎ Responsável** troca o responsável do time. O pedido original não muda: o novo nome e o novo responsável saem ao lado, no arquivo revisado.
 
 **Exportar consolidado ou por time (1.3):** em **Fechar a rodada**, a **base consolidada** (.json e .csv, todos os times) e, no cartão **Um arquivo por time**, o .json e o .csv de cada time, só com o pedido dele e as decisões. **Baixar um arquivo por time** grava todos de uma vez na pasta que você escolher (Chrome ou Edge) ou baixa um a um. O arquivo do time não leva o orçamento disponível do grupo.
@@ -404,7 +406,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 | Passo | Para que serve |
 |---|---|
-| 1 · Sobre o pedido | Dizer de quem é o pedido (time, grupo, responsável), de que ano e em que moeda, e escolher de onde vêm as despesas |
+| 1 · Sobre o pedido | Dizer de quem é o pedido (time, grupo, responsável), de que ano, em que moeda e, se quiser, o **total orçado no ano anterior** (ponto de partida, comparado no Conferir e na Revisão), e escolher de onde vêm as despesas |
 | 2 · Despesas | Escrever cada despesa **na própria linha**: **grupo de orçamento** (várias despesas podem ter o mesmo grupo), descrição, categoria, OPEX/CAPEX, novo ou recorrente, valor, valor do ano anterior, prioridade, objetivo estratégico e compromisso já assumido. O ▾ abre a justificativa, o **responsável pela despesa**, o **valor por mês**, a iniciativa, o fornecedor, o centro de custo e o id |
 | 3 · Conferir | Ver o que impede a Revisão de ler alguma linha (sem descrição, sem valor, valor negativo) e o que ajuda quem revisa (sem justificativa, sem categoria, sem OPEX/CAPEX, id repetido). Mostra o pedido por categoria, por **grupo de orçamento** e por objetivo, em OPEX e CAPEX, os gastos novos, os compromissos e a variação das recorrentes sobre o ano anterior. Clicar numa despesa abre a linha |
 | 4 · Gerar o JSON | Ver o arquivo exatamente como sai, **baixar**, **copiar**, **gravar direto num arquivo** e gerar um **e-mail `.eml`** com o JSON anexo e o resumo no corpo, pronto para o Outlook |

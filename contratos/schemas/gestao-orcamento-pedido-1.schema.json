@@ -48,6 +48,11 @@
         }
       }
     },
+    "orcadoAnoAnterior": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Total orçado do time no ano anterior (ponto de partida), em reais. A Revisão compara com o solicitado e o revisado."
+    },
     "linhas": {
       "type": "array",
       "minItems": 1,

@@ -154,7 +154,7 @@ Uma vez por ano, para o orçamento do ano seguinte ([ADR-0046](adr/0046-revisao-
 | Momento | O que a pessoa faz | O que a ferramenta garante |
 |---|---|---|
 | Receber | Junta os JSON dos times (gerados no Pedido de Orçamento, direto do sistema ou via IA de de-para) e importa | Relatório da importação; campos desconhecidos guardados e devolvidos |
-| Preparar | Define, se quiser, o orçamento disponível e os objetivos | Tudo opcional; dá para revisar sem orçamento |
+| Preparar | Define, se quiser, o orçado do ano anterior (ponto de partida), o orçamento disponível e os objetivos | Tudo opcional; dá para revisar sem orçamento; orçado × solicitado × revisado no topo, por time e no resumo |
 | Decidir | Aprova, ajusta, põe em espera ou reprova na própria linha; agrupa por time, objetivo ou grupo de orçamento; corrige nome do grupo e responsável | Sem pop-up; desfazer (Ctrl+Z); colunas que ela escolhe; cada linha do grupo com a própria decisão; o original do pedido não muda |
 | Priorizar e comparar | Ordena e confere o A-B | Linha d'água, sugestão do que reprovar, ponte A-B |
 | Fechar a rodada | Gera o e-mail e envia pelo Outlook; devolve a cada time o arquivo dele | Base consolidada, planilha e resumo de uma página anexados; um .json e um .csv por time, que somados dão o consolidado |

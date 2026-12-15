@@ -44,10 +44,13 @@ const GRP={'PAG-L01':'Antifraude','PAG-L05':'Antifraude','PAG-L02':'Operação d
 'CAR-L01':'Emissor','CAR-L02':'Emissor','CAR-L04':'Emissor','DAD-L01':'Plataforma de dados','DAD-L02':'Plataforma de dados',
 'PLT-L01':'Sustentação','PLT-L02':'Sustentação'};
 const RESP={'Antifraude':'Rafael Costa','Emissor':'Marta Dias','Plataforma de dados':'Igor Nunes'};
+// Total orçado em 2026 por time (ponto de partida, orcadoAnoAnterior)
+const ORC26={pagamentos:1100000,cartoes:2050000,'app-mobile':820000,dados:1350000,plataforma:1850000};
 const all=[];
 for(const [id,nome,resp,ls] of T){
  const doc={schema:'gestao-orcamento-pedido/1',exercicio:2027,moeda:'BRL',
   origem:{time:nome,timeId:id,grupo:'Tecnologia de Canais',responsavel:resp,enviadoEm:'2026-12-10T14:00:00-03:00'},
+  orcadoAnoAnterior:ORC26[id],
   sistemaOrigem:'Planilha de orçamento 2027 v3',
   linhas:ls.map(([lid,d,c,n,t,v,va,p,j,ini,f,ob],i)=>{const l={id:lid,...(GRP[lid]?{grupoOrcamento:GRP[lid]}:{}),...(RESP[GRP[lid]]?{responsavel:RESP[GRP[lid]]}:{}),descricao:d,valor:v,categoria:c,natureza:n,tipo:t,prioridadeTime:p};
    if(va)l.valorAnoAnterior=va; if(j)l.justificativa=j; if(ini)l.iniciativa=ini; if(f)l.fornecedor=f; if(ob)l.obrigatorio=true; if(OBJ[lid])l.objetivoEstrategico=OBJ[lid]; l.centroCusto='CC-'+(1000+T.findIndex(x=>x[0]===id)*10);
