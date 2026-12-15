@@ -470,51 +470,58 @@ function montarEml(comDeck = true) {
     + anexo(base + '.json', 'application/json', JSON.stringify(montarSaida(), null, 1)) + anexo(base + '.csv', 'text/csv', montarCsv()) + (comDeck ? anexo(base + '-apresentacao.html', 'text/html', montarApresentacao()) : '') + `--${B}--\r\n`].join('\r\n');
 }
 
-// Material executivo: um HTML de slides 16:9, autossuficiente, que abre em qualquer navegador e imprime em PDF.
+// Material executivo: um HTML autossuficiente de uma página, que abre em qualquer navegador e imprime em PDF.
+// Apresentação executiva: uma página só, com o orçamento final (sem o que foi pedido nem as decisões linha a linha).
 function montarApresentacao() {
   const ls = linhas(), t = totais(ls), teto = db.teto.total, hoje = new Date().toLocaleDateString('pt-BR');
-  const temObj = db.objetivos?.length, dif = t.B - t.A;
-  const tms = agrupado(ls, 'time').sort((a, b) => b.A - a.A), obs = temObj ? agrupado(ls, 'objetivo').sort((a, b) => b.A - a.A) : [];
-  const mud = ls.filter(r => efetivo(r) !== r.A).sort((a, b) => (efetivo(a) - a.A) - (efetivo(b) - b.A)).slice(0, 8);
-  const espera = ls.filter(r => situacao(r) === 'espera'), pend = ls.filter(r => situacao(r) === 'pendente');
-  const mensagem = teto ? (t.B <= teto ? `O orçamento revisado cabe no disponível, com folga de ${fc(teto - t.B)}.` : `O revisado ainda passa o disponível em ${fc(t.B - teto)}.`) : `A revisão ${dif < 0 ? 'reduziu' : dif > 0 ? 'aumentou' : 'manteve'} o pedido${dif ? ` em ${fc(Math.abs(dif))} (${pctTxtD(t.B, t.A)})` : ''}.`;
-  const barras = (gs, cor) => { const mx = Math.max(1, ...gs.map(g => Math.max(g.A, g.B, objetivo(g.obj)?.alvo || 0))); return `<table class="bt">${gs.map(g => `<tr><td class="nm">${cor ? `<i style="background:${g.obj ? corObj(g.obj) : '#aab0bf'}"></i>` : ''}${esc(g.nome)}</td><td class="br"><div class="a" style="width:${g.A / mx * 100}%"></div><div class="b" style="width:${g.B / mx * 100}%${cor && g.obj ? ';background:' + corObj(g.obj) : ''}"></div>${objetivo(g.obj)?.alvo ? `<em style="left:${objetivo(g.obj).alvo / mx * 100}%"></em>` : ''}</td><td class="v"><b>${fc(g.B)}</b><small>de ${fc(g.A)}${g.A !== g.B ? ' · ' + pctTxtD(g.B, g.A) : ''}</small></td></tr>`).join('')}</table>`; };
-  const slide = (n, titulo, corpo, nota = '') => `<section class="sl"><header><span>Orçamento ${db.exercicio}${db.grupo ? ' · ' + esc(db.grupo) : ''}</span><span>${n}</span></header><h2>${titulo}</h2><div class="c">${corpo}</div>${nota ? `<footer>${nota}</footer>` : ''}</section>`;
-  const sls = [];
-  sls.push(`<section class="sl capa"><div><p class="k">Revisão executiva</p><h1>Orçamento ${db.exercicio}</h1><p class="s">${db.grupo ? esc(db.grupo) + ' · ' : ''}${db.pedidos.length} times · ${t.n} despesas</p></div><p class="r">${db.revisor ? esc(db.revisor) + ' · ' : ''}${hoje}</p></section>`);
-  sls.push(slide(2, esc(mensagem), `<div class="kp"><div><span>Solicitado pelos times</span><b>${fm(t.A)}</b></div><div class="hi"><span>Revisado</span><b>${fm(t.B)}</b><small>${pctTxtD(t.B, t.A) || 'igual ao pedido'}</small></div>${teto ? `<div><span>Orçamento disponível</span><b>${fm(teto)}</b><small class="${t.B > teto ? 'neg' : 'pos'}">${t.B > teto ? fc(t.B - teto) + ' acima' : 'folga de ' + fc(teto - t.B)}</small></div>` : `<div><span>Diferença</span><b class="${dif < 0 ? 'neg' : ''}">${dif ? sinal(dif) : 'R$ 0'}</b></div>`}</div>
-    <div class="kp2"><div><b>${ls.filter(r => situacao(r) === 'aprovado' || situacao(r) === 'pendente').length}</b> aprovadas como pedidas</div><div><b>${ls.filter(r => situacao(r) === 'ajustado').length}</b> ajustadas</div><div><b>${espera.length}</b> em espera${espera.length ? ` (${fc(espera.reduce((s, r) => s + r.A, 0))})` : ''}</div><div><b>${ls.filter(r => situacao(r) === 'cortado').length}</b> reprovadas</div></div>`));
-  sls.push(slide(3, 'Do solicitado ao revisado, por time', `<div class="ch">${ponte(ls).replace('style="max-height:340px" ', '')}</div>`));
-  if (temObj) sls.push(slide(sls.length + 1, 'Onde o orçamento vai, por objetivo estratégico', barras(obs, true), db.objetivos.some(o => o.alvo) ? 'Hachurado: solicitado · cheio: revisado · traço: meta de valor do objetivo' : 'Hachurado: solicitado · cheio: revisado'));
-  sls.push(slide(sls.length + 1, 'Por time', barras(tms, false), 'Hachurado: solicitado · cheio: revisado'));
-  if (mud.length) sls.push(slide(sls.length + 1, 'Principais decisões', `<table class="tb"><tr><th>Despesa</th><th>Time</th><th class="n">Pedido</th><th class="n">Revisado</th><th>Decisão e motivo</th></tr>${mud.map(r => `<tr><td><b>${esc(r.desc)}</b></td><td>${esc(r.time)}</td><td class="n">${fc(r.A)}</td><td class="n"><b>${fc(efetivo(r))}</b></td><td><span class="st ${situacao(r)}">${NOME_ST[situacao(r)]}</span> ${esc(r.d.com || '')}</td></tr>`).join('')}</table>`));
-  sls.push(slide(sls.length + 1, 'Próximos passos', `<ul class="nx">${[
-    espera.length ? `Reavaliar ${espera.length} despesa${espera.length === 1 ? '' : 's'} em espera (${fc(espera.reduce((s, r) => s + r.A, 0))}) no próximo ciclo: ${espera.slice(0, 3).map(r => esc(r.desc)).join(', ')}${espera.length > 3 ? '…' : ''}.` : '',
-    pend.length ? `${pend.length} despesa${pend.length === 1 ? '' : 's'} seguiram como pedidas, sem decisão explícita.` : '',
-    `Comunicar a cada time o aprovado e os comentários da revisão.`,
-    teto && t.B > teto ? `Fechar a diferença de ${fc(t.B - teto)} para o orçamento disponível.` : ''].filter(Boolean).map(x => `<li>${x}</li>`).join('')}</ul>`));
-  const css = `:root{--bv:#223ad2;--bv-deep:#002bab;--bv-mid:#8e9de9;--bv-line:#d5dbf7;--bv-soft:#f2f4fd;--ink:#161a23;--muted:#6f7689;--faint:#aab0bf;--line:#eceef4;--card:#fff;--late:#c4574f;--ok:#2f7d5b}
+  const B = t.B, pc = (v, tot) => tot ? Math.round(v / tot * 100) : 0;
+  const nat = n => ls.filter(r => r.nat === n).reduce((s, r) => s + efetivo(r), 0);
+  const opex = nat('OPEX'), capex = nat('CAPEX');
+  const tms = agrupado(ls, 'time').filter(g => g.B > 0).sort((a, b) => b.B - a.B);
+  const obs = db.objetivos?.length ? agrupado(ls, 'objetivo').filter(g => g.B > 0).sort((a, b) => (a.obj ? 0 : 1) - (b.obj ? 0 : 1) || b.B - a.B) : [];
+  const dentro = !teto || B <= teto;
+  const status = !teto ? 'Orçamento definido' : dentro ? 'Dentro do orçamento disponível' : 'Acima do orçamento disponível';
+  const lim = (v, l) => l ? `<small class="${v > l ? 'neg' : ''}">${v > l ? `acima do limite de ${fc(l)}` : `limite ${fc(l)}`}</small>` : '';
+  const barras = (gs, cor) => { const mx = Math.max(1, ...gs.map(g => Math.max(g.B, objetivo(g.obj)?.alvo || 0))); return gs.map(g => { const o = objetivo(g.obj), c = cor ? (g.obj ? corObj(g.obj) : '#aab0bf') : 'var(--bv)';
+    return `<div class="br"><div class="nm">${cor ? `<i style="background:${c}"></i>` : ''}${esc(g.nome)}</div><div class="tr"><div class="f" style="width:${g.B / mx * 100}%;background:${c}"></div>${o?.alvo ? `<div class="al" style="left:${o.alvo / mx * 100}%" title="Meta ${fc(o.alvo)}"></div>` : ''}</div><div class="v"><b>${fc(g.B)}</b><span>${pc(g.B, B)}%</span></div></div>`; }).join(''); };
+  const css = `:root{--bv:#223ad2;--bv-deep:#002bab;--bv-line:#d5dbf7;--bv-soft:#f2f4fd;--ink:#161a23;--muted:#6f7689;--faint:#aab0bf;--line:#eceef4;--late:#c4574f;--ok:#2f7d5b;--cap:#0f8b8d}
 *{box-sizing:border-box}body{margin:0;background:#e9ecf4;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;color:var(--ink)}
-.sl{width:1280px;height:720px;margin:24px auto;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(20,30,70,.15);padding:44px 64px;position:relative;display:flex;flex-direction:column;overflow:hidden}
-.sl header{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
-.sl h2{font-size:34px;line-height:1.2;margin:18px 0 22px;letter-spacing:-.02em;max-width:1050px}
-.sl .c{flex:1;min-height:0}.sl footer{font-size:14px;color:var(--muted)}
-.capa{background:linear-gradient(135deg,#0b2155 0%,#122f80 58%,#1e4fc8 100%);color:#fff;justify-content:space-between;padding:84px 96px}
-.capa .k{font-size:18px;letter-spacing:.12em;text-transform:uppercase;opacity:.75;margin:0}.capa h1{font-size:76px;margin:12px 0;letter-spacing:-.03em}.capa .s{font-size:24px;opacity:.85;margin:0}.capa .r{font-size:18px;opacity:.75;margin:0}
-.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.kp div{border:1px solid var(--line);border-radius:18px;padding:26px 28px}.kp span{display:block;font-size:17px;color:var(--muted)}.kp b{display:block;font-size:44px;letter-spacing:-.02em;margin-top:8px}.kp small{font-size:17px;color:var(--muted)}
-.kp .hi{background:linear-gradient(160deg,var(--bv),var(--bv-deep));color:#fff;border:0}.kp .hi span,.kp .hi small{color:rgba(255,255,255,.8)}
-.neg{color:var(--late)!important}.pos{color:var(--ok)!important}
-.kp2{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:34px;font-size:19px;color:var(--muted)}.kp2 b{font-size:30px;color:var(--ink);margin-right:6px}
-.ch svg{width:100%;height:auto;max-height:520px}
-.bt{width:100%;border-collapse:collapse;font-size:19px}.bt td{padding:10px 0}.bt .nm{width:28%;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}.bt .nm i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:10px;vertical-align:-1px}
-.bt .br{position:relative;height:30px}.bt .br .a{position:absolute;left:0;top:4px;bottom:4px;border-radius:5px;background:repeating-linear-gradient(135deg,var(--bv-line) 0 5px,transparent 5px 10px);border:1px solid var(--bv-line)}.bt .br .b{position:absolute;left:0;top:9px;bottom:9px;border-radius:4px;background:var(--bv)}.bt .br em{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
-.bt .v{width:200px;text-align:right;padding-left:18px}.bt .v b{display:block;font-size:22px}.bt .v small{color:var(--muted);font-size:15px}
-.tb{width:100%;border-collapse:collapse;font-size:18px}.tb th{text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}.tb td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}.tb .n{text-align:right;white-space:nowrap}
-.st{display:inline-block;font-size:13px;font-weight:650;padding:2px 10px;border-radius:99px;margin-right:6px}.st.cortado{background:#fbefee;color:var(--late)}.st.ajustado{background:var(--bv-soft);color:var(--bv)}.st.espera{background:#fff5dc;color:#8a6200}.st.aprovado,.st.pendente{background:#eaf5ef;color:var(--ok)}
-.nx{font-size:24px;line-height:1.5;padding-left:28px}.nx li{margin-bottom:14px}
+.pg{width:1280px;margin:24px auto;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(20,30,70,.15);padding:40px 56px 32px;display:flex;flex-direction:column;gap:26px}
+header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:18px}
+header .k{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--bv);font-weight:700;margin:0}header h1{font-size:34px;margin:6px 0 0;letter-spacing:-.02em}header .r{font-size:14px;color:var(--muted);text-align:right;line-height:1.5}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.cd{border:1px solid var(--line);border-radius:18px;padding:22px 26px}.cd h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;font-weight:650}
+.hero{background:linear-gradient(150deg,#0b2155 0%,#122f80 60%,#1e4fc8 100%);color:#fff;border:0}.hero h2{color:rgba(255,255,255,.7)}
+.hero .big{font-size:52px;font-weight:700;letter-spacing:-.03em;line-height:1}.pill{display:inline-block;margin-top:14px;font-size:14px;font-weight:650;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.14)}
+.pill.ok::before{content:"● ";color:#7fe0b0}.pill.no::before{content:"● ";color:#ff9c94}
+.mt{margin-top:18px;height:12px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;overflow:hidden}.mt i{position:absolute;inset:0 auto 0 0;background:#fff;border-radius:99px}
+.mtl{display:flex;justify-content:space-between;font-size:14px;color:rgba(255,255,255,.8);margin-top:8px}
+.nat{display:flex;height:40px;border-radius:10px;overflow:hidden;margin:4px 0 16px}.nat div{display:flex;align-items:center;padding:0 12px;color:#fff;font-weight:650;font-size:14px;white-space:nowrap}
+.nl{display:grid;grid-template-columns:1fr 1fr;gap:16px}.nl div{font-size:14px;color:var(--muted)}.nl b{display:block;font-size:26px;color:var(--ink);letter-spacing:-.02em;margin:2px 0}.nl small{font-size:13px;color:var(--muted)}.nl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.bot{display:grid;grid-template-columns:${obs.length ? '1fr 1fr' : '1fr'};gap:24px}
+.br{display:grid;grid-template-columns:minmax(120px,40%) 1fr 122px;align-items:center;gap:14px;padding:7px 0}.br .nm{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.br .nm i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px}
+.br .tr{position:relative;height:18px;background:var(--bv-soft);border-radius:6px}.br .f{position:absolute;inset:0 auto 0 0;border-radius:6px}.br .al{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--ink)}
+.br .v{text-align:right;font-size:13px;color:var(--muted)}.br .v b{font-size:16px;color:var(--ink);margin-right:8px}
+.neg{color:var(--late)!important}footer{font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between}
 .dica{position:fixed;bottom:14px;right:18px;font-size:13px;color:var(--muted);background:#fff;padding:8px 12px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
-@media print{@page{size:1280px 720px;margin:0}body{background:#fff}.sl{margin:0;border-radius:0;box-shadow:none;page-break-after:always}.dica{display:none}}`;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${db.exercicio} · revisão executiva</title><style>${css}</style></head><body>${sls.join('')}<div class="dica">Para PDF: Ctrl+P · salvar como PDF</div></body></html>`;
+@media print{@page{size:1280px 800px;margin:0}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;border-radius:0;box-shadow:none;}.dica{display:none}}`;
+  const pg = `<main class="pg">
+    <header><div><p class="k">Orçamento ${db.exercicio} · revisão executiva</p><h1>${db.grupo ? esc(db.grupo) : 'Orçamento do grupo'}</h1></div><div class="r">${tms.length} time${tms.length === 1 ? '' : 's'}${db.revisor ? ' · ' + esc(db.revisor) : ''}<br>${hoje}</div></header>
+    <div class="top">
+      <section class="cd hero"><h2>Tamanho do orçamento</h2><div class="big">${fm(B)}</div>
+        <span class="pill ${dentro ? 'ok' : 'no'}">${status}</span>
+        ${teto ? `<div class="mt"><i style="width:${Math.min(100, pc(B, teto))}%"></i></div><div class="mtl"><span>${pc(B, teto)}% do disponível de ${fc(teto)}</span><span>${dentro ? `folga ${fc(teto - B)}` : `excede ${fc(B - teto)}`}</span></div>` : ''}</section>
+      <section class="cd"><h2>OPEX e CAPEX</h2>
+        <div class="nat">${opex ? `<div style="width:${pc(opex, B)}%;background:var(--bv)">${pc(opex, B)}%</div>` : ''}${capex ? `<div style="width:${pc(capex, B)}%;background:var(--cap)">${pc(capex, B)}%</div>` : ''}</div>
+        <div class="nl"><div><i style="background:var(--bv)"></i>OPEX<b>${fc(opex)}</b>${lim(opex, db.teto.opex)}</div><div><i style="background:var(--cap)"></i>CAPEX<b>${fc(capex)}</b>${lim(capex, db.teto.capex)}</div></div></section>
+    </div>
+    <div class="bot">
+      <section class="cd"><h2>Para quem</h2>${barras(tms, false)}</section>
+      ${obs.length ? `<section class="cd"><h2>Para qual objetivo</h2>${barras(obs, true)}${db.objetivos.some(o => o.alvo) ? '<p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Traço: meta de valor do objetivo.</p>' : ''}</section>` : ''}
+    </div>
+    <footer><span>Valores aprovados na revisão executiva. Percentuais sobre o total do orçamento.</span><span>Remessa · Revisão de Orçamento</span></footer>
+  </main>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${db.exercicio} · resumo executivo</title><style>${css}</style></head><body>${pg}<div class="dica">Para PDF: Ctrl+P · salvar como PDF</div></body></html>`;
 }
 
 /* ------------------------------- interface ------------------------------- */
@@ -530,7 +537,7 @@ const ICO = {
 const PASSOS = [
   ['preparar', 'Preparar', 'Preparar a revisão', 'Confira os pedidos, diga se há um orçamento e quais objetivos guiam a decisão.'],
   ['painel', 'Visão geral', 'Visão geral', 'O tamanho do pedido, a distância do orçamento e o que olhar primeiro.'],
-  ['revisao', 'Decidir', 'Decidir as linhas', 'Aprove, ajuste, ponha em espera ou corte cada despesa.'],
+  ['revisao', 'Decidir', 'Decidir as linhas', 'Aprove, ajuste, ponha em espera ou reprove cada despesa.'],
   ['prioridades', 'Priorizar', 'Priorizar', 'Ordene do mais importante ao menos importante.'],
   ['ab', 'Comparar A-B', 'Comparar A-B', 'O que foi pedido contra o que foi revisado.'],
   ['exportar', 'Fechar', 'Fechar e apresentar', 'Envie a base e gere o material executivo.']
@@ -941,18 +948,18 @@ function vAB(el, ls) {
 function vExportar(el, ls) {
   const t = totais(ls), pend = ls.filter(r => situacao(r) === 'pendente'), base = nomeBase(), teto = db.teto.total, semObj = db.objetivos?.length ? ls.filter(r => !r.d.obj).length : 0;
   const ok = (c, txt, neutro) => `<div class="al"><span class="dot" style="background:${c ? 'var(--ok)' : neutro ? 'var(--faint)' : 'var(--late)'}"></span><div>${txt}</div></div>`;
-  const slides = ['Capa', 'Mensagem principal e números', 'Ponte do solicitado ao revisado', ...(db.objetivos?.length ? ['Por objetivo estratégico'] : []), 'Por time', ...(ls.some(r => efetivo(r) !== r.A) ? ['Principais decisões, com os comentários'] : []), 'Próximos passos'];
+  const blocos = ['Tamanho do orçamento e situação diante do disponível', 'OPEX e CAPEX', 'Para quem: valor por time', ...(db.objetivos?.length ? ['Para qual objetivo estratégico'] : [])];
   el.innerHTML = `<div class="g21">
     <div>
       <div class="card"><h2>Material executivo</h2>
-        <p class="small muted" style="margin:2px 0 12px">Uma apresentação de ${slides.length} slides montada com as decisões desta revisão. Abre no navegador, passa em tela cheia e vira PDF pelo Imprimir.</p>
-        <ol class="small" style="margin:0 0 14px;padding-left:20px;columns:2;column-gap:24px">${slides.map(x => `<li style="margin:3px 0">${x}</li>`).join('')}</ol>
-        <div class="row"><button class="btn pri" id="aVer">Ver a apresentação</button><button class="btn" id="aBaixar">Baixar (.html)</button></div></div>
+        <p class="small muted" style="margin:2px 0 12px">Um resumo executivo em uma página, só com o orçamento final. Não mostra o que os times pediram nem as decisões linha a linha. Abre no navegador e vira PDF pelo Imprimir.</p>
+        <ol class="small" style="margin:0 0 14px;padding-left:20px;columns:2;column-gap:24px">${blocos.map(x => `<li style="margin:3px 0">${x}</li>`).join('')}</ol>
+        <div class="row"><button class="btn pri" id="aVer">Ver o resumo</button><button class="btn" id="aBaixar">Baixar (.html)</button></div></div>
       <div class="card"><h2>Enviar a base para ${db.emailDestino ? esc(db.emailDestino) : 'quem consolida'}</h2>
         <p class="small muted" style="margin-top:2px">Gera um e-mail pronto com os anexos. Dê dois cliques no arquivo: ele abre no Outlook como mensagem nova; confira e clique em Enviar.</p>
         <div class="field"><span>Para</span><input class="sin" id="eTo" type="email" value="${esc(db.emailDestino)}" placeholder="e-mail de quem consolida as revisões"></div>
         <div class="f2"><div class="field"><span>Grupo ou diretoria</span><input class="sin" id="eGr" value="${esc(db.grupo)}" placeholder="ex.: Tecnologia de Canais"></div><div class="field"><span>Revisado por</span><input class="sin" id="eRev" value="${esc(db.revisor)}" placeholder="seu nome"></div></div>
-        <label class="row small" style="margin:2px 0 12px"><input type="checkbox" id="eDeck" checked> Anexar também a apresentação</label>
+        <label class="row small" style="margin:2px 0 12px"><input type="checkbox" id="eDeck" checked> Anexar também o resumo executivo</label>
         <div class="row"><button class="btn pri" id="eEml">Gerar e-mail com anexos</button><button class="btn" id="eMail" title="Se o arquivo de e-mail não abrir no seu Outlook">Plano B: abrir e-mail e baixar anexos</button></div>
         <hr style="border:0;border-top:1px solid var(--line);margin:18px 0 12px">
         <p class="lbl">Só os arquivos</p>
