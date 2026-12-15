@@ -144,7 +144,7 @@ body.arrastando::after{content:'Solte os arquivos para importar';position:fixed;
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.0.0';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.1.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 const EXEMPLO = /*EXEMPLO*/[]/*FIM-EXEMPLO*/;
@@ -506,93 +506,132 @@ function montarEml(comDeck = true, fonte = 'revisado') {
 
 // Resumo executivo: uma página só, só com valores (sem limites, sem o que foi pedido nem as decisões linha a linha).
 // fonte 'revisado' (passo 6) usa o revisado; 'final' (passo 7) usa a decisão final da empresa.
-// Diagrama interativo time → objetivo (ou OPEX/CAPEX, sem objetivos): passar o mouse mostra o valor; clicar fixa.
+// Painel interativo, montado no próprio HTML a partir dos dados embutidos: por objetivo, por time ou matriz time × objetivo;
+// filtro OPEX/CAPEX; cada barra mostra OPEX, CAPEX e a parte em compromissos já assumidos; clicar abre até o nome das linhas.
 function montarApresentacao(fonte = 'revisado') {
   const ls = linhas(), val = fonte === 'final' ? valFinal : efetivo, hoje = new Date().toLocaleDateString('pt-BR');
-  const vs = ls.map(r => ({ r, v: val(r) })).filter(x => x.v > 0);
-  const tot = vs.reduce((s, x) => s + x.v, 0), pc = v => tot ? Math.round(v / tot * 100) : 0;
-  const opex = vs.filter(x => x.r.nat !== 'CAPEX').reduce((s, x) => s + x.v, 0), capex = tot - opex;
-  const comp = vs.filter(x => x.r.obrig).sort((a, b) => b.v - a.v), compT = comp.reduce((s, x) => s + x.v, 0);
   const temObj = !!db.objetivos?.length;
-  // Nós e fluxos
-  const soma = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
-  const L = new Map(), R = new Map(), F = new Map(), corR = {};
-  for (const { r, v } of vs) {
-    const dst = temObj ? nomeObj(r.d.obj) : r.nat;
-    corR[dst] = temObj ? (r.d.obj ? corObj(r.d.obj) : '#aab0bf') : (r.nat === 'CAPEX' ? '#0f8b8d' : '#223ad2');
-    soma(L, r.time, v); soma(R, dst, v); soma(F, r.time + '\u0000' + dst, v);
-  }
-  const ln = [...L].sort((a, b) => b[1] - a[1]), rn = [...R].sort((a, b) => (a[0] === 'Sem objetivo') - (b[0] === 'Sem objetivo') || b[1] - a[1]);
-  const W = 800, bw = 14, x0 = 200, x1 = W - 200 - bw, GAP = 12, MINS = 40;
-  const n = Math.max(ln.length, rn.length), H = Math.max(330, n * 58);
-  const pos = nos => { const k = (H - GAP * (nos.length - 1) - nos.length * 4) / (tot || 1); let y = 0; return nos.map(([nome, v]) => { const h = Math.max(4, v * k), s = Math.max(h, MINS); const o = { nome, v, y: y + (s - h) / 2, h, k }; y += s + GAP; return o; }); };
-  let pl = pos(ln), pr = pos(rn);
-  const alt = Math.max(pl.at(-1) ? pl.at(-1).y + pl.at(-1).h : 0, pr.at(-1) ? pr.at(-1).y + pr.at(-1).h : 0) + 6;
-  const ixL = Object.fromEntries(pl.map((o, i) => [o.nome, i])), ixR = Object.fromEntries(pr.map((o, i) => [o.nome, i]));
-  const offL = pl.map(o => o.y), offR = pr.map(o => o.y), id = s => 'n' + [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
-  const fluxos = [...F].map(([k, v]) => { const [a, b] = k.split('\u0000'); return { a, b, v }; }).sort((p, q) => ixL[p.a] - ixL[q.a] || ixR[p.b] - ixR[q.b]);
-  const pathsArr = [];
-  for (const fx of fluxos) {
-    const i = ixL[fx.a], j = ixR[fx.b], hl = fx.v * pl[i].k, hr = fx.v * pr[j].k;
-    const ly = offL[i]; offL[i] += hl; const ry = offR[j]; offR[j] += hr; const mx = (x0 + bw + x1) / 2;
-    pathsArr.push(`<path class="fx" data-a="${id(fx.a)}" data-b="${id(fx.b)}" data-t="${esc(fx.a)} → ${esc(fx.b)}" data-v="${esc(fm(fx.v))} · ${pc(fx.v)}% do total" fill="${corR[fx.b]}" d="M${x0 + bw},${ly.toFixed(1)} C${mx},${ly.toFixed(1)} ${mx},${ry.toFixed(1)} ${x1},${ry.toFixed(1)} L${x1},${(ry + hr).toFixed(1)} C${mx},${(ry + hr).toFixed(1)} ${mx},${(ly + hl).toFixed(1)} ${x0 + bw},${(ly + hl).toFixed(1)} Z"/>`);
-  }
-  // Pistas das sequências: nós do lado esquerdo em azul-marinho, os da direita na cor do objetivo
-  const noL = pl.map(o => `<g class="nd" data-n="${id(o.nome)}" data-t="${esc(o.nome)}" data-v="${esc(fm(o.v))} · ${pc(o.v)}% do total"><rect x="${x0}" y="${o.y.toFixed(1)}" width="${bw}" height="${o.h.toFixed(1)}" rx="3" fill="#0b2155"/><text x="${x0 - 12}" y="${(o.y + o.h / 2 - 3).toFixed(1)}" text-anchor="end" class="tn">${esc(o.nome)}</text><text x="${x0 - 12}" y="${(o.y + o.h / 2 + 14).toFixed(1)}" text-anchor="end" class="tv">${esc(fc(o.v))} · ${pc(o.v)}%</text></g>`).join('');
-  const noR = pr.map(o => `<g class="nd" data-n="${id(o.nome)}" data-t="${esc(o.nome)}" data-v="${esc(fm(o.v))} · ${pc(o.v)}% do total"><rect x="${x1}" y="${o.y.toFixed(1)}" width="${bw}" height="${o.h.toFixed(1)}" rx="3" fill="${corR[o.nome]}"/><text x="${x1 + bw + 12}" y="${(o.y + o.h / 2 - 3).toFixed(1)}" class="tn">${esc(o.nome)}</text><text x="${x1 + bw + 12}" y="${(o.y + o.h / 2 + 14).toFixed(1)}" class="tv">${esc(fc(o.v))} · ${pc(o.v)}%</text></g>`).join('');
-  const sankey = `<svg viewBox="0 0 ${W} ${alt.toFixed(0)}" class="sk" role="img" aria-label="Quanto vai para cada time e para cada ${temObj ? 'objetivo' : 'natureza'}">${pathsArr.join('')}${noL}${noR}</svg>`;
+  const dados = {
+    temObj, cores: Object.fromEntries((db.objetivos || []).map(o => [o.nome, corObj(o.id)])),
+    ordemObj: (db.objetivos || []).map(o => o.nome),
+    l: ls.map(r => ({ d: r.desc, t: r.time, o: temObj ? nomeObj(r.d.obj) : '', n: r.nat === 'CAPEX' ? 'C' : 'O', v: val(r), c: r.obrig ? 1 : 0, ct: r.cat })).filter(x => x.v > 0)
+  };
+  const tot = dados.l.reduce((s, x) => s + x.v, 0), comp = dados.l.filter(x => x.c).reduce((s, x) => s + x.v, 0);
+  const times = new Set(dados.l.map(x => x.t)).size;
   const titulo = fonte === 'final' ? 'Decisão final da empresa' : 'Revisão executiva';
-  const css = `:root{--bv:#223ad2;--navy:#0b2155;--ink:#161a23;--muted:#6f7689;--faint:#aab0bf;--line:#eceef4;--soft:#f5f7fc;--cap:#0f8b8d}
+  const json = JSON.stringify(dados).replace(/</g, '\\u003c');
+  const css = `:root{--bv:#223ad2;--bvd:#132a99;--cap:#0f8b8d;--capd:#0a6365;--navy:#0b2155;--ink:#161a23;--muted:#6f7689;--faint:#aab0bf;--line:#e6e9f1;--soft:#f5f7fc;--late:#c4574f}
 *{box-sizing:border-box}body{margin:0;background:#e9ecf4;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;color:var(--ink)}
-.pg{width:1280px;margin:24px auto;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(20,30,70,.15);padding:36px 52px 28px;display:flex;flex-direction:column;gap:22px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.pg{width:1280px;margin:24px auto;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(20,30,70,.15);padding:34px 48px 26px;display:flex;flex-direction:column;gap:20px}
 header{display:flex;justify-content:space-between;align-items:flex-end}
 header .k{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--bv);font-weight:700;margin:0}header h1{font-size:32px;margin:6px 0 0;letter-spacing:-.02em}header .r{font-size:13.5px;color:var(--muted);text-align:right;line-height:1.55}
-.kp{display:grid;grid-template-columns:1.35fr 1fr 1fr 1.25fr;border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.kp>div{padding:20px 24px;border-left:1px solid var(--line)}.kp>div:first-child{border:0;background:linear-gradient(150deg,#0b2155,#163a9c);color:#fff}
-.kp span{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650}.kp>div:first-child span{color:rgba(255,255,255,.7)}
-.kp b{display:block;font-size:30px;letter-spacing:-.02em;margin:8px 0 4px;font-variant-numeric:tabular-nums}.kp>div:first-child b{font-size:36px}
+.kp{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.5fr;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.kp>div{padding:18px 22px;border-left:1px solid var(--line)}.kp>div:first-child{border:0;background:linear-gradient(150deg,#0b2155,#163a9c);color:#fff}
+.kp span{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650}.kp>div:first-child span{color:rgba(255,255,255,.7)}
+.kp b{display:block;font-size:30px;letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums}.kp>div:first-child b{font-size:34px}
 .kp small{font-size:13px;color:var(--muted)}.kp>div:first-child small{color:rgba(255,255,255,.75)}
-.kp .mini{height:6px;border-radius:99px;background:var(--line);margin-top:10px;overflow:hidden}.kp .mini i{display:block;height:100%;border-radius:99px}
-.bd{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px}
-.cd{border:1px solid var(--line);border-radius:18px;padding:20px 22px}.cd h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 4px;font-weight:650}
-.cd .sub{font-size:13px;color:var(--faint);margin:0 0 14px}
-.sk{width:100%;height:auto;display:block;overflow:visible}.sk .fx{opacity:.32;transition:opacity .15s;cursor:pointer}.sk .nd{cursor:pointer}
-.sk .tn{font-size:14px;font-weight:650;fill:var(--ink)}.sk .tv{font-size:12.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
-.sk.foco .fx{opacity:.07}.sk.foco .fx.on{opacity:.8}.sk.foco .nd{opacity:.35}.sk.foco .nd.on{opacity:1}
-.cm .tot{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:2px 0}.cm .pct{font-size:13px;color:var(--muted)}
-.cm .bar{height:8px;border-radius:99px;background:var(--line);margin:12px 0 14px;overflow:hidden}.cm .bar i{display:block;height:100%;background:#c4574f;border-radius:99px}
-.cm ul{list-style:none;margin:0;padding:0}.cm li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
-.cm li b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm li em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:650}.cm li small{grid-column:1/3;color:var(--muted);font-size:12px}
-.cm .vz{color:var(--muted);font-size:13px;margin-top:8px}
-#tip{position:fixed;pointer-events:none;background:#0b2155;color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(11,33,85,.3);opacity:0;transition:opacity .1s;z-index:9}#tip b{display:block}
+.kp .cmp{display:flex;align-items:center;gap:16px}.kp .cmp svg{flex:none}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.bd{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:20px;align-items:start}
+.cd{border:1px solid var(--line);border-radius:18px;padding:18px 20px}.cd h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:650}
+.tb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.tb .grow{flex:1}
+.sg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:2px}.sg button{padding:5px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}.sg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(20,30,70,.12)}
+.lg{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:0 0 10px}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hz{background:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,transparent 3px 7px)}
+.rw{display:grid;grid-template-columns:18px minmax(190px,30%) minmax(0,1fr) 118px;align-items:center;gap:12px;padding:9px 6px;border-radius:10px;cursor:pointer}
+.rw:hover{background:var(--soft)}.rw.on{background:#eef1fc}
+.rw .ch{color:var(--faint);font-size:12px;transition:transform .15s}.rw.on .ch{transform:rotate(90deg);color:var(--bv)}
+.rw .nm{font-weight:650;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rw .nm small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.br{display:flex;height:30px;border-radius:7px;overflow:hidden;background:var(--soft)}.br>i{display:block;height:100%;position:relative}
+.br>i+i{box-shadow:-1px 0 0 #fff}
+.rw .v{text-align:right;font-variant-numeric:tabular-nums}.rw .v b{font-size:17px;display:block}.rw .v small{font-size:12px;color:var(--muted)}
+.det{margin:2px 0 10px 30px;padding:12px 14px;border-left:3px solid var(--bv);background:#fafbfe;border-radius:0 12px 12px 0}
+.sub{display:grid;grid-template-columns:minmax(120px,24%) minmax(0,1fr) 130px;gap:10px;align-items:center;padding:4px 0;font-size:13px}.sub .br{height:16px;border-radius:5px}.sub b{font-weight:600}.sub .v{text-align:right;font-variant-numeric:tabular-nums}
+.ln{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.ln th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:650;padding:6px 8px;border-bottom:1px solid var(--line)}
+.ln td{padding:7px 8px;border-bottom:1px solid var(--line)}.ln td.n,.ln th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ln tr:last-child td{border-bottom:0}
+.tag{display:inline-block;font-size:11px;font-weight:650;padding:1px 7px;border-radius:99px;margin-left:6px}.tag.c{background:#fbefee;color:var(--late)}.tag.O{background:#eef1fc;color:var(--bv)}.tag.C{background:#e6f4f4;color:var(--capd)}
+.mx{width:100%;border-collapse:separate;border-spacing:4px;font-size:13px}.mx th{font-size:11.5px;color:var(--muted);font-weight:650;text-align:center;padding:4px;vertical-align:bottom}.mx th.t{text-align:left}
+.mx td{text-align:center;border-radius:8px;padding:10px 6px;font-variant-numeric:tabular-nums;font-weight:650;cursor:pointer;min-width:84px}.mx td.t{text-align:left;font-weight:650;cursor:default;background:none!important;padding-left:2px}
+.mx td.z{color:var(--faint);font-weight:400;cursor:default}.mx td:not(.t):not(.z):hover{outline:2px solid var(--navy)}.mx td.on{outline:2px solid var(--navy)}.mx td small{display:block;font-weight:500;font-size:11px;opacity:.8}
+.mx .oc{display:flex;height:4px;border-radius:99px;background:#0f8b8d;margin:6px 6px 0;overflow:hidden}.mx .oc i{display:block;height:100%;background:#fff;opacity:.9}
+.mx .tt td,.mx td.tt{background:var(--soft)!important;color:var(--ink)!important;cursor:default}
+.cm .big{display:flex;align-items:center;gap:14px;margin:12px 0 6px}.cm .big b{font-size:34px;letter-spacing:-.02em;display:block}.cm .big span{font-size:13px;color:var(--muted)}
+.cm .ob{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:4px 10px;align-items:center;font-size:12.5px;margin-top:10px}.cm .ob .bx{grid-column:1/3;height:8px;border-radius:99px;background:var(--soft);overflow:hidden;display:flex}.cm .ob .bx i{display:block;height:100%;background:var(--late)}
+.cm .ob em{font-style:normal;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.cm ul{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--line)}.cm li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.cm li b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm li em{font-style:normal;font-weight:650;font-variant-numeric:tabular-nums}.cm li small{grid-column:1/3;color:var(--muted);font-size:11.5px}
+.vz{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+#tip{position:fixed;pointer-events:none;background:#0b2155;color:#fff;border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px rgba(11,33,85,.3);opacity:0;transition:opacity .1s;z-index:9;max-width:280px}#tip b{display:block}
 footer{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
 .dica{position:fixed;bottom:14px;right:18px;font-size:13px;color:var(--muted);background:#fff;padding:8px 12px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
-@media print{@page{size:1280px ${Math.round(alt) + 470}px;margin:0}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;border-radius:0;box-shadow:none}.dica,#tip{display:none}}`;
-  const js = `(()=>{const s=document.querySelector('.sk'),tip=document.getElementById('tip');let fixo=null;
-const acender=el=>{if(!el){s.classList.remove('foco');s.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));return}s.classList.add('foco');s.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));
-if(el.classList.contains('fx')){el.classList.add('on');s.querySelectorAll('.nd').forEach(n=>{if(n.dataset.n===el.dataset.a||n.dataset.n===el.dataset.b)n.classList.add('on')})}
-else{const n=el.dataset.n;el.classList.add('on');s.querySelectorAll('.fx').forEach(f=>{if(f.dataset.a===n||f.dataset.b===n){f.classList.add('on');s.querySelectorAll('.nd').forEach(m=>{if(m.dataset.n===f.dataset.a||m.dataset.n===f.dataset.b)m.classList.add('on')})}})}};
-const alvo=e=>e.target.closest('.fx,.nd');
-s.addEventListener('mousemove',e=>{const a=alvo(e);if(!a){tip.style.opacity=0;if(!fixo)acender(null);return}const b=document.createElement('b');b.textContent=a.dataset.t;tip.replaceChildren(b,a.dataset.v);tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px';if(!fixo)acender(a)});
-s.addEventListener('mouseleave',()=>{tip.style.opacity=0;acender(fixo)});
-s.addEventListener('click',e=>{const a=alvo(e);fixo=a&&a!==fixo?a:null;acender(fixo)});})();`;
+@media print{@page{size:1280px 1000px;margin:0}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;border-radius:0;box-shadow:none}.dica,#tip,.tb .sg{display:none}}`;
+  const js = `(()=>{const D=JSON.parse(document.getElementById('dados').textContent);const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fc=c=>{const r=c/100,a=Math.abs(r);return 'R$ '+(a>=1e6?(r/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':a>=1e3?Math.round(r/1e3).toLocaleString('pt-BR')+' mil':Math.round(r).toLocaleString('pt-BR'))};
+const fm=c=>'R$ '+Math.round(c/100).toLocaleString('pt-BR');
+const pc=(v,t)=>t?Math.round(v/t*100)+'%':'0%';
+const TOT=D.l.reduce((s,x)=>s+x.v,0);
+let vista=D.temObj?'o':'t',nat='',aberto=null;
+const L=()=>D.l.filter(x=>!nat||x.n===nat);
+const soma=xs=>xs.reduce((s,x)=>s+x.v,0);
+const grupos=(xs,k)=>{const m=new Map();for(const x of xs){if(!m.has(x[k]))m.set(x[k],[]);m.get(x[k]).push(x)}return [...m].map(([nome,ls])=>({nome,ls,v:soma(ls)})).sort((a,b)=>(a.nome==='Sem objetivo')-(b.nome==='Sem objetivo')||b.v-a.v)};
+const corO=n=>D.cores[n]||'#aab0bf';
+// Barra: OPEX compromisso | OPEX | CAPEX compromisso | CAPEX (larguras relativas a mx)
+function barra(ls,mx){const p=(f)=>soma(ls.filter(f));const seg=[['OPEX · compromissos já assumidos','var(--bvd)',p(x=>x.n==='O'&&x.c),1],['OPEX','var(--bv)',p(x=>x.n==='O'&&!x.c),0],['CAPEX · compromissos já assumidos','var(--capd)',p(x=>x.n==='C'&&x.c),1],['CAPEX','var(--cap)',p(x=>x.n==='C'&&!x.c),0]];
+ return '<div class="br">'+seg.filter(s=>s[2]>0).map(s=>'<i class="'+(s[3]?'hz':'')+'" style="width:'+(s[2]/mx*100).toFixed(2)+'%;background-color:'+s[1]+'" data-tip="'+esc(s[0])+'|'+fm(s[2])+' · '+pc(s[2],soma(ls))+' desta barra"></i>').join('')+'</div>'}
+function linhasT(ls,outra){return '<table class="ln"><tr><th>Despesa</th><th>'+(outra==='o'?'Objetivo':'Time')+'</th><th>Categoria</th><th class="n">Valor</th><th class="n">% do orçamento</th></tr>'+ls.slice().sort((a,b)=>b.v-a.v).map(x=>'<tr><td>'+esc(x.d)+(x.c?'<span class="tag c">compromisso</span>':'')+'</td><td>'+esc(outra==='o'?x.o:x.t)+'</td><td>'+esc(x.ct)+'<span class="tag '+x.n+'">'+(x.n==='C'?'CAPEX':'OPEX')+'</span></td><td class="n">'+fm(x.v)+'</td><td class="n">'+pc(x.v,TOT)+'</td></tr>').join('')+'</table>'}
+function detalhe(g,k){const outra=k==='o'?'t':'o';const sub=D.temObj?grupos(g.ls,outra):[];const mx=Math.max(1,...sub.map(s=>s.v));
+ return '<div class="det">'+(sub.length?sub.map(s=>'<div class="sub"><b>'+(outra==='o'?'<span class="sw" style="background:'+corO(s.nome)+'"></span>':'')+esc(s.nome)+'</b>'+barra(s.ls,mx)+'<span class="v">'+fm(s.v)+' · '+pc(s.v,g.v)+'</span></div>').join(''):'')+linhasT(g.ls,D.temObj?outra:'t')+'</div>'}
+function vBarras(k){const gs=grupos(L(),k),mx=Math.max(1,...gs.map(g=>g.v)),t=soma(L());
+ return gs.map(g=>{const c=soma(g.ls.filter(x=>x.c)),id=k+'|'+g.nome;return '<div class="rw'+(aberto===id?' on':'')+'" data-id="'+esc(id)+'"><span class="ch">▶</span><div class="nm">'+(k==='o'?'<span class="sw" style="background:'+corO(g.nome)+'"></span>':'')+esc(g.nome)+'<small>'+g.ls.length+' despesa'+(g.ls.length===1?'':'s')+' · '+pc(c,g.v)+' compromissos</small></div>'+barra(g.ls,mx)+'<div class="v"><b>'+fc(g.v)+'</b><small>'+pc(g.v,t)+' do '+(nat?(nat==='C'?'CAPEX':'OPEX'):'orçamento')+'</small></div></div>'+(aberto===id?detalhe(g,k):'')}).join('')}
+function vMatriz(){const xs=L(),ts=grupos(xs,'t'),os=grupos(xs,'o'),mx=Math.max(1,...ts.flatMap(t=>os.map(o=>soma(t.ls.filter(x=>x.o===o.nome))))),t=soma(xs);
+ let h='<table class="mx"><tr><th class="t"></th>'+os.map(o=>'<th><span class="sw" style="background:'+corO(o.nome)+'"></span><br>'+esc(o.nome)+'</th>').join('')+'<th>Total do time</th></tr>';
+ for(const tm of ts){h+='<tr><td class="t">'+esc(tm.nome)+'</td>'+os.map(o=>{const ls=tm.ls.filter(x=>x.o===o.nome),v=soma(ls),id='m|'+tm.nome+'|'+o.nome;if(!v)return '<td class="z">—</td>';const a=.1+.75*v/mx,op=soma(ls.filter(x=>x.n==='O')),cp=v-op,cm=soma(ls.filter(x=>x.c));return '<td class="'+(aberto===id?'on':'')+'" data-id="'+esc(id)+'" style="background:rgba(34,58,210,'+a.toFixed(2)+');color:'+(a>.45?'#fff':'var(--ink)')+'" data-tip="'+esc(tm.nome+' → '+o.nome)+'|'+fm(v)+' · '+pc(v,t)+' do total · OPEX '+fc(op)+' · CAPEX '+fc(cp)+' · '+pc(cm,v)+' em compromissos">'+fc(v)+'<small>'+pc(v,t)+'</small><span class="oc"><i style="width:'+(op/v*100).toFixed(1)+'%"></i></span></td>'}).join('')+'<td class="tt">'+fc(tm.v)+'<small>'+pc(tm.v,t)+'</small></td></tr>'}
+ h+='<tr class="tt"><td class="t">Total do objetivo</td>'+os.map(o=>'<td>'+fc(o.v)+'<small>'+pc(o.v,t)+'</small></td>').join('')+'<td>'+fc(t)+'</td></tr></table>';
+ if(aberto&&aberto.startsWith('m|')){const[,tn,on]=aberto.split('|');const ls=xs.filter(x=>x.t===tn&&x.o===on);if(ls.length)h+='<div class="det"><b>'+esc(tn)+' → '+esc(on)+'</b> · '+fm(soma(ls))+linhasT(ls,'o')+'</div>'}
+ return h}
+function pintar(){document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===vista));document.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',b.dataset.n===nat));
+ $('#cx').innerHTML=vista==='m'?vMatriz():vBarras(vista);$('#lg').style.display=vista==='m'?'none':'';$('#lgm').style.display=vista==='m'?'':'none'}
+document.addEventListener('click',e=>{const v=e.target.closest('[data-v]'),n=e.target.closest('[data-n]'),r=e.target.closest('[data-id]');
+ if(v){vista=v.dataset.v;aberto=null;pintar()}else if(n){nat=n.dataset.n;pintar()}else if(r){aberto=aberto===r.dataset.id?null:r.dataset.id;pintar()}});
+const tip=$('#tip');document.addEventListener('mousemove',e=>{const a=e.target.closest('[data-tip]');if(!a){tip.style.opacity=0;return}const[t,v]=a.dataset.tip.split('|');const b=document.createElement('b');b.textContent=t;tip.replaceChildren(b,v);tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+16)+'px'});
+pintar();})();`;
+  // Bloco de compromissos (estático): % do orçamento, por objetivo (ou time) e as maiores linhas
+  const pc = v => tot ? Math.round(v / tot * 100) : 0;
+  const pcC = pc(comp), R = 30, C = 2 * Math.PI * R;
+  const anel = (p, s = 76, cor = '#c4574f', fundo = '#f1d9d7') => `<svg width="${s}" height="${s}" viewBox="0 0 76 76"><circle cx="38" cy="38" r="${R}" fill="none" stroke="${fundo}" stroke-width="10"/><circle cx="38" cy="38" r="${R}" fill="none" stroke="${cor}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C * p / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/><text x="38" y="43" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">${p}%</text></svg>`;
+  const porDim = temObj ? 'o' : 't';
+  const grp = [...dados.l.reduce((m, x) => { const g = m.get(x[porDim]) || { v: 0, c: 0 }; g.v += x.v; if (x.c) g.c += x.v; return m.set(x[porDim], g); }, new Map())].sort((a, b) => b[1].c - a[1].c);
+  const compL = dados.l.filter(x => x.c).sort((a, b) => b.v - a.v);
+  const opex = dados.l.filter(x => x.n === 'O').reduce((s, x) => s + x.v, 0), capex = tot - opex;
   const pg = `<main class="pg">
-    <header><div><p class="k">Orçamento ${db.exercicio} · ${titulo}</p><h1>${db.grupo ? esc(db.grupo) : 'Orçamento do grupo'}</h1></div><div class="r">${L.size} time${L.size === 1 ? '' : 's'} · ${vs.length} despesa${vs.length === 1 ? '' : 's'}${db.revisor ? ' · ' + esc(db.revisor) : ''}<br>${hoje}</div></header>
+    <header><div><p class="k">Orçamento ${db.exercicio} · ${titulo}</p><h1>${db.grupo ? esc(db.grupo) : 'Orçamento do grupo'}</h1></div><div class="r">${times} time${times === 1 ? '' : 's'} · ${dados.l.length} despesa${dados.l.length === 1 ? '' : 's'}${db.revisor ? ' · ' + esc(db.revisor) : ''}<br>${hoje}</div></header>
     <section class="kp">
-      <div><span>Orçamento</span><b>${fm(tot)}</b><small>${L.size} time${L.size === 1 ? '' : 's'}${temObj ? ` · ${[...R.keys()].filter(k => k !== 'Sem objetivo').length} objetivos` : ''}</small></div>
-      <div><span>OPEX</span><b>${fc(opex)}</b><small>${pc(opex)}% do orçamento</small><div class="mini"><i style="width:${pc(opex)}%;background:#223ad2"></i></div></div>
-      <div><span>CAPEX</span><b>${fc(capex)}</b><small>${pc(capex)}% do orçamento</small><div class="mini"><i style="width:${pc(capex)}%;background:#0f8b8d"></i></div></div>
-      <div><span>Compromissos já assumidos</span><b>${fc(compT)}</b><small>${pc(compT)}% do orçamento · ${comp.length} despesa${comp.length === 1 ? '' : 's'}</small><div class="mini"><i style="width:${pc(compT)}%;background:#c4574f"></i></div></div>
+      <div><span>Orçamento</span><b>${fm(tot)}</b><small>${times} time${times === 1 ? '' : 's'}${temObj ? ` · ${new Set(dados.l.map(x => x.o).filter(o => o !== 'Sem objetivo')).size} objetivos` : ''}</small></div>
+      <div><span><i class="sw" style="background:#223ad2"></i>OPEX</span><b>${fc(opex)}</b><small>${pc(opex)}% do orçamento</small></div>
+      <div><span><i class="sw" style="background:#0f8b8d"></i>CAPEX</span><b>${fc(capex)}</b><small>${pc(capex)}% do orçamento</small></div>
+      <div class="cmp">${anel(pcC)}<div><span>Compromissos já assumidos</span><b>${fc(comp)}</b><small>${pcC}% do orçamento já está comprometido · ${fc(tot - comp)} livres</small></div></div>
     </section>
     <section class="bd">
-      <div class="cd"><h2>Para quem e ${temObj ? 'para qual objetivo' : 'em quê'}</h2><p class="sub">Cada faixa é o dinheiro de um time ${temObj ? 'indo para um objetivo estratégico' : 'em OPEX ou CAPEX'}. Passe o mouse para ver o valor; clique para fixar.</p>${tot ? sankey : '<p class="sub">Sem valores.</p>'}</div>
-      <div class="cd cm"><h2>Compromissos já assumidos</h2><p class="sub">Contratos e obrigações que os times marcaram como já assumidos.</p>
-        <div class="tot">${fm(compT)}</div><div class="pct">${pc(compT)}% do orçamento · o restante, ${fc(tot - compT)}, é escolha nova</div><div class="bar"><i style="width:${pc(compT)}%"></i></div>
-        ${comp.length ? `<ul>${comp.slice(0, 7).map(x => `<li><b title="${esc(x.r.desc)}">${esc(x.r.desc)}</b><em>${esc(fc(x.v))}</em><small>${esc(x.r.time)}${temObj && x.r.d.obj ? ' · ' + esc(nomeObj(x.r.d.obj)) : ''}</small></li>`).join('')}</ul>${comp.length > 7 ? `<p class="vz">e mais ${comp.length - 7}, somando ${fc(comp.slice(7).reduce((s, x) => s + x.v, 0))}</p>` : ''}` : '<p class="vz">Nenhuma despesa marcada como compromisso já assumido.</p>'}</div>
+      <div class="cd">
+        <div class="tb"><h2>Onde está o dinheiro</h2><span class="grow"></span>
+          <div class="sg">${temObj ? '<button data-v="o">Por objetivo</button>' : ''}<button data-v="t">Por time</button>${temObj ? '<button data-v="m">Time × objetivo</button>' : ''}</div>
+          <div class="sg"><button data-n="">Tudo</button><button data-n="O">OPEX</button><button data-n="C">CAPEX</button></div></div>
+        <div class="lg" id="lg"><span><i style="background:#132a99" class="hz"></i>OPEX em compromissos</span><span><i style="background:#223ad2"></i>OPEX</span><span><i style="background:#0a6365" class="hz"></i>CAPEX em compromissos</span><span><i style="background:#0f8b8d"></i>CAPEX</span><span>Clique numa barra para ver ${temObj ? 'os times, ' : ''}as linhas.</span></div>
+        <div class="lg" id="lgm" style="display:none"><span>Cor mais forte: mais dinheiro. Barrinha: parte branca é OPEX, verde é CAPEX. Clique numa célula para ver as linhas.</span></div>
+        <div id="cx"></div>
+      </div>
+      <div class="cd cm"><h2>Compromissos já assumidos</h2>
+        <p class="vz" style="font-size:13.5px;color:var(--ink);margin:10px 0 4px"><b>${pcC}% do orçamento</b> (${fc(comp)}) está alinhado a contratos e obrigações que os times já assumiram.</p>
+        <p class="vz" style="margin:12px 0 0">Quanto de cada ${temObj ? 'objetivo' : 'time'} já está comprometido</p>
+        ${grp.filter(([, g]) => g.c).map(([n, g]) => `<div class="ob"><span>${temObj ? `<i class="sw" style="background:${temObj ? (dados.cores[n] || '#aab0bf') : ''}"></i>` : ''}${esc(n)}</span><em>${Math.round(g.c / g.v * 100)}%</em><div class="bx" title="${esc(fc(g.c))} de ${esc(fc(g.v))}"><i style="width:${(g.c / g.v * 100).toFixed(1)}%"></i></div></div>`).join('') || '<p class="vz">Nenhuma despesa marcada como compromisso já assumido.</p>'}
+        ${compL.length ? `<ul>${compL.slice(0, 6).map(x => `<li><b title="${esc(x.d)}">${esc(x.d)}</b><em>${esc(fc(x.v))}</em><small>${esc(x.t)}${temObj ? ' · ' + esc(x.o) : ''} · ${x.n === 'C' ? 'CAPEX' : 'OPEX'}</small></li>`).join('')}</ul>${compL.length > 6 ? `<p class="vz">e mais ${compL.length - 6}, somando ${fc(compL.slice(6).reduce((s, x) => s + x.v, 0))}</p>` : ''}` : ''}
+      </div>
     </section>
-    <footer><span>${fonte === 'final' ? 'Valores da decisão final da empresa.' : 'Valores revisados na rodada de revisão executiva.'} Percentuais sobre o orçamento total.</span><span>Remessa · Revisão de Orçamento</span></footer>
+    <footer><span>${fonte === 'final' ? 'Valores da decisão final da empresa.' : 'Valores revisados na rodada de revisão executiva.'} Percentuais sobre o orçamento total. Compromisso já assumido: linha que o time marcou como contrato ou obrigação.</span><span>Remessa · Revisão de Orçamento</span></footer>
   </main>`;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${db.exercicio} · ${titulo.toLowerCase()}</title><style>${css}</style></head><body>${pg}<div id="tip"></div><div class="dica">Para PDF: Ctrl+P · salvar como PDF</div><script>${js}<\/script></body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${db.exercicio} · ${titulo.toLowerCase()}</title><style>${css}</style></head><body>${pg}<div id="tip"></div><div class="dica">Para PDF: Ctrl+P · salvar como PDF</div><script type="application/json" id="dados">${json}<\/script><script>${js}<\/script></body></html>`;
 }
 
 /* ---------------- Decisão final da empresa (passo 7) ----------------

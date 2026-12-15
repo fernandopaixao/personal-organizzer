@@ -104,10 +104,18 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   ok(/Compromissos já assumidos/.test(resumo), 'mostra os compromissos já assumidos');
   const rp = await ctxB.newPage(); rp.on('pageerror', e => erros.push('resumo: ' + e.message)); await rp.setContent(resumo);
   ok(await rp.locator('.pg').count() === 1, 'uma página só');
-  const nFx = await rp.locator('.sk .fx').count(); ok(nFx >= 5, `diagrama time → objetivo com ${nFx} faixas`);
-  await rp.hover('.sk .nd rect >> nth=0'); await rp.waitForTimeout(100);
-  ok(await rp.evaluate(() => document.querySelector('.sk').classList.contains('foco') && getComputedStyle(document.getElementById('tip')).opacity === '1'), 'interativo: passar o mouse destaca o time e mostra o valor');
-  const somaFx = await rp.evaluate(() => [...document.querySelectorAll('.sk .nd')].length); ok(somaFx >= 10, 'times e objetivos como nós do diagrama');
+  ok(/\d+% do orçamento/.test(await rp.textContent('.pg')) && /alinhado a contratos e obrigações/.test(await rp.textContent('.pg')), 'percentual do orçamento em compromissos já assumidos');
+  const nRw = await rp.locator('.rw[data-id]').count(); ok(nRw >= 5, `barras por objetivo (${nRw})`);
+  await rp.hover('.rw[data-id] >> nth=0'); await rp.waitForTimeout(100);
+  ok(await rp.evaluate(() => getComputedStyle(document.getElementById('tip')).opacity === '1'), 'interativo: passar o mouse mostra o valor');
+  await rp.click('.rw[data-id] >> nth=0'); await rp.waitForSelector('.det .ln');
+  ok(await rp.locator('.det .ln tbody tr').count() >= 2, 'clicar na barra chega ao nome das linhas');
+  await rp.click('[data-v="t"]'); await rp.click('[data-n="C"]'); await rp.waitForTimeout(100);
+  const capT = await rp.evaluate(() => [...document.querySelectorAll('.rw[data-id]')].length); ok(capT >= 1, `CAPEX por time (${capT} times)`);
+  await rp.click('[data-v="m"]'); await rp.click('[data-n=""]'); await rp.waitForSelector('.mx td[data-id]');
+  await rp.click('.mx td[data-id] >> nth=0'); await rp.waitForSelector('.det .ln');
+  ok(await rp.locator('.det .ln tbody tr').count() >= 1, 'matriz time × objetivo: clicar na célula mostra as linhas');
+  await rp.click('[data-v="o"]'); await rp.waitForTimeout(50);
   if (telas) await rp.locator('.pg').screenshot({ path: path.join(telas, '7-resumo-executivo.png') });
   await rp.close();
 
