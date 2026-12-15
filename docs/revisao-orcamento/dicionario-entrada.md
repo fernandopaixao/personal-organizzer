@@ -93,7 +93,7 @@ Ver `exemplo-pedido.json` nesta pasta. Os campos `codigoSap`, `aprovadorOriginal
 
 | Campo | O que é |
 |---|---|
-| `decisao` | `aprovado`, `ajustado`, `cortado` ou `em-espera` |
+| `decisao` | `aprovado`, `ajustado`, `reprovado` ou `em-espera` |
 | `valorRevisado` | Valor aprovado pela executiva (B), em reais |
 | `mesesRevisados` | Só quando a linha tinha `meses`: os meses revisados, proporcionais |
 | `diferenca` | `valorRevisado − valor` (negativo = corte) |

@@ -38,6 +38,21 @@
 .rv .ins-b:focus{border-color:var(--bv);box-shadow:0 0 0 3px var(--bv-soft)}
 .rv .ins-b.mud{border-color:var(--bv-mid);background:var(--bv-soft);font-weight:600}
 .rv tr.off .ins-b{opacity:.5}
+.dec{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px;background:var(--bg);white-space:nowrap}
+.dec button{display:inline-flex;align-items:center;gap:3px;padding:4px 7px;border-radius:7px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.dec button i{font-style:normal;font-size:11px}
+.dec button:hover{color:var(--ink);background:var(--card)}
+.dec button.on.d-aprovado{background:var(--ok-soft);color:var(--ok)}.dec button.on.d-ajustado{background:var(--bv-soft);color:var(--bv)}
+.dec button.on.d-espera{background:#fff5dc;color:#8a6200}.dec button.on.d-cortado{background:var(--late-soft);color:var(--late)}
+.dec button.on{box-shadow:0 0 0 1px currentColor inset}
+.rv tr.st-cortado td{color:var(--faint)}.rv tr.st-cortado .ds b{text-decoration:line-through;text-decoration-color:var(--faint)}
+.rv tr.st-pendente td:first-child{box-shadow:3px 0 0 var(--bv-line) inset}
+.rv .rst{color:var(--muted);margin-left:4px;font-size:13px}.rv .rst:hover{color:var(--bv)}
+.rv td.ds{min-width:180px}.rv .ins-b:disabled{opacity:.55}.rv td.cx{max-width:220px;font-size:12px}.trunc{display:inline-block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.rv .com{width:118px;border:1px solid transparent;background:transparent;border-radius:8px;padding:4px 8px;font-size:12px;outline:none}
+.rv .com:hover{border-color:var(--line)}.rv .com:focus{border-color:var(--bv);background:var(--card)}.rv .com:not(:placeholder-shown){color:var(--ink)}
+.mc{display:grid;grid-template-columns:1fr 1fr;gap:18px}.mc-i{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px}
+details.pres summary{cursor:pointer;font-size:12.5px}
 .dlt{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}.dlt.neg{color:var(--late)}.dlt.pos{color:var(--ok)}.dlt.zero{color:var(--faint);font-weight:500}
 .qb{display:inline-flex;gap:2px;white-space:nowrap}.qb button{font-size:11.5px;font-weight:600;color:var(--muted);padding:3px 6px;border-radius:6px;border:1px solid transparent}.qb button:hover{color:var(--bv);border-color:var(--bv-line);background:var(--card)}
 /* Interruptor liga/desliga */
@@ -209,7 +224,8 @@ function situacao(r) {
   if (!r.d.tocado) return 'pendente';
   return r.d.B === r.A ? 'aprovado' : 'ajustado';
 }
-const NOME_ST = { pendente: 'A decidir', aprovado: 'Aprovado', ajustado: 'Ajustado', cortado: 'Cortado', espera: 'Em espera' };
+const DEC_SAIDA = { pendente: 'aprovado', aprovado: 'aprovado', ajustado: 'ajustado', cortado: 'reprovado', espera: 'em-espera' };
+const NOME_ST = { pendente: 'A decidir', aprovado: 'Aprovado', ajustado: 'Ajustado', cortado: 'Reprovado', espera: 'Em espera' };
 function totais(ls = linhas()) {
   const t = { A: 0, B: 0, n: ls.length, decididas: 0, espera: 0, opexA: 0, opexB: 0, capexA: 0, capexB: 0, novoA: 0, novoB: 0 };
   for (const r of ls) {
@@ -413,7 +429,7 @@ function montarSaida() {
       ls2.forEach((l, i) => {
         const id = l.id != null ? String(l.id) : `#${i + 1}`, r = porKey.get(p.timeId + '|' + id); if (!r) return;
         const st = situacao(r), B = efetivo(r);
-        l._revisao = { decisao: st === 'pendente' ? 'aprovado' : st, valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
+        l._revisao = { decisao: DEC_SAIDA[st], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
           ...(st === 'pendente' ? { semDecisaoExplicita: true } : {}), ...(l.id == null ? { idGerado: id } : {}), ...(r.avisos.length ? { avisos: r.avisos } : {}) };
         if (!p.ehPlano && l.meses && r.A) { const f = B / r.A; l._revisao.mesesRevisados = Object.fromEntries(Object.entries(l.meses).map(([m, v]) => [m, Math.round((cent(v) || 0) * f) / 100])); }
       });
@@ -467,7 +483,7 @@ function montarApresentacao() {
   const sls = [];
   sls.push(`<section class="sl capa"><div><p class="k">Revisão executiva</p><h1>Orçamento ${db.exercicio}</h1><p class="s">${db.grupo ? esc(db.grupo) + ' · ' : ''}${db.pedidos.length} times · ${t.n} despesas</p></div><p class="r">${db.revisor ? esc(db.revisor) + ' · ' : ''}${hoje}</p></section>`);
   sls.push(slide(2, esc(mensagem), `<div class="kp"><div><span>Solicitado pelos times</span><b>${fm(t.A)}</b></div><div class="hi"><span>Revisado</span><b>${fm(t.B)}</b><small>${pctTxtD(t.B, t.A) || 'igual ao pedido'}</small></div>${teto ? `<div><span>Orçamento disponível</span><b>${fm(teto)}</b><small class="${t.B > teto ? 'neg' : 'pos'}">${t.B > teto ? fc(t.B - teto) + ' acima' : 'folga de ' + fc(teto - t.B)}</small></div>` : `<div><span>Diferença</span><b class="${dif < 0 ? 'neg' : ''}">${dif ? sinal(dif) : 'R$ 0'}</b></div>`}</div>
-    <div class="kp2"><div><b>${ls.filter(r => situacao(r) === 'aprovado' || situacao(r) === 'pendente').length}</b> aprovadas como pedidas</div><div><b>${ls.filter(r => situacao(r) === 'ajustado').length}</b> ajustadas</div><div><b>${espera.length}</b> em espera${espera.length ? ` (${fc(espera.reduce((s, r) => s + r.A, 0))})` : ''}</div><div><b>${ls.filter(r => situacao(r) === 'cortado').length}</b> cortadas</div></div>`));
+    <div class="kp2"><div><b>${ls.filter(r => situacao(r) === 'aprovado' || situacao(r) === 'pendente').length}</b> aprovadas como pedidas</div><div><b>${ls.filter(r => situacao(r) === 'ajustado').length}</b> ajustadas</div><div><b>${espera.length}</b> em espera${espera.length ? ` (${fc(espera.reduce((s, r) => s + r.A, 0))})` : ''}</div><div><b>${ls.filter(r => situacao(r) === 'cortado').length}</b> reprovadas</div></div>`));
   sls.push(slide(3, 'Do solicitado ao revisado, por time', `<div class="ch">${ponte(ls).replace('style="max-height:340px" ', '')}</div>`));
   if (temObj) sls.push(slide(sls.length + 1, 'Onde o orçamento vai, por objetivo estratégico', barras(obs, true), db.objetivos.some(o => o.alvo) ? 'Hachurado: solicitado · cheio: revisado · traço: meta de valor do objetivo' : 'Hachurado: solicitado · cheio: revisado'));
   sls.push(slide(sls.length + 1, 'Por time', barras(tms, false), 'Hachurado: solicitado · cheio: revisado'));
@@ -641,7 +657,7 @@ function vPainel(el, ls) {
   const semObj = db.objetivos?.length ? ls.filter(r => !r.d.obj) : [];
   if (semObj.length) acoes.push(['◆', '', `${semObj.length} despesa${semObj.length === 1 ? '' : 's'} sem objetivo estratégico`, `Somam ${fc(semObj.reduce((s, r) => s + r.A, 0))}. Ligue cada uma a um objetivo para ver o orçamento pelo que ele sustenta.`, '<button class="btn sm" data-a="semobj">Distribuir</button>']);
   for (const g of agrupado(ls, 'objetivo')) { const o = objetivo(g.obj); if (o?.alvo && g.B > o.alvo) acoes.push(['◆', 'late', `${esc(o.nome)} está ${fc(g.B - o.alvo)} acima da meta`, `Revisado ${fc(g.B)} contra meta de ${fc(o.alvo)}.`, `<button class="btn sm" data-a="obj-${o.id}">Ver despesas</button>`]); }
-  if (sug && !sug.insuf) acoes.push(['−', 'late', `Faltam ${fc(sug.exc)} para caber no orçamento`, `Desligar as ${sug.sel.length} linha${sug.sel.length === 1 ? '' : 's'} de menor prioridade (que não são obrigatórias) libera ${fc(sug.s)}: ${sug.sel.slice(0, 3).map(r => esc(r.desc)).join(', ')}${sug.sel.length > 3 ? '…' : ''}`, '<button class="btn sm" data-a="ver-sug">Ver</button> <button class="btn sm pri" data-a="aplicar-sug">Desligar</button>']);
+  if (sug && !sug.insuf) acoes.push(['−', 'late', `Faltam ${fc(sug.exc)} para caber no orçamento`, `Reprovar as ${sug.sel.length} linha${sug.sel.length === 1 ? '' : 's'} de menor prioridade (que não são obrigatórias) libera ${fc(sug.s)}: ${sug.sel.slice(0, 3).map(r => esc(r.desc)).join(', ')}${sug.sel.length > 3 ? '…' : ''}`, '<button class="btn sm" data-a="ver-sug">Ver</button> <button class="btn sm pri" data-a="aplicar-sug">Reprovar</button>']);
   if (sug && sug.insuf) acoes.push(['−', 'late', `Faltam ${fc(sug.exc)} para caber no orçamento`, 'Mesmo desligando tudo que não é obrigatório, não fecha: será preciso reduzir linhas obrigatórias ou rever o orçamento.', '<button class="btn sm" data-a="prio">Ver prioridades</button>']);
   if (teto && dif <= 0) acoes.push(['✓', 'ok', `Cabe no orçamento, com folga de ${fc(-dif)}`, 'Confira o A-B e exporte quando estiver pronto.', '<button class="btn sm pri" data-a="ab">Ver A-B</button>']);
   for (const [n, b, a, cap] of [['OPEX', t.opexB, t.opexA, db.teto.opex], ['CAPEX', t.capexB, t.capexA, db.teto.capex]]) if (cap && b > cap) acoes.push(['!', 'late', `${n} está ${fc(b - cap)} acima do orçamento de ${n}`, `Revisado ${fc(b)} contra ${fc(cap)} disponíveis. O total pode caber e ${n} não.`, `<button class="btn sm" data-a="nat-${n}">Ver linhas de ${n}</button>`]);
@@ -679,56 +695,122 @@ function vPainel(el, ls) {
     if (a === 'semobj') { agrupar = 'objetivo'; filtro = 'semobj'; return irPara('revisao'); }
     if (a.startsWith('obj-')) { agrupar = 'objetivo'; filtro = 'todas'; fechados = new Set(agrupado(ls, 'objetivo').filter(g => g.obj !== a.slice(4)).map(g => g.nome)); return irPara('revisao'); }
     if (a === 'semj') {  filtro = 'semj'; return irPara('revisao'); }
-    if (a === 'aplicar-sug') mudar(() => sug.sel.forEach(r => { r.d.on = false; r.d.tocado = true; }), { msg: `${sug.sel.length} linhas desligadas · ${fc(sug.s)} liberados.` });
+    if (a === 'aplicar-sug') mudar(() => sug.sel.forEach(r => { r.d.on = false; r.d.tocado = true; }), { msg: `${sug.sel.length} linhas reprovadas · ${fc(sug.s)} liberados.` });
   });
   $$('[data-tm]', el).forEach(b => b.onclick = () => { agrupar = 'time'; busca = ''; filtro = 'todas'; fechados = new Set(agrupado(ls, 'time').map(g => g.nome).filter(n => n !== b.dataset.tm)); irPara('revisao'); });
   $$('[data-det]', el).forEach(b => b.onclick = () => detalhe(b.dataset.det));
 }
 
-/* --- Revisão --- */
+/* --- Passo 3 · Decidir: a decisão acontece na própria linha; as colunas são configuráveis --- */
+const valTxt = v => v == null || v === '' ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+function colunasDisponiveis(ls) {
+  const base = [
+    { id: 'time', nome: 'Time', pad: true, cel: r => esc(r.time) },
+    ...(db.objetivos?.length ? [{ id: 'objetivo', nome: 'Objetivo estratégico', pad: true, cel: r => selObj(r) }] : []),
+    { id: 'categoria', nome: 'Categoria', cel: r => `<span class="muted">${esc(r.cat)}</span>` },
+    { id: 'natureza', nome: 'OPEX/CAPEX', pad: true, cel: r => `<span class="muted">${r.nat}</span>` },
+    { id: 'tipo', nome: 'Novo ou recorrente', cel: r => esc(r.tipo) },
+    { id: 'fornecedor', nome: 'Fornecedor', cel: r => esc(r.forn) },
+    { id: 'iniciativa', nome: 'Iniciativa', cel: r => r.ini ? `<span class="code">${esc(r.ini)}</span>` : '' },
+    { id: 'cc', nome: 'Centro de custo', cel: r => esc(r.cc) },
+    { id: 'prio', nome: 'Prioridade do time', n: true, cel: r => r.pt === 99 ? '' : r.pt + 'º' },
+    { id: 'just', nome: 'Justificativa do time', cel: r => r.just ? `<span class="trunc" title="${esc(r.just)}">${esc(r.just)}</span>` : '<span class="faint">—</span>' },
+    { id: 'ano', nome: 'Ano anterior', n: true, depoisDeA: true, cel: r => r.ant ? `${fc(r.ant)}<div class="small ${pctD(r.A, r.ant) > 20 ? 'latec' : 'faint'}">${pctTxtD(r.A, r.ant)}</div>` : '<span class="faint">—</span>' },
+    { id: 'rapido', nome: 'Ajuste rápido (−10% / +10%)', fim: true, cel: r => r.d.on && r.d.st !== 'espera' ? `<span class="qb"><button data-q="-10" data-k="${esc(r.key)}" title="Reduzir 10%">−10%</button><button data-q="10" data-k="${esc(r.key)}" title="Aumentar 10%">+10%</button></span>` : '' },
+    { id: 'comentario', nome: 'Comentário', pad: true, fim: true, cel: r => `<input class="com" data-com="${esc(r.key)}" value="${esc(r.d.com)}" placeholder="por quê?" aria-label="Comentário sobre ${esc(r.desc)}">` }
+  ];
+  const ex = [...new Set(ls.flatMap(r => r.extras))].sort().map(k => ({ id: 'x:' + k, nome: k, origem: true, cel: r => { const v = valTxt(r.l[k]); return v ? `<span class="code small trunc" title="${esc(v)}">${esc(v)}</span>` : ''; } }));
+  return [...base, ...ex];
+}
+function colunasVisiveis(cols) {
+  const lig = db.colunas || cols.filter(c => c.pad).map(c => c.id);
+  return cols.filter(c => lig.includes(c.id) && !(c.id === 'time' && agrupar === 'time') && !(c.id === 'objetivo' && agrupar === 'objetivo'));
+}
+function menuColunas(cols) {
+  const lig = db.colunas || cols.filter(c => c.pad).map(c => c.id);
+  const item = c => `<label class="mc-i"><input type="checkbox" data-col="${esc(c.id)}" ${lig.includes(c.id) ? 'checked' : ''}> <span class="${c.origem ? 'code' : ''}">${esc(c.nome)}</span></label>`;
+  const d = modal(`<div class="mh"><h2>Colunas da linha</h2><span class="grow"></span><button class="btn ghost" data-x>Fechar</button></div>
+    <div class="mb"><p class="small muted" style="margin-top:0">Despesa, solicitado, decisão, revisado e diferença ficam sempre. Escolha o resto. A escolha vale para este exercício.</p>
+      <div class="mc"><div><p class="lbl">Da revisão</p>${cols.filter(c => !c.origem).map(item).join('')}</div>
+      <div><p class="lbl">Do sistema de origem</p>${cols.some(c => c.origem) ? cols.filter(c => c.origem).map(item).join('') : '<div class="empty">Os pedidos não trouxeram campos extras.</div>'}</div></div></div>
+    <div class="mf"><button class="btn ghost" id="mcPad">Voltar ao padrão</button><button class="btn pri" data-x>Pronto</button></div>`);
+  $$('[data-x]', d).forEach(b => b.onclick = () => { fecharModal(); render(); });
+  $('#mcPad', d).onclick = () => { mudar(() => { db.colunas = null; }, { rend: false }); fecharModal(); render(); };
+  $$('[data-col]', d).forEach(i => i.onchange = () => mudar(() => { db.colunas = $$('[data-col]', d).filter(x => x.checked).map(x => x.dataset.col); }, { rend: false }));
+}
+const DECISOES = [['aprovado', '✓', 'Aprovar', 'Aprovar pelo valor pedido'], ['ajustado', '✎', 'Ajustar', 'Aprovar com outro valor: digite ao lado'], ['espera', '❚❚', 'Espera', 'Adiar a decisão: fica fora do revisado'], ['cortado', '✕', 'Reprovar', 'Reprovar: valor revisado zero']];
 function vRevisao(el, ls) {
   const conta = s => ls.filter(r => situacao(r) === s).length;
-  const FILTROS = [['todas', 'Todas', ls.length], ['pendente', 'A decidir', conta('pendente')], ['aprovado', 'Aprovadas', conta('aprovado')], ['ajustado', 'Ajustadas', conta('ajustado')], ['cortado', 'Cortadas', conta('cortado')], ['espera', 'Em espera', conta('espera')]];
+  const FILTROS = [['todas', 'Todas', ls.length], ['pendente', 'A decidir', conta('pendente')], ['aprovado', 'Aprovadas', conta('aprovado')], ['ajustado', 'Ajustadas', conta('ajustado')], ['espera', 'Em espera', conta('espera')], ['cortado', 'Reprovadas', conta('cortado')]];
   const extra = { cresc: 'Crescendo mais de 20%', semj: 'Sem justificativa', semobj: 'Sem objetivo' };
   const b = semAcento(busca);
   const vis = ls.filter(r => (filtro === 'todas' || (filtro === 'cresc' ? r.ant && pctD(r.A, r.ant) > 20 : filtro === 'semj' ? !r.just && !r.p.ehPlano : filtro === 'semobj' ? !r.d.obj : situacao(r) === filtro))
-    && (!b || semAcento([r.desc, r.time, r.cat, r.ini, r.forn, r.just].join(' ')).includes(b)));
+    && (!b || semAcento([r.desc, r.time, r.cat, r.ini, r.forn, r.just, r.d.com].join(' ')).includes(b)));
   const grupos = agrupado(vis, agrupar).sort((x, y) => y.A - x.A);
+  const cols = colunasDisponiveis(ls), vc = colunasVisiveis(cols);
+  const antes = vc.filter(c => !c.depoisDeA && !c.fim), depA = vc.filter(c => c.depoisDeA), fim = vc.filter(c => c.fim);
+  const nCols = 6 + vc.length;
+  const somaA = vis.reduce((s, r) => s + r.A, 0), somaB = vis.reduce((s, r) => s + efetivo(r), 0);
+  const cel = (c, r) => `<td class="${c.n ? 'n' : ''} cx">${c.cel(r)}</td>`;
+  const linha = r => {
+    const s = situacao(r), B = r.d.B, aj = r.d.on && r.d.st !== 'espera';
+    return `<tr class="ln st-${s}" data-row="${esc(r.key)}">
+      <td class="ds"><b data-det="${esc(r.key)}" title="Ver detalhes">${esc(r.desc)}</b><div class="meta">${chipsLinha(r)}</div></td>
+      ${antes.map(c => cel(c, r)).join('')}
+      <td class="n">${fm(r.A)}</td>${depA.map(c => cel(c, r)).join('')}
+      <td><div class="dec" role="radiogroup" aria-label="Decisão sobre ${esc(r.desc)}">${DECISOES.map(([k, ic, n, t]) => `<button role="radio" aria-checked="${s === k}" class="d-${k} ${s === k ? 'on' : ''}" data-dec="${k}" data-k="${esc(r.key)}" title="${t}"><i>${ic}</i>${n}</button>`).join('')}</div></td>
+      <td class="n"><input class="ins-b ${aj && B !== r.A ? 'mud' : ''}" data-k="${esc(r.key)}" value="${r.d.on ? esc(fm(B).replace('R$', '').trim()) : '0'}" aria-label="Valor revisado de ${esc(r.desc)}" ${aj ? '' : 'disabled'} ${r.d.st === 'espera' ? 'title="Em espera: fica fora do revisado"' : ''}>${aj && B !== r.A ? `<button class="rst" data-q="reset" data-k="${esc(r.key)}" title="Voltar ao valor pedido">↺</button>` : ''}</td>
+      <td class="n">${dltHtml(efetivo(r), r.A)}</td>
+      ${fim.map(c => cel(c, r)).join('')}</tr>`;
+  };
   el.innerHTML = `<div class="bar">
       <div class="sg" role="tablist">${FILTROS.map(([k, n, c]) => `<button class="${filtro === k ? 'on' : ''}" data-f="${k}">${n} <span class="faint">${c}</span></button>`).join('')}</div>
       ${extra[filtro] ? `<span class="chip bv">${extra[filtro]} <button data-f="todas" title="Limpar filtro">×</button></span>` : ''}
       <span class="grow"></span>
       <label class="small muted">Agrupar por <select class="sel" id="rAgr">${[...(db.objetivos?.length ? [['objetivo', 'Objetivo estratégico']] : []), ['time', 'Time'], ['categoria', 'Categoria'], ['natureza', 'OPEX/CAPEX'], ['iniciativa', 'Iniciativa']].map(([k, n]) => `<option value="${k}" ${agrupar === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <input class="sin" id="rBusca" placeholder="Buscar linha, time, fornecedor…" value="${esc(busca)}" style="width:220px">
+      <input class="sin" id="rBusca" placeholder="Buscar despesa, time, fornecedor…" value="${esc(busca)}" style="width:210px">
+      <button class="btn" id="rCols" title="Escolher as colunas da linha">⚙ Colunas</button>
     </div>
     <div class="card" style="padding:4px 6px 6px"><div class="scroll"><table class="rv">
-      <thead><tr><th style="width:44px" title="Ligar ou desligar a linha">Lig.</th><th>Linha</th><th>Categoria</th><th class="n">Solicitado (A)</th><th class="n">Revisado (B)</th><th class="n">Diferença</th><th>Ajuste rápido</th><th>Situação</th></tr></thead>
+      <thead><tr><th>Despesa</th>${antes.map(c => `<th class="${c.n ? 'n' : ''}">${esc(c.nome)}</th>`).join('')}<th class="n">Solicitado (A)</th>${depA.map(c => `<th class="n">${esc(c.nome)}</th>`).join('')}<th>Decisão</th><th class="n">Revisado (B)</th><th class="n">Diferença</th>${fim.map(c => `<th>${esc(c.id === 'rapido' ? 'Ajuste rápido' : c.nome)}</th>`).join('')}</tr></thead>
       <tbody>${grupos.map(g => {
         const fe = fechados.has(g.nome), pend = g.ls.filter(r => situacao(r) === 'pendente').length;
-        return `<tr class="gh"><td><button class="tg" data-tg="${esc(g.nome)}" aria-expanded="${!fe}" title="${fe ? 'Abrir' : 'Fechar'} o grupo">${fe ? '▸' : '▾'}</button></td>
-          <td colspan="2"><div class="gn">${agrupar === 'objetivo' ? `<span style="width:10px;height:10px;border-radius:3px;background:${corObj(g.obj)}"></span>` : ''}${esc(g.nome)} <small>${g.ls.length} linha${g.ls.length === 1 ? '' : 's'}${pend ? ` · ${pend} a decidir` : ''}${agrupar === 'time' && g.ls[0].p.conteudo.origem?.responsavel ? ' · ' + esc(g.ls[0].p.conteudo.origem.responsavel) : ''}</small></div></td>
-          <td class="n">${fm(g.A)}</td><td class="n">${fm(g.B)}</td><td class="n">${dltHtml(g.B, g.A)}</td>
-          <td colspan="2"><div class="row" style="flex-wrap:nowrap"><span class="qb"><button data-gm="-10" data-g="${esc(g.nome)}" title="Reduzir 10% em todas as linhas ligadas do grupo">−10%</button><button data-gm="-5" data-g="${esc(g.nome)}">−5%</button></span>${pend ? `<button class="btn sm" data-gap="${esc(g.nome)}" title="Aprovar pelo valor pedido as linhas ainda sem decisão">Aprovar ${pend} a decidir</button>` : ''}</div></td></tr>
-        ${fe ? '' : g.ls.map(r => linhaRev(r)).join('')}`;
-      }).join('') || `<tr><td colspan="8" class="empty" style="text-align:center;padding:30px">Nenhuma linha com esse filtro.</td></tr>`}</tbody>
-      <tfoot><tr class="gh"><td></td><td colspan="2">Total ${vis.length !== ls.length ? 'filtrado' : ''}</td><td class="n">${fm(vis.reduce((s, r) => s + r.A, 0))}</td><td class="n">${fm(vis.reduce((s, r) => s + efetivo(r), 0))}</td><td class="n">${dltHtml(vis.reduce((s, r) => s + efetivo(r), 0), vis.reduce((s, r) => s + r.A, 0))}</td><td colspan="2"></td></tr></tfoot>
+        return `<tr class="gh"><td colspan="${1 + antes.length}"><div class="gn"><button class="tg" data-tg="${esc(g.nome)}" aria-expanded="${!fe}" title="${fe ? 'Abrir' : 'Fechar'} o grupo">${fe ? '▸' : '▾'}</button>${agrupar === 'objetivo' ? `<span style="width:10px;height:10px;border-radius:3px;background:${g.obj ? corObj(g.obj) : 'var(--faint)'}"></span>` : ''}${esc(g.nome)} <small>${g.ls.length} despesa${g.ls.length === 1 ? '' : 's'}${pend ? ` · ${pend} a decidir` : ''}${agrupar === 'time' && g.ls[0].p.conteudo.origem?.responsavel ? ' · ' + esc(g.ls[0].p.conteudo.origem.responsavel) : ''}</small></div></td>
+          <td class="n">${fm(g.A)}</td>${depA.map(() => '<td></td>').join('')}
+          <td><div class="row" style="flex-wrap:nowrap;gap:6px">${pend ? `<button class="btn sm" data-gap="${esc(g.nome)}" title="Aprovar pelo valor pedido as despesas ainda sem decisão">✓ Aprovar ${pend} a decidir</button>` : ''}<span class="qb"><button data-gm="-10" data-g="${esc(g.nome)}" title="Reduzir 10% em todas as despesas aprovadas do grupo">−10% no grupo</button></span></div></td>
+          <td class="n">${fm(g.B)}</td><td class="n">${dltHtml(g.B, g.A)}</td>${fim.map(() => '<td></td>').join('')}</tr>
+        ${fe ? '' : g.ls.map(linha).join('')}`;
+      }).join('') || `<tr><td colspan="${nCols}" class="empty" style="text-align:center;padding:30px">Nenhuma despesa com esse filtro.</td></tr>`}</tbody>
+      <tfoot><tr class="gh"><td colspan="${1 + antes.length}">Total ${vis.length !== ls.length ? 'filtrado' : ''}</td><td class="n">${fm(somaA)}</td>${depA.map(() => '<td></td>').join('')}<td></td><td class="n">${fm(somaB)}</td><td class="n">${dltHtml(somaB, somaA)}</td>${fim.map(() => '<td></td>').join('')}</tr></tfoot>
     </table></div></div>
-    <p class="small muted">Dica: digite o valor revisado e tecle Enter para ir à próxima linha. Aceita “480 mil”, “1,2 mi”, “-15%” ou “+10%”. Clique no nome da linha para ver a justificativa e comentar.</p>`;
+    <p class="small muted">Decida na própria linha. Em Ajustar, digite o valor revisado e tecle Enter para ir à próxima despesa: aceita “480 mil”, “1,2 mi”, “-15%” ou “+10%”. O nome da despesa abre os detalhes, com a justificativa e os campos do sistema de origem.</p>`;
   $$('[data-f]', el).forEach(x => x.onclick = () => { filtro = x.dataset.f; render(); });
   $('#rAgr').onchange = e => { agrupar = e.target.value; fechados = new Set(); render(); };
+  $('#rCols').onclick = () => menuColunas(cols);
   const bi = $('#rBusca'); bi.oninput = () => { busca = bi.value; const p = bi.selectionStart; render(); const n = $('#rBusca'); n.focus(); n.setSelectionRange(p, p); };
   $$('[data-tg]', el).forEach(x => x.onclick = () => { const n = x.dataset.tg; fechados.has(n) ? fechados.delete(n) : fechados.add(n); render(); });
   const porKey = new Map(ls.map(r => [r.key, r]));
-  $$('[data-gm]', el).forEach(x => x.onclick = () => { const g = grupos.find(y => y.nome === x.dataset.g), f = 1 + (+x.dataset.gm) / 100; mudar(() => g.ls.filter(r => r.d.on).forEach(r => { r.d.B = Math.round(r.d.B * f / 100) * 100; r.d.tocado = true; }), { msg: `${x.dataset.gm}% em ${g.nome}.` }); });
-  $$('[data-gap]', el).forEach(x => x.onclick = () => { const g = grupos.find(y => y.nome === x.dataset.gap); mudar(() => g.ls.filter(r => situacao(r) === 'pendente').forEach(r => { r.d.tocado = true; }), { msg: `Linhas de ${g.nome} aprovadas.` }); });
-  $$('[data-sw]', el).forEach(x => x.onclick = () => { const r = porKey.get(x.dataset.sw); mudar(() => { r.d.on = !r.d.on; r.d.tocado = true; if (r.d.on && r.d.B === 0) r.d.B = r.A; }); });
-  $$('[data-q]', el).forEach(x => x.onclick = () => { const r = porKey.get(x.dataset.k), q = x.dataset.q; mudar(() => { r.d.tocado = true; r.d.on = true; if (q === 'ok') { r.d.st = ''; } else if (q === 'reset') { r.d.B = r.A; r.d.st = ''; } else r.d.B = Math.max(0, Math.round(r.d.B * (1 + +q / 100) / 100) * 100); }); });
+  $$('[data-gm]', el).forEach(x => x.onclick = () => { const g = grupos.find(y => y.nome === x.dataset.g), f = 1 + (+x.dataset.gm) / 100; mudar(() => g.ls.filter(r => r.d.on && r.d.st !== 'espera').forEach(r => { r.d.B = Math.round(r.d.B * f / 100) * 100; r.d.tocado = true; }), { msg: `${x.dataset.gm}% em ${g.nome}.` }); });
+  $$('[data-gap]', el).forEach(x => x.onclick = () => { const g = grupos.find(y => y.nome === x.dataset.gap); mudar(() => g.ls.filter(r => situacao(r) === 'pendente').forEach(r => { r.d.tocado = true; }), { msg: `Despesas de ${g.nome} aprovadas.` }); });
+  $$('[data-dec]', el).forEach(x => x.onclick = () => {
+    const r = porKey.get(x.dataset.k), k = x.dataset.dec;
+    mudar(() => {
+      r.d.tocado = true;
+      if (k === 'aprovado') { r.d.on = true; r.d.st = ''; r.d.B = r.A; }
+      if (k === 'ajustado') { r.d.on = true; r.d.st = ''; if (r.d.B === r.A || !r.d.B) r.d.B = Math.round(r.A * 0.9 / 100) * 100; }
+      if (k === 'espera') { r.d.on = true; r.d.st = 'espera'; if (!r.d.B) r.d.B = r.A; }
+      if (k === 'cortado') { r.d.on = false; r.d.st = ''; }
+    }, { msg: k === 'ajustado' ? 'Sugeri −10%. Digite o valor revisado.' : '' });
+    if (k === 'ajustado') { const i = $(`.ins-b[data-k="${CSS.escape(r.key)}"]`); i?.focus(); i?.select(); }
+  });
+  $$('[data-q]', el).forEach(x => x.onclick = () => { const r = porKey.get(x.dataset.k), q = x.dataset.q; mudar(() => { r.d.tocado = true; if (q === 'reset') { r.d.B = r.A; } else r.d.B = Math.max(0, Math.round(r.d.B * (1 + +q / 100) / 100) * 100); }); });
   $$('.ins-b', el).forEach((x, i, todos) => {
     x.onfocus = () => x.select();
-    const aplicar = () => { const r = porKey.get(x.dataset.k), v = interpretarB(x.value, r); if (v == null) { x.value = fm(r.d.B).replace('R$', '').trim(); return toast('Não entendi o valor. Use “480 mil”, “1,2 mi”, “-15%”.'); } if (v === r.d.B && r.d.tocado) return; mudar(() => { r.d.B = v; r.d.tocado = true; r.d.on = v > 0 || r.d.on; }, { rend: false }); return true; };
+    const aplicar = () => { const r = porKey.get(x.dataset.k), v = interpretarB(x.value, r); if (v == null) { x.value = fm(r.d.B).replace('R$', '').trim(); return toast('Não entendi o valor. Use “480 mil”, “1,2 mi”, “-15%”.'); } if (v === r.d.B && r.d.tocado) return; mudar(() => { r.d.B = v; r.d.tocado = true; if (v === 0) r.d.on = false; }, { rend: false }); return true; };
     x.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const k = todos[i + 1]?.dataset.k; aplicar(); render(); if (k) { const n = $(`.ins-b[data-k="${CSS.escape(k)}"]`); n?.focus(); } } if (e.key === 'Escape') { x.blur(); render(); } };
     x.onchange = () => { if (aplicar()) render(); };
   });
+  $$('[data-com]', el).forEach(x => { x.onchange = () => { const r = porKey.get(x.dataset.com); mudar(() => { r.d.com = clamp(x.value.trim(), 400); }, { rend: false }); }; x.onkeydown = e => { if (e.key === 'Enter') x.blur(); }; });
   $$('[data-det]', el).forEach(x => x.onclick = () => detalhe(x.dataset.det));
   $$('[data-obj]', el).forEach(x => x.onchange = () => { const r = porKey.get(x.dataset.obj); mudar(() => { r.d.obj = x.value; }, { msg: `“${r.desc}” agora em ${nomeObj(x.value)}.` }); });
 }
@@ -741,45 +823,24 @@ function interpretarB(txt, r) {
 function selObj(r) {
   return `<select class="objsel ${r.d.obj ? '' : 'sem'}" data-obj="${esc(r.key)}" title="Objetivo estratégico desta despesa" aria-label="Objetivo estratégico de ${esc(r.desc)}"${r.d.obj ? ` style="color:${corObj(r.d.obj)};border-color:${corObj(r.d.obj)}"` : ''}><option value="">sem objetivo</option>${db.objetivos.map(o => `<option value="${o.id}" ${o.id === r.d.obj ? 'selected' : ''}>◆ ${esc(o.nome)}</option>`).join('')}</select>`;
 }
-function linhaRev(r) {
-  const s = situacao(r), B = r.d.B;
-  return `<tr class="ln ${r.d.on ? '' : 'off'}"><td><button class="sw" role="switch" aria-checked="${r.d.on}" aria-label="Ligar ou desligar ${esc(r.desc)}" data-sw="${esc(r.key)}"></button></td>
-    <td class="ds"><b data-det="${esc(r.key)}">${esc(r.desc)}</b><div class="meta">${agrupar !== 'time' ? `<span class="chip">${esc(r.time)}</span>` : ''}${db.objetivos?.length ? selObj(r) : ''}${chipsLinha(r)}</div></td>
-    <td class="muted small cat" title="${esc(r.cat)}">${esc(r.cat)}<br><span class="faint">${r.nat}</span></td>
-    <td class="n">${fm(r.A)}${r.ant ? `<div class="small faint" title="Ano anterior: ${fm(r.ant)}">${pctTxtD(r.A, r.ant)} s/ ano ant.</div>` : ''}</td>
-    <td class="n"><input class="ins-b ${B !== r.A ? 'mud' : ''}" data-k="${esc(r.key)}" value="${esc(fm(B).replace('R$', '').trim())}" aria-label="Valor revisado de ${esc(r.desc)}" ${r.d.on ? '' : 'disabled'}></td>
-    <td class="n">${dltHtml(efetivo(r), r.A)}</td>
-    <td><span class="qb"><button data-q="-10" data-k="${esc(r.key)}" title="Reduzir 10%">−10%</button><button data-q="10" data-k="${esc(r.key)}" title="Aumentar 10%">+10%</button>${B !== r.A ? `<button data-q="reset" data-k="${esc(r.key)}" title="Voltar ao valor pedido">↺</button>` : ''}${s === 'pendente' ? `<button data-q="ok" data-k="${esc(r.key)}" title="Aprovar pelo valor pedido" style="color:var(--ok)">✓ Aprovar</button>` : ''}</span></td>
-    <td>${stBtn(r)}</td></tr>`;
-}
+// Detalhes da despesa: leitura, objetivo e comentário. A decisão fica na linha.
 function detalhe(key) {
   const ls = linhas(), r = ls.find(x => x.key === key); if (!r) return;
   const { ord } = linhaDagua(ls), pos = ord.findIndex(x => x.key === key);
-  const ex = r.extras.map(k => `<tr><td class="code">${esc(k)}</td><td class="code">${esc(typeof r.l[k] === 'object' ? JSON.stringify(r.l[k]) : r.l[k])}</td></tr>`).join('');
+  const ex = r.extras.map(k => `<tr><td class="code">${esc(k)}</td><td class="code">${esc(valTxt(r.l[k]))}</td></tr>`).join('');
   const s = situacao(r);
-  const d = modal(`<div class="mh"><div><h2>${esc(r.desc)}</h2><div class="small muted">${esc(r.time)} · ${esc(r.cat)} · ${r.nat}${r.l.id ? ` · <span class="code">${esc(r.l.id)}</span>` : ''}</div></div><span class="grow"></span><button class="btn ghost" data-x>Fechar</button></div>
+  const d = modal(`<div class="mh"><div><h2>${esc(r.desc)}</h2><div class="small muted">${esc(r.time)} · ${esc(r.cat)} · ${r.nat}${r.l.id ? ` · <span class="code">${esc(r.l.id)}</span>` : ''}</div></div><span class="grow"></span><span class="st ${s}">${NOME_ST[s]}</span><button class="btn ghost" data-x>Fechar</button></div>
     <div class="mb">
       <div class="inss" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">${cardLeitura({ k: 'Solicitado (A)', v: fm(r.A), s: r.ant ? `Ano anterior ${fc(r.ant)} · ${pctTxtD(r.A, r.ant)}` : 'Sem dado do ano anterior' })}${cardLeitura({ k: 'Revisado (B)', v: fm(efetivo(r)), s: dltHtml(efetivo(r), r.A) + ' ' + (r.A ? pctTxtD(efetivo(r), r.A) : '') })}${cardLeitura({ k: 'Prioridade', v: pos >= 0 ? `${pos + 1}º` : '—', s: r.pt !== 99 ? `O time pôs em ${r.pt}º` : 'O time não indicou' })}</div>
-      <div class="field"><span>Decisão</span><div class="sg" id="dDec">${[['aprovado', 'Aprovar o pedido'], ['ajustado', 'Ajustar o valor'], ['espera', 'Em espera'], ['cortado', 'Cortar']].map(([k, n]) => `<button data-d="${k}" class="${s === k ? 'on' : ''}">${n}</button>`).join('')}</div></div>
-      ${db.objetivos?.length ? `<div class="field"><span>Objetivo estratégico</span><select class="sel" id="dObj"><option value="">Sem objetivo</option>${db.objetivos.map(o => `<option value="${o.id}" ${o.id === r.d.obj ? 'selected' : ''}>${esc(o.nome)}</option>`).join('')}</select></div>` : ''}
-      <div class="f2"><div class="field"><span>Valor revisado</span><input class="sin" id="dB" value="${esc(fm(r.d.B).replace('R$', '').trim())}"></div><div class="field"><span>Comentário para o time</span><input class="sin" id="dCom" value="${esc(r.d.com)}" placeholder="Por que esta decisão"></div></div>
-      <div class="field"><span>Justificativa do time</span><div style="font-size:13px">${r.just ? esc(r.just) : '<span class="faint">O time não justificou esta linha.</span>'}</div></div>
+      <div class="field"><span>Justificativa do time</span><div style="font-size:13px">${r.just ? esc(r.just) : '<span class="faint">O time não justificou esta despesa.</span>'}</div></div>
       <div class="dl">${[['Fornecedor', r.forn], ['Iniciativa', r.ini], ['Centro de custo', r.cc], ['Tipo', r.tipo], ['Obrigatório', r.obrig ? 'Sim, o time marcou como não cortável' : ''], ['Arquivo', r.p.arquivo]].filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span>${esc(v)}</div>`).join('')}</div>
-      ${ex ? `<div class="pres"><div class="small muted" style="margin-bottom:6px"><b>Campos do sistema de origem</b> · não usados nas telas, voltam idênticos no exportado</div><table>${ex}</table></div>` : ''}
+      <div class="f2" style="margin-top:14px">${db.objetivos?.length ? `<div class="field"><span>Objetivo estratégico</span><select class="sel" id="dObj"><option value="">Sem objetivo</option>${db.objetivos.map(o => `<option value="${o.id}" ${o.id === r.d.obj ? 'selected' : ''}>${esc(o.nome)}</option>`).join('')}</select></div>` : ''}<div class="field"><span>Comentário para o time</span><input class="sin" id="dCom" value="${esc(r.d.com)}" placeholder="Por que esta decisão"></div></div>
+      ${ex ? `<details class="pres"><summary><b>Campos do sistema de origem</b> <span class="muted">· ${r.extras.length} campo${r.extras.length === 1 ? '' : 's'} não usado${r.extras.length === 1 ? '' : 's'} nas telas, que voltam idênticos no exportado</span></summary><table style="margin-top:8px">${ex}</table></details>` : ''}
     </div>
-    <div class="mf"><button class="btn" data-x>Cancelar</button><button class="btn pri" id="dOk">Salvar decisão</button></div>`, 'wide');
-  let dec = s === 'pendente' ? '' : s;
-  $$('[data-x]', d).forEach(b => b.onclick = fecharModal);
-  $$('#dDec [data-d]', d).forEach(b => b.onclick = () => { dec = b.dataset.d; $$('#dDec [data-d]', d).forEach(y => y.classList.toggle('on', y === b)); if (dec === 'aprovado') $('#dB', d).value = fm(r.A).replace('R$', '').trim(); if (dec === 'ajustado') $('#dB', d).focus(); });
-  $('#dOk', d).onclick = () => {
-    const v = interpretarB($('#dB', d).value, r); if (v == null) return toast('Valor revisado inválido.');
-    mudar(() => {
-      r.d.com = clamp($('#dCom', d).value, 400); r.d.tocado = true; if ($('#dObj', d)) r.d.obj = $('#dObj', d).value; r.d.st = dec === 'espera' ? 'espera' : '';
-      if (dec === 'cortado') { r.d.on = false; } else { r.d.on = true; r.d.B = dec === 'aprovado' ? r.A : v; }
-      if (!dec && v !== r.A) r.d.B = v;
-    });
-    fecharModal();
-  };
+    <div class="mf"><span class="small muted grow">A decisão (aprovar, ajustar, em espera, reprovar) fica na linha da tela Decidir.</span><button class="btn pri" data-x>Fechar</button></div>`, 'wide');
+  const guardar = () => { const com = clamp($('#dCom', d).value.trim(), 400), obj = $('#dObj', d)?.value; if (com !== r.d.com || (obj !== undefined && obj !== r.d.obj)) mudar(() => { r.d.com = com; if (obj !== undefined) r.d.obj = obj; }); };
+  $$('[data-x]', d).forEach(b => b.onclick = () => { guardar(); fecharModal(); });
+  d.addEventListener('close', guardar, { once: true });
 }
 
 /* --- Prioridades --- */
@@ -799,11 +860,11 @@ function vPrioridades(el, ls) {
         ${!teto ? `<div class="banner">Sem orçamento definido: a ordem vai no arquivo exportado. Para ver a linha d'água, defina o orçamento. <button class="btn sm" id="pTeto">Definir (opcional)</button></div>` : ''}
         <ol class="pl" id="pl">${ord.slice(0, corte).map(item).join('')}</ol>
         ${corte < ord.length ? `<div class="agua">Linha d'água · orçamento ${fc(teto)} · abaixo ficam ${fc(foraSoma)}</div><ol class="pl" id="pl2">${ord.slice(corte).map((r, j) => item(r, corte + j)).join('')}</ol>` : teto ? `<div class="agua" style="color:var(--ok)">Tudo cabe no orçamento · folga de ${fc(teto - (ord.at(-1)?.acum || 0))}</div>` : ''}
-        ${deslig.length ? `<p class="lbl" style="margin-top:18px">Desligadas ou em espera · ${deslig.length}</p><ol class="pl">${deslig.map(r => `<li class="fora" style="grid-template-columns:1fr auto auto"><div class="t"><b>${esc(r.desc)}</b><span>${esc(r.time)} · pedido ${fc(r.A)} · ${NOME_ST[situacao(r)].toLowerCase()}</span></div><span></span><button class="btn sm" data-lig="${esc(r.key)}">Religar</button></li>`).join('')}</ol>` : ''}
+        ${deslig.length ? `<p class="lbl" style="margin-top:18px">Reprovadas ou em espera · ${deslig.length}</p><ol class="pl">${deslig.map(r => `<li class="fora" style="grid-template-columns:1fr auto auto"><div class="t"><b>${esc(r.desc)}</b><span>${esc(r.time)} · pedido ${fc(r.A)} · ${NOME_ST[situacao(r)].toLowerCase()}</span></div><span></span><button class="btn sm" data-lig="${esc(r.key)}">Religar</button></li>`).join('')}</ol>` : ''}
       </div>
       <div><div class="card" style="position:sticky;top:160px"><p class="lbl">Fechar a conta</p>
         ${corte < ord.length ? `<p style="margin:0 0 10px">Abaixo da linha d'água estão <b>${ord.length - corte}</b> linha${ord.length - corte === 1 ? '' : 's'}, somando <b>${fm(foraSoma)}</b>.</p>
-          <button class="btn pri" id="pCortar" style="width:100%;justify-content:center">Desligar tudo abaixo da linha</button>
+          <button class="btn pri" id="pCortar" style="width:100%;justify-content:center">Reprovar tudo abaixo da linha</button>
           <p class="small muted">Ou reduza linhas acima dela na Revisão: cada real cortado acima faz a linha descer.</p>
           ${ord.slice(corte).some(r => r.obrig) ? '<p class="small latec">Há linhas obrigatórias abaixo da linha d\'água. Suba-as antes de cortar.</p>' : ''}`
         : `<p style="margin:0" class="small muted">${teto ? 'Tudo que está ligado cabe no orçamento.' : 'Sem orçamento definido.'}</p>`}
@@ -812,7 +873,7 @@ function vPrioridades(el, ls) {
     </div>`;
   if ($('#pTeto')) $('#pTeto').onclick = editarTeto;
   $('#pReset').onclick = () => mudar(() => { db.ordem = []; }, { msg: 'Ordem sugerida aplicada.' });
-  if ($('#pCortar')) $('#pCortar').onclick = () => { const sel = ord.slice(corte).filter(r => !r.obrig); mudar(() => sel.forEach(r => { r.d.on = false; r.d.tocado = true; }), { msg: `${sel.length} linhas desligadas.` }); };
+  if ($('#pCortar')) $('#pCortar').onclick = () => { const sel = ord.slice(corte).filter(r => !r.obrig); mudar(() => sel.forEach(r => { r.d.on = false; r.d.tocado = true; }), { msg: `${sel.length} linhas reprovadas.` }); };
   $$('[data-lig]', el).forEach(b => b.onclick = () => { const r = ls.find(x => x.key === b.dataset.lig); mudar(() => { r.d.on = true; r.d.st = ''; if (!r.d.B) r.d.B = r.A; }); });
   $$('[data-det]', el).forEach(b => b.onclick = () => detalhe(b.dataset.det));
   const mover = (k, para) => mudar(() => { const o = db.ordem.filter(x => x !== k); const i = Math.max(0, Math.min(o.length, para)); o.splice(i, 0, k); db.ordem = o; });
@@ -863,7 +924,7 @@ function vAB(el, ls) {
       ${cardLeitura({ k: 'A · Solicitado', v: fm(t.A), s: `${t.n} linhas de ${db.pedidos.length} times` })}
       ${cardLeitura({ hi: true, k: 'B · Revisado pela executiva', v: fm(t.B), s: db.teto.total ? (t.B > db.teto.total ? `<b>${fc(t.B - db.teto.total)}</b> acima do orçamento` : `Cabe no orçamento, folga de <b>${fc(db.teto.total - t.B)}</b>`) : 'Sem orçamento definido' })}
       ${cardLeitura({ k: 'B − A', v: `<span class="${t.B < t.A ? 'latec' : t.B > t.A ? 'okc' : ''}">${t.B === t.A ? 'R$ 0' : sinal(t.B - t.A)}</span>`, s: `${pctTxtD(t.B, t.A) || 'sem mudança'} sobre o solicitado` })}
-      ${cardLeitura({ k: 'Linhas mudadas', v: `${mud.length}<span class="faint" style="font-size:15px"> / ${t.n}</span>`, s: `${ls.filter(r => situacao(r) === 'cortado').length} cortadas · ${ls.filter(r => situacao(r) === 'ajustado').length} ajustadas · ${ls.filter(r => situacao(r) === 'espera').length} em espera` })}
+      ${cardLeitura({ k: 'Linhas mudadas', v: `${mud.length}<span class="faint" style="font-size:15px"> / ${t.n}</span>`, s: `${ls.filter(r => situacao(r) === 'cortado').length} reprovadas · ${ls.filter(r => situacao(r) === 'ajustado').length} ajustadas · ${ls.filter(r => situacao(r) === 'espera').length} em espera` })}
     </div>
     <div class="card"><p class="lbl">Do solicitado ao revisado · ponte por time</p>${ponte(ls)}</div>
     <div class="card"><div class="row"><div class="sg">${DIMS.map(([k, n]) => `<button class="${dimAB === k ? 'on' : ''}" data-d="${k}">${n}</button>`).join('')}</div><span class="grow"></span><button class="btn sm" id="abCsv">Baixar CSV</button></div>
