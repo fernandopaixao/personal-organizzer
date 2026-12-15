@@ -1601,14 +1601,13 @@ function chaves(p, ls) {
   return ls.map((l, i) => { const id = l && l.id != null ? String(l.id) : `#${i + 1}`; const n = (vistos.get(id) || 0) + 1; vistos.set(id, n); return p.timeId + '|' + id + (n > 1 ? '~' + n : ''); });
 }
 // Orçado no ano anterior (ponto de partida): por time, o que quem revisa digitou ou o orcadoAnoAnterior do pedido;
-// no total, o valor digitado ou, sem ele, a soma dos times. Em centavos; null quando não há.
+// no total, a soma dos times. Em centavos; null quando não há.
 function partidaTime(p) {
   const d = (db.partidaTime || {})[p.timeId]; if (d != null) return d;
   const v = p.ehPlano ? null : cent(p.conteudo.orcadoAnoAnterior); return v == null || v < 0 ? null : v;
 }
 function partidaTotal(soTime) {
   if (soTime) { const p = db.pedidos.find(x => x.timeId === soTime); return p ? partidaTime(p) : null; }
-  if (db.partida) return db.partida;
   const vs = db.pedidos.map(partidaTime).filter(v => v != null); return vs.length ? vs.reduce((s, v) => s + v, 0) : null;
 }
 const varAnt = (v, a) => a ? `${v >= a ? '+' : '−'}${Math.abs((v / a - 1) * 100).toFixed(1).replace('.', ',').replace(',0', '')}% sobre ${db.exercicio - 1}` : '';
@@ -2388,15 +2387,10 @@ function vPreparar(el, ls) {
   el.innerHTML = `<div class="ex-c">
     <div>
       <div class="card"><div class="row"><h2>1 · Pedidos recebidos</h2><span class="grow"></span><button class="btn sm" id="pImp">Importar mais</button></div>
-        <p class="small muted" style="margin:2px 0 12px">${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} pediram <b>${fm(t.A)}</b> em ${t.n} linhas para ${db.exercicio}.</p>
-        <table class="t"><tr><th>Time</th><th>Responsável</th><th class="n">Linhas</th><th class="n">Solicitado</th><th>Enviado</th></tr>
-        ${agrupado(ls, 'time').sort((a, b) => b.A - a.A).map(g => { const p = g.ls[0].p; return `<tr><td><b>${esc(g.nome)}</b></td><td class="muted">${esc(p.conteudo.origem?.responsavel || '')}</td><td class="n">${g.ls.length}</td><td class="n">${fm(g.A)}</td><td class="small muted">${p.conteudo.origem?.enviadoEm ? fmtData(p.conteudo.origem.enviadoEm) : fmtData(p.importadoEm)}</td></tr>`; }).join('')}</table></div>
-      <div class="card"><h2>Orçado em ${db.exercicio - 1} · ponto de partida <span class="chip">opcional</span></h2>
-        <p class="small muted" style="margin:2px 0 12px">O total orçado no ano anterior, para comparar com o que os times pedem e com o que você revisa para ${db.exercicio}. Em branco, vale a soma dos times.</p>
-        <div class="field"><span>Total orçado em ${db.exercicio - 1}</span><input class="sin" id="pPt" value="${v(db.partida)}" placeholder="${(() => { const s = db.partida ? 0 : partidaTotal(); return s ? 'soma dos times: ' + v(s) : 'ex.: 7,8 mi'; })()}"></div>
-        <table class="t" style="margin-top:4px"><tr><th>Time</th><th class="n">Orçado ${db.exercicio - 1}</th><th class="n">Solicitado ${db.exercicio}</th><th class="n">Revisado ${db.exercicio}</th></tr>
-        ${agrupado(ls, 'time').sort((a, b) => a.nome.localeCompare(b.nome)).map(g => { const p = g.ls[0].p, pt = partidaTime(p); return `<tr><td>${esc(g.nome)}</td><td class="n"><input class="sin" data-pt="${esc(p.timeId)}" value="${v(pt)}" placeholder="—" style="text-align:right;max-width:130px" aria-label="Orçado ${db.exercicio - 1} de ${esc(g.nome)}"></td><td class="n">${fm(g.A)}${pt ? `<div class="small ${g.A > pt ? 'latec' : 'okc'}">${varAnt(g.A, pt).replace(/ sobre.*/, '')}</div>` : ''}</td><td class="n">${fm(g.B)}${pt ? `<div class="small ${g.B > pt ? 'latec' : 'okc'}">${varAnt(g.B, pt).replace(/ sobre.*/, '')}</div>` : ''}</td></tr>`; }).join('')}
-        ${partidaTotal() ? `<tr class="tot"><td>Total</td><td class="n">${fm(partidaTotal())}</td><td class="n">${fm(t.A)}<div class="small">${varAnt(t.A, partidaTotal()).replace(/ sobre.*/, '')}</div></td><td class="n">${fm(t.B)}<div class="small">${varAnt(t.B, partidaTotal()).replace(/ sobre.*/, '')}</div></td></tr>` : ''}</table></div>
+        <p class="small muted" style="margin:2px 0 12px">${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} pediram <b>${fm(t.A)}</b> em ${t.n} linhas para ${db.exercicio}. Na coluna <b>Orçado ${db.exercicio - 1}</b> (opcional), o orçamento que cada time teve no ano anterior: o total é a soma, e a comparação aparece no topo, no Comparar A-B e no resumo.</p>
+        <table class="t"><tr><th>Time</th><th class="n">Linhas</th><th class="n" title="Opcional: o orçamento que o time teve no ano anterior, para comparar">Orçado ${db.exercicio - 1}</th><th class="n">Solicitado ${db.exercicio}</th><th>Enviado</th></tr>
+        ${agrupado(ls, 'time').sort((a, b) => b.A - a.A).map(g => { const p = g.ls[0].p, pt = partidaTime(p); return `<tr><td><b>${esc(g.nome)}</b>${g.ls[0].respTime ? `<div class="small muted">${esc(g.ls[0].respTime)}</div>` : ''}</td><td class="n">${g.ls.length}</td><td class="n"><input class="sin" data-pt="${esc(p.timeId)}" value="${v(pt)}" placeholder="—" style="text-align:right;max-width:120px" aria-label="Orçado ${db.exercicio - 1} de ${esc(g.nome)}"></td><td class="n">${fm(g.A)}${pt ? `<div class="small ${g.A > pt ? 'latec' : 'okc'}">${varAnt(g.A, pt).replace(/ sobre.*/, '')} sobre ${db.exercicio - 1}</div>` : ''}</td><td class="small muted">${p.conteudo.origem?.enviadoEm ? fmtData(p.conteudo.origem.enviadoEm) : fmtData(p.importadoEm)}</td></tr>`; }).join('')}
+        <tr class="tot"><td>Total</td><td class="n">${t.n}</td><td class="n">${partidaTotal() ? fm(partidaTotal()) : '—'}</td><td class="n">${fm(t.A)}${partidaTotal() ? `<div class="small">${varAnt(t.A, partidaTotal()).replace(/ sobre.*/, '')} sobre ${db.exercicio - 1}</div>` : ''}</td><td></td></tr></table></div>
       <div class="card"><h2>2 · Tamanho do orçamento <span class="chip">opcional</span></h2>
         <p class="small muted" style="margin:2px 0 12px">Com um orçamento definido, a ferramenta mostra quanto falta cortar e onde fica a linha d'água. Sem ele, a revisão funciona do mesmo jeito, comparando só o pedido com o revisado.</p>
         <button class="opt ${teto ? '' : 'on'}" id="pSem"><b>Revisar sem um orçamento definido</b><span>Decidir linha a linha e comparar A com B.</span></button>
@@ -2416,7 +2410,6 @@ function vPreparar(el, ls) {
     </div>
   </div>`;
   $('#pImp').onclick = abrirImportar;
-  $('#pPt').onchange = e => mudar(() => { db.partida = parseValor(e.target.value) || 0; });
   $$('[data-pt]', el).forEach(i => i.onchange = () => mudar(() => { db.partidaTime = db.partidaTime || {}; const c = parseValor(i.value); if (i.value.trim() === '') delete db.partidaTime[i.dataset.pt]; else db.partidaTime[i.dataset.pt] = c || 0; }));
   $('#pSem').onclick = () => { if (teto) mudar(() => { db.teto = { total: 0, opex: 0, capex: 0 }; }, { msg: 'Revisão sem orçamento definido.' }); };
   $('#pCom').onclick = () => { $('#pTetoF').classList.remove('hidden'); $('#pCom').classList.add('on'); $('#pSem').classList.remove('on'); $('#pTt').focus(); };

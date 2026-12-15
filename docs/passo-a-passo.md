@@ -302,7 +302,7 @@ Ferramenta: **Revisão de Orçamento** (`revisao_orcamento.html`, no pacote). De
 
 **A rodada (passos 1 a 6):**
 1. Abra `revisao_orcamento.html` e clique em **Importar os pedidos dos times** (ou arraste os arquivos para a janela). Confira o relatório: linhas lidas, avisos e campos preservados.
-2. **Preparar:** se quiser comparar com o ano anterior, preencha **Total orçado em 2026** (em branco, vale a soma dos times; corrija o valor de um time na tabela ao lado). Diga se há um orçamento disponível (opcional) e revise os objetivos estratégicos (opcionais; renomeie, junte, crie).
+2. **Preparar:** se quiser comparar com o ano anterior, preencha a coluna **Orçado 2026** na linha de cada time, em **Pedidos recebidos** (o total é a soma). Diga se há um orçamento disponível (opcional) e revise os objetivos estratégicos (opcionais; renomeie, junte, crie).
 3. **Visão geral:** comece pelos cartões de ação.
 4. **Decidir:** em cada linha, **Aprovar**, **Ajustar** (digite o valor ou "−15%" e tecle Enter para ir à próxima), **Em espera** ou **Reprovar**, e escreva o comentário ao lado. Use **Colunas** para escolher o que aparece na linha. O nome da despesa abre os detalhes. Para ver as linhas de cada grupo de orçamento juntas, escolha **Agrupar por › Grupo de orçamento**; para corrigir o nome do grupo ou quem responde por ele, clique em **✎ Nome e responsável** no cabeçalho do grupo (agrupado por time, **✎ Responsável** troca o responsável do time).
 5. **Priorizar** (se houver orçamento) e **Comparar A-B**.

@@ -121,7 +121,7 @@ Ver [`exemplos/orcamento/pedidos/`](exemplos/orcamento/pedidos/) (um arquivo por
 
 `orcamentoDisponivel` é `null` quando a revisão foi feita sem orçamento definido (ele é opcional).
 
-`orcadoAnoAnterior` (ponto de partida) é `null` quando ninguém informou o orçado do ano anterior; senão traz `{ ano, total, solicitado, revisado, porTime: [{ time, timeId, orcado, solicitado, revisado }] }`. O `total` é o valor que quem revisa digitou ou, sem ele, a soma do `orcadoAnoAnterior` dos pedidos (que quem revisa também pode corrigir por time).
+`orcadoAnoAnterior` (ponto de partida) é `null` quando ninguém informou o orçado do ano anterior; senão traz `{ ano, total, solicitado, revisado, porTime: [{ time, timeId, orcado, solicitado, revisado }] }`. O `total` é a soma do orçado de cada time: o `orcadoAnoAnterior` do pedido ou o valor que quem revisa digitou na linha do time.
 
 Cada item de `pedidos` pode trazer `responsavelRevisado`: só quando quem revisa trocou o responsável do time (o `origem.responsavel` do pedido continua como chegou).
 

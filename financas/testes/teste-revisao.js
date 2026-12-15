@@ -47,16 +47,16 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   console.log('Orçado 2026 (ponto de partida) contra solicitado e revisado 2027');
   ok(await p.evaluate(() => partidaTotal() === 717000000), 'o total orçado em 2026 vem da soma do orcadoAnoAnterior dos pedidos (R$ 7.170.000)');
   ok(/Orçado 2026/.test(await p.textContent('#topo')), 'a barra do topo mostra o orçado 2026 ao lado do solicitado e do revisado');
-  ok(await p.$$eval('[data-pt]', is => is.length) === 5, 'Preparar traz o orçado 2026 de cada time, editável');
-  await p.fill('#pPt', '7,5 mi'); await p.press('#pPt', 'Tab'); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => partidaTotal() === 750000000), 'o total digitado vale no lugar da soma dos times');
+  ok(await p.$$eval('[data-pt]', is => is.length) === 5, 'Preparar traz o orçado 2026 na linha de cada time, editável');
+  await p.fill('[data-pt="pagamentos"]', '1,4 mi'); await p.press('[data-pt="pagamentos"]', 'Tab'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => partidaTotal() === 747000000), 'o orçado 2026 fica na linha de cada time; corrigir um time muda o total (soma)');
   const oa = await p.evaluate(() => montarSaida().revisao.orcadoAnoAnterior);
-  ok(oa && oa.ano === 2026 && oa.total === 7500000 && oa.solicitado === 8490000 && oa.porTime.length === 5, 'o exportado traz o orçado 2026, o solicitado e o revisado, também por time');
-  ok(await p.evaluate(() => montarSaida('pagamentos').revisao.orcadoAnoAnterior.total) === 1100000, 'no arquivo do time, o orçado 2026 é o do time');
+  ok(oa && oa.ano === 2026 && oa.total === 7470000 && oa.solicitado === 8490000 && oa.porTime.length === 5, 'o exportado traz o orçado 2026, o solicitado e o revisado, também por time');
+  ok(await p.evaluate(() => montarSaida('pagamentos').revisao.orcadoAnoAnterior.total) === 1400000, 'no arquivo do time, o orçado 2026 é o do time');
   await p.click('.nv[data-v="ab"]').catch(() => {});
   ok(/Orçado 2026 → solicitado e revisado 2027/.test(await p.evaluate(() => { const d = document.createElement('div'); vAB(d, linhas()); return d.textContent; })), 'Comparar A-B mostra orçado 2026 → solicitado e revisado 2027');
   ok(/sobre o total orçado em 2026/.test(await p.evaluate(() => montarApresentacao())), 'o resumo executivo compara o total com o orçado em 2026');
-  await p.evaluate(() => mudar(() => { db.partida = 0; }));
+  await p.evaluate(() => mudar(() => { delete db.partidaTime.pagamentos; }));
 
   console.log('Para que serve, em cada passo');
   const passos = await p.evaluate(() => PASSOS.map(x => x[0]));
