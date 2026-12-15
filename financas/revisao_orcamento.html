@@ -1920,8 +1920,17 @@ function montarApresentacao(fonte = 'revisado') {
   const dados = {
     temObj, cores: Object.fromEntries((db.objetivos || []).map(o => [o.nome, corObj(o.id)])),
     ordemObj: (db.objetivos || []).map(o => o.nome),
-    l: ls.map(r => ({ d: r.desc, t: r.time, o: temObj ? nomeObj(r.d.obj) : '', n: r.nat === 'CAPEX' ? 'C' : 'O', v: val(r), c: r.obrig ? 1 : 0, ct: r.cat })).filter(x => x.v > 0)
+    l: ls.map(r => ({ d: r.desc, t: r.time, o: temObj ? nomeObj(r.d.obj) : '', n: r.nat === 'CAPEX' ? 'C' : 'O', v: val(r), c: r.obrig ? 1 : 0, ct: r.cat, a: r.ant || 0 }))
   };
+  // Ano x ano: o ano anterior soma também as linhas que ficaram de fora (valor zero), senão o corte some da comparação.
+  dados.x = dados.l.filter(x => !(x.v > 0) && x.a > 0); dados.l = dados.l.filter(x => x.v > 0);
+  const anoAnt = /^\d{4}$/.test(String(db.exercicio)) ? String(db.exercicio - 1) : 'ano anterior';
+  dados.ano = anoAnt; dados.temAnt = dados.l.concat(dados.x).some(x => x.a > 0);
+  const antDe = f => dados.l.concat(dados.x).filter(f).reduce((s, x) => s + x.a, 0), totAnt = antDe(() => true);
+  const semAnt = dados.l.filter(x => !x.a).length;
+  // Comparação justa: só as despesas que já existiam (têm valor no ano anterior); as novas aparecem à parte.
+  const mesmas = f => dados.l.filter(x => x.a > 0 && f(x)).reduce((s, x) => s + x.v, 0), novas = dados.l.filter(x => !x.a).reduce((s, x) => s + x.v, 0);
+  const varTxt = (v, a) => a ? `${v >= a ? '▲' : '▼'} ${Math.abs(Math.round((v / a - 1) * 100))}% sobre ${anoAnt}` : '';
   const tot = dados.l.reduce((s, x) => s + x.v, 0), comp = dados.l.filter(x => x.c).reduce((s, x) => s + x.v, 0);
   const times = new Set(dados.l.map(x => x.t)).size;
   const titulo = fonte === 'final' ? 'Decisão final da empresa' : 'Revisão executiva';
@@ -1953,18 +1962,21 @@ header .tt b{display:block;font-size:46px;font-weight:650;letter-spacing:-.03em;
 .sg{display:inline-flex;background:var(--soft);border-radius:99px;padding:3px}.sg button{padding:6px 14px;border-radius:99px;font-size:12.5px;font-weight:600;color:var(--muted);transition:color .12s}.sg button:hover{color:var(--ink)}.sg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(12,23,51,.16)}
 .lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--muted);margin:0 0 8px;padding-bottom:14px;border-bottom:1px solid var(--line)}.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;vertical-align:-1px}.lg .h{margin-left:auto;color:var(--faint)}
 .hz{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 2px,transparent 2px 6px)}
-.rw{display:grid;grid-template-columns:14px minmax(190px,29%) minmax(0,1fr) 120px;align-items:center;gap:14px;padding:13px 8px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
+.rw{display:grid;grid-template-columns:14px minmax(190px,28%) minmax(0,1fr) 136px;align-items:center;gap:14px;padding:13px 8px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
 .rw:last-child{border-bottom:0}.rw:hover{background:#fafbfd}.rw.on{background:#f4f6fc;border-bottom-color:transparent}
 .rw .ch{color:var(--faint);font-size:9px;transition:transform .15s}.rw.on .ch{transform:rotate(90deg);color:var(--bv)}
-.rw .nm{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rw .nm small{display:block;font-weight:450;font-size:12px;color:var(--muted);margin-top:3px;padding-left:17px}
+.rw .nm{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rw .nm small{display:block;font-weight:450;font-size:12px;color:var(--muted);margin-top:3px;padding-left:17px;white-space:normal;line-height:1.4}
 .br{display:flex;height:24px;border-radius:5px;overflow:hidden;background:var(--soft)}.br>i{display:block;height:100%;position:relative}
 .br>i+i{box-shadow:-1.5px 0 0 #fff}
+.bw{position:relative}.mk{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 1.5px #fff}.mk:before{content:"";position:absolute;left:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px #fff}
+.yy{display:inline-block;font-style:normal;font-weight:600;color:var(--ink);white-space:nowrap}.rw .v .yy{display:block;font-size:11.5px;margin-top:2px}.lg .mki{width:2px;height:13px;border-radius:2px;background:var(--ink);margin:0 9px 0 4px;vertical-align:-2px}
+header .tt em{display:inline-block;font-style:normal;font-size:13px;font-weight:600;margin-top:10px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff}header .tt em i{font-style:normal;font-weight:450;color:rgba(255,255,255,.7)}
 .rw .v{text-align:right;font-variant-numeric:tabular-nums}.rw .v b{font-size:16px;font-weight:650;display:block;letter-spacing:-.01em}.rw .v small{font-size:12px;color:var(--muted)}
 .det{margin:0 0 14px;padding:18px 22px 12px 36px;background:#f4f6fc;border-radius:0 0 12px 12px}
 .det>b{font-size:14.5px}
 .sub{display:grid;grid-template-columns:minmax(120px,24%) minmax(0,1fr) 140px;gap:12px;align-items:center;padding:5px 0;font-size:13px}.sub .br{height:12px;border-radius:4px;background:#e6eaf4}.sub b{font-weight:550}.sub .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .ln{width:100%;border-collapse:collapse;font-size:13px;margin-top:14px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(12,23,51,.05)}.ln th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:650;padding:10px 14px;border-bottom:1px solid var(--line)}
-.ln td{padding:10px 14px;border-bottom:1px solid var(--line)}.ln td:first-child{font-weight:550}.ln td.n,.ln th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ln tr:last-child td{border-bottom:0}
+.ln td small{display:block;font-size:11.5px;color:var(--muted);font-weight:550}.ln td{padding:10px 14px;border-bottom:1px solid var(--line)}.ln td:first-child{font-weight:550}.ln td.n,.ln th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.ln tr:last-child td{border-bottom:0}
 .tag{display:inline-block;font-size:10.5px;font-weight:650;letter-spacing:.03em;padding:2px 8px;border-radius:99px;margin-left:8px;white-space:nowrap}.tag.c{background:var(--golds);color:var(--goldd)}.tag.O{background:#ebeefb;color:var(--bvd)}.tag.C{background:#e3f3f2;color:var(--capd)}
 .mx{width:100%;border-collapse:separate;border-spacing:5px;font-size:13px}.mx th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:center;padding:4px 4px 8px;vertical-align:bottom;line-height:1.3}.mx th.t{text-align:left}.mx th .sw{margin:0 0 6px}
 .mx td{text-align:center;border-radius:8px;padding:12px 6px 10px;font-variant-numeric:tabular-nums;font-weight:650;cursor:pointer;min-width:84px;transition:box-shadow .12s}.mx td.t{text-align:left;font-weight:600;cursor:default;background:none!important;padding-left:2px}
@@ -1982,7 +1994,7 @@ header .tt b{display:block;font-size:46px;font-weight:650;letter-spacing:-.03em;
 #tip{position:fixed;pointer-events:none;background:var(--navy);color:rgba(255,255,255,.86);border-radius:10px;padding:10px 14px;font-size:12.5px;line-height:1.5;box-shadow:0 12px 30px -6px rgba(12,23,51,.45);opacity:0;transition:opacity .1s;z-index:9;max-width:290px}#tip b{display:block;color:#fff;margin-bottom:2px}
 footer{font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:24px;padding-top:4px}footer span:last-child{white-space:nowrap;letter-spacing:.04em}
 .dica{position:fixed;bottom:16px;right:20px;font-size:12.5px;color:var(--muted);background:#fff;padding:8px 14px;border-radius:99px;box-shadow:var(--sh)}
-@media print{@page{size:1280px 1060px;margin:0}body{background:#f6f7fa;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;border-radius:0;box-shadow:none}.dica,#tip,.tb .sg,.lg .h{display:none}}`;
+@media print{@page{size:1280px 1130px;margin:0}body{background:#f6f7fa;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;border-radius:0;box-shadow:none}.dica,#tip,.tb .sg,.lg .h{display:none}}`;
   const js = `(()=>{const D=JSON.parse(document.getElementById('dados').textContent);const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fc=c=>{const r=c/100,a=Math.abs(r);return 'R$ '+(a>=1e6?(r/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':a>=1e3?Math.round(r/1e3).toLocaleString('pt-BR')+' mil':Math.round(r).toLocaleString('pt-BR'))};
@@ -1994,17 +2006,20 @@ const L=()=>D.l.filter(x=>!nat||x.n===nat);
 const soma=xs=>xs.reduce((s,x)=>s+x.v,0);
 const grupos=(xs,k)=>{const m=new Map();for(const x of xs){if(!m.has(x[k]))m.set(x[k],[]);m.get(x[k]).push(x)}return [...m].map(([nome,ls])=>({nome,ls,v:soma(ls)})).sort((a,b)=>(a.nome==='Sem objetivo')-(b.nome==='Sem objetivo')||b.v-a.v)};
 const corO=n=>D.cores[n]||'#aab0bf';
+const ALL=()=>D.l.concat(D.x||[]).filter(x=>!nat||x.n===nat);const ant=xs=>xs.reduce((s,x)=>s+(x.a||0),0);
+const cmp=xs=>({a:ant(xs),b:xs.filter(x=>x.a>0).reduce((s,x)=>s+x.v,0),n:xs.filter(x=>!x.a).reduce((s,x)=>s+x.v,0)});
+const vr=(v,a)=>a?(v>=a?'▲ ':'▼ ')+Math.abs(Math.round((v/a-1)*100))+'% sobre '+D.ano:'sem valor em '+D.ano;
 // Barra: OPEX compromisso | OPEX | CAPEX compromisso | CAPEX (larguras relativas a mx)
 function barra(ls,mx){const p=(f)=>soma(ls.filter(f));const seg=[['OPEX · compromissos já assumidos','var(--bvd)',p(x=>x.n==='O'&&x.c),1],['OPEX','var(--bv)',p(x=>x.n==='O'&&!x.c),0],['CAPEX · compromissos já assumidos','var(--capd)',p(x=>x.n==='C'&&x.c),1],['CAPEX','var(--cap)',p(x=>x.n==='C'&&!x.c),0]];
  return '<div class="br">'+seg.filter(s=>s[2]>0).map(s=>'<i class="'+(s[3]?'hz':'')+'" style="width:'+(s[2]/mx*100).toFixed(2)+'%;background-color:'+s[1]+'" data-tip="'+esc(s[0])+'|'+fm(s[2])+' · '+pc(s[2],soma(ls))+' desta barra"></i>').join('')+'</div>'}
-function linhasT(ls,outra){return '<table class="ln"><tr><th>Despesa</th><th>'+(outra==='o'?'Objetivo':'Time')+'</th><th>Categoria</th><th class="n">Valor</th><th class="n">% do orçamento</th></tr>'+ls.slice().sort((a,b)=>b.v-a.v).map(x=>'<tr><td>'+esc(x.d)+(x.c?'<span class="tag c">compromisso</span>':'')+'</td><td>'+esc(outra==='o'?x.o:x.t)+'</td><td>'+esc(x.ct)+'<span class="tag '+x.n+'">'+(x.n==='C'?'CAPEX':'OPEX')+'</span></td><td class="n">'+fm(x.v)+'</td><td class="n">'+pc(x.v,TOT)+'</td></tr>').join('')+'</table>'}
+function linhasT(ls,outra){return '<table class="ln"><tr><th>Despesa</th><th>'+(outra==='o'?'Objetivo':'Time')+'</th><th>Categoria</th>'+(D.temAnt?'<th class="n">'+esc(D.ano)+'</th>':'')+'<th class="n">Valor</th><th class="n">% do orçamento</th></tr>'+ls.slice().sort((a,b)=>b.v-a.v).map(x=>'<tr><td>'+esc(x.d)+(x.c?'<span class="tag c">compromisso</span>':'')+'</td><td>'+esc(outra==='o'?x.o:x.t)+'</td><td>'+esc(x.ct)+'<span class="tag '+x.n+'">'+(x.n==='C'?'CAPEX':'OPEX')+'</span></td>'+(D.temAnt?'<td class="n">'+(x.a?fm(x.a):'—')+'</td>':'')+'<td class="n">'+fm(x.v)+(D.temAnt?'<small>'+(x.a?vr(x.v,x.a).replace(' sobre '+D.ano,''):'nova')+'</small>':'')+'</td><td class="n">'+pc(x.v,TOT)+'</td></tr>').join('')+'</table>'}
 function detalhe(g,k){const outra=k==='o'?'t':'o';const sub=D.temObj?grupos(g.ls,outra):[];const mx=Math.max(1,...sub.map(s=>s.v));
  return '<div class="det">'+(sub.length?sub.map(s=>'<div class="sub"><b>'+(outra==='o'?'<span class="sw" style="background:'+corO(s.nome)+'"></span>':'')+esc(s.nome)+'</b>'+barra(s.ls,mx)+'<span class="v">'+fm(s.v)+' · '+pc(s.v,g.v)+'</span></div>').join(''):'')+linhasT(g.ls,D.temObj?outra:'t')+'</div>'}
-function vBarras(k){const gs=grupos(L(),k),mx=Math.max(1,...gs.map(g=>g.v)),t=soma(L());
- return gs.map(g=>{const c=soma(g.ls.filter(x=>x.c)),id=k+'|'+g.nome;return '<div class="rw'+(aberto===id?' on':'')+'" data-id="'+esc(id)+'"><span class="ch">▶</span><div class="nm">'+(k==='o'?'<span class="sw" style="background:'+corO(g.nome)+'"></span>':'')+esc(g.nome)+'<small>'+g.ls.length+' despesa'+(g.ls.length===1?'':'s')+' · '+pc(c,g.v)+' compromissos</small></div>'+barra(g.ls,mx)+'<div class="v"><b>'+fc(g.v)+'</b><small>'+pc(g.v,t)+' do '+(nat?(nat==='C'?'CAPEX':'OPEX'):'orçamento')+'</small></div></div>'+(aberto===id?detalhe(g,k):'')}).join('')}
+function vBarras(k){const gs=grupos(L(),k),al=ALL(),t=soma(L());gs.forEach(g=>{g.c=cmp(al.filter(x=>x[k]===g.nome));g.a=g.c.a});const mx=Math.max(1,...gs.map(g=>Math.max(g.v,D.temAnt?g.a:0)));
+ return gs.map(g=>{const c=soma(g.ls.filter(x=>x.c)),id=k+'|'+g.nome;return '<div class="rw'+(aberto===id?' on':'')+'" data-id="'+esc(id)+'"><span class="ch">▶</span><div class="nm">'+(k==='o'?'<span class="sw" style="background:'+corO(g.nome)+'"></span>':'')+esc(g.nome)+'<small>'+g.ls.length+' despesa'+(g.ls.length===1?'':'s')+' · '+pc(c,g.v)+' compromissos'+(D.temAnt&&g.a&&g.c.n?' · '+fc(g.c.n)+' em novas':'')+'</small></div><div class="bw">'+barra(g.ls,mx)+(D.temAnt&&g.a?'<u class="mk" style="left:'+(g.a/mx*100).toFixed(2)+'%" data-tip="'+esc(g.nome+' em '+D.ano)+'|'+fm(g.a)+' · as mesmas despesas agora: '+fm(g.c.b)+(g.c.n?' · novas: '+fm(g.c.n):'')+'"></u>':'')+'</div><div class="v"><b>'+fc(g.v)+'</b><small>'+pc(g.v,t)+' do '+(nat?(nat==='C'?'CAPEX':'OPEX'):'orçamento')+'</small>'+(D.temAnt?'<small class="yy">'+(g.a?vr(g.c.b,g.a):'tudo novo')+'</small>':'')+'</div></div>'+(aberto===id?detalhe(g,k):'')}).join('')}
 function vMatriz(){const xs=L(),ts=grupos(xs,'t'),os=grupos(xs,'o'),mx=Math.max(1,...ts.flatMap(t=>os.map(o=>soma(t.ls.filter(x=>x.o===o.nome))))),t=soma(xs);
  let h='<table class="mx"><tr><th class="t"></th>'+os.map(o=>'<th><span class="sw" style="background:'+corO(o.nome)+'"></span><br>'+esc(o.nome)+'</th>').join('')+'<th>Total</th></tr>';
- for(const tm of ts){h+='<tr><td class="t">'+esc(tm.nome)+'</td>'+os.map(o=>{const ls=tm.ls.filter(x=>x.o===o.nome),v=soma(ls),id='m|'+tm.nome+'|'+o.nome;if(!v)return '<td class="z">—</td>';const a=.08+.84*v/mx,op=soma(ls.filter(x=>x.n==='O')),cp=v-op,cm=soma(ls.filter(x=>x.c));return '<td class="'+(aberto===id?'on':'')+(a>.45?'':' lo')+'" data-id="'+esc(id)+'" style="background:rgba(39,62,160,'+a.toFixed(2)+');color:'+(a>.45?'#fff':'var(--ink)')+'" data-tip="'+esc(tm.nome+' → '+o.nome)+'|'+fm(v)+' · '+pc(v,t)+' do total · OPEX '+fc(op)+' · CAPEX '+fc(cp)+' · '+pc(cm,v)+' em compromissos">'+fc(v)+'<small>'+pc(v,t)+'</small><span class="oc"><i style="width:'+(op/v*100).toFixed(1)+'%"></i></span></td>'}).join('')+'<td class="tt">'+fc(tm.v)+'<small>'+pc(tm.v,t)+'</small></td></tr>'}
+ for(const tm of ts){h+='<tr><td class="t">'+esc(tm.nome)+'</td>'+os.map(o=>{const ls=tm.ls.filter(x=>x.o===o.nome),v=soma(ls),id='m|'+tm.nome+'|'+o.nome;if(!v)return '<td class="z">—</td>';const a=.08+.84*v/mx,op=soma(ls.filter(x=>x.n==='O')),cp=v-op,cm=soma(ls.filter(x=>x.c));return '<td class="'+(aberto===id?'on':'')+(a>.45?'':' lo')+'" data-id="'+esc(id)+'" style="background:rgba(39,62,160,'+a.toFixed(2)+');color:'+(a>.45?'#fff':'var(--ink)')+'" data-tip="'+esc(tm.nome+' → '+o.nome)+'|'+fm(v)+' · '+pc(v,t)+' do total · OPEX '+fc(op)+' · CAPEX '+fc(cp)+' · '+pc(cm,v)+' em compromissos'+(D.temAnt?(c=>c.a?' · '+vr(c.b,c.a)+' nas despesas que já existiam':' · tudo novo')(cmp(ALL().filter(x=>x.t===tm.nome&&x.o===o.nome))):'')+'">'+fc(v)+'<small>'+pc(v,t)+'</small><span class="oc"><i style="width:'+(op/v*100).toFixed(1)+'%"></i></span></td>'}).join('')+'<td class="tt">'+fc(tm.v)+'<small>'+pc(tm.v,t)+'</small></td></tr>'}
  h+='<tr class="tt"><td class="t">Total</td>'+os.map(o=>'<td>'+fc(o.v)+'<small>'+pc(o.v,t)+'</small></td>').join('')+'<td>'+fc(t)+'</td></tr></table>';
  if(aberto&&aberto.startsWith('m|')){const[,tn,on]=aberto.split('|');const ls=xs.filter(x=>x.t===tn&&x.o===on);if(ls.length)h+='<div class="det"><b>'+esc(tn)+' → '+esc(on)+'</b> · '+fm(soma(ls))+linhasT(ls,'o')+'</div>'}
  return h}
@@ -2023,11 +2038,11 @@ pintar();})();`;
   const compL = dados.l.filter(x => x.c).sort((a, b) => b.v - a.v);
   const opex = dados.l.filter(x => x.n === 'O').reduce((s, x) => s + x.v, 0), capex = tot - opex;
   const pg = `<main class="pg">
-    <header><div><p class="k">Orçamento ${db.exercicio} · ${titulo}</p><h1>${db.grupo ? esc(db.grupo) : 'Orçamento do grupo'}</h1><p class="m">${times} time${times === 1 ? '' : 's'}${temObj ? ` · ${new Set(dados.l.map(x => x.o).filter(o => o !== 'Sem objetivo')).size} objetivos` : ''} · ${dados.l.length} despesa${dados.l.length === 1 ? '' : 's'}${db.revisor ? ' · ' + esc(db.revisor) : ''} · ${hoje}</p></div><div class="tt"><span>Orçamento</span><b>${fm(tot)}</b></div></header>
+    <header><div><p class="k">Orçamento ${db.exercicio} · ${titulo}</p><h1>${db.grupo ? esc(db.grupo) : 'Orçamento do grupo'}</h1><p class="m">${times} time${times === 1 ? '' : 's'}${temObj ? ` · ${new Set(dados.l.map(x => x.o).filter(o => o !== 'Sem objetivo')).size} objetivos` : ''} · ${dados.l.length} despesa${dados.l.length === 1 ? '' : 's'}${db.revisor ? ' · ' + esc(db.revisor) : ''} · ${hoje}</p></div><div class="tt"><span>Orçamento</span><b>${fm(tot)}</b>${totAnt ? `<em>${varTxt(mesmas(() => true), totAnt)} <i>nas despesas que já existiam${novas ? ` · ${fc(novas)} em novas` : ''}</i></em>` : ''}</div></header>
     <div class="in">
     <section class="kp">
-      <div><span>OPEX</span><b>${fc(opex)}</b><div class="mt"><i style="width:${pc(opex)}%;background:var(--bv)"></i></div><small>${pc(opex)}% do orçamento</small></div>
-      <div><span>CAPEX</span><b>${fc(capex)}</b><div class="mt"><i style="width:${pc(capex)}%;background:var(--cap)"></i></div><small>${pc(capex)}% do orçamento</small></div>
+      <div><span>OPEX</span><b>${fc(opex)}</b><div class="mt"><i style="width:${pc(opex)}%;background:var(--bv)"></i></div><small>${pc(opex)}% do orçamento${antDe(x => x.n === 'O') ? `<br><em class="yy">${varTxt(mesmas(x => x.n === 'O'), antDe(x => x.n === 'O'))}</em>` : ''}</small></div>
+      <div><span>CAPEX</span><b>${fc(capex)}</b><div class="mt"><i style="width:${pc(capex)}%;background:var(--cap)"></i></div><small>${pc(capex)}% do orçamento${antDe(x => x.n === 'C') ? `<br><em class="yy">${varTxt(mesmas(x => x.n === 'C'), antDe(x => x.n === 'C'))}</em>` : ''}</small></div>
       <div class="cmp">${anel(pcC)}<div><span>Compromissos já assumidos</span><b>${fc(comp)}</b><small>${pcC}% do orçamento já está comprometido.<br>${fc(tot - comp)} ainda sem compromisso.</small></div></div>
     </section>
     <section class="bd">
@@ -2035,7 +2050,7 @@ pintar();})();`;
         <div class="tb"><h2>Onde está o dinheiro</h2><span class="grow"></span>
           <div class="sg">${temObj ? '<button data-v="o">Por objetivo</button>' : ''}<button data-v="t">Por time</button>${temObj ? '<button data-v="m">Time × objetivo</button>' : ''}</div>
           <div class="sg"><button data-n="">Tudo</button><button data-n="O">OPEX</button><button data-n="C">CAPEX</button></div></div>
-        <div class="lg" id="lg"><span><i style="background-color:var(--bv)"></i>OPEX</span><span><i style="background-color:var(--cap)"></i>CAPEX</span><span><i style="background-color:var(--bvd)" class="hz"></i><i style="background-color:var(--capd);margin-left:-3px" class="hz"></i>Parte em compromissos já assumidos</span><span class="h">Clique numa barra para ver ${temObj ? 'os times e ' : ''}as linhas</span></div>
+        <div class="lg" id="lg"><span><i style="background-color:var(--bv)"></i>OPEX</span><span><i style="background-color:var(--cap)"></i>CAPEX</span><span><i style="background-color:var(--bvd)" class="hz"></i><i style="background-color:var(--capd);margin-left:-3px" class="hz"></i>Parte em compromissos já assumidos</span>${dados.temAnt ? `<span><i class="mki"></i>Valor de ${anoAnt}</span>` : ''}<span class="h">Clique numa barra para detalhar</span></div>
         <div class="lg" id="lgm" style="display:none"><span>Cor mais forte: mais dinheiro.</span><span>Barrinha: OPEX e CAPEX da célula.</span><span class="h">Clique numa célula para ver as linhas</span></div>
         <div id="cx"></div>
       </div>
@@ -2046,7 +2061,7 @@ pintar();})();`;
         ${compL.length ? `<h3>Maiores compromissos</h3><ul>${compL.slice(0, 6).map(x => `<li><b title="${esc(x.d)}">${esc(x.d)}</b><em>${esc(fc(x.v))}</em><small>${esc(x.t)}${temObj ? ' · ' + esc(x.o) : ''} · ${x.n === 'C' ? 'CAPEX' : 'OPEX'}</small></li>`).join('')}</ul>${compL.length > 6 ? `<p class="vz">e mais ${compL.length - 6}, somando ${fc(compL.slice(6).reduce((s, x) => s + x.v, 0))}</p>` : ''}` : ''}
       </div>
     </section>
-    <footer><span>${fonte === 'final' ? 'Valores da decisão final da empresa.' : 'Valores revisados na rodada de revisão executiva.'} Percentuais sobre o orçamento total. Compromisso já assumido: linha que o time marcou como contrato ou obrigação.</span><span>Remessa · Revisão de Orçamento</span></footer>
+    <footer><span>${fonte === 'final' ? 'Valores da decisão final da empresa.' : 'Valores revisados na rodada de revisão executiva.'} Percentuais sobre o orçamento total. Compromisso já assumido: linha que o time marcou como contrato ou obrigação.${dados.temAnt ? ` Comparação com ${anoAnt}: a variação considera só as despesas que já existiam (valor de ${anoAnt} informado pelo time)${semAnt ? `; ${semAnt === 1 ? 'a despesa' : `as ${semAnt} despesas`} sem esse valor conta${semAnt === 1 ? '' : 'm'} como nova${semAnt === 1 ? '' : 's'}` : ''}.` : ''}</span><span>Remessa · Revisão de Orçamento</span></footer>
     </div>
   </main>`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${db.exercicio} · ${titulo.toLowerCase()}</title><style>${css}</style></head><body>${pg}<div id="tip"></div><div class="dica">Para PDF: Ctrl+P · salvar como PDF</div><script type="application/json" id="dados">${json}<\/script><script>${js}<\/script></body></html>`;
