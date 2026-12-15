@@ -54,7 +54,7 @@ O arquivo não tem campo `schema`. É do modelo de finanças quando a raiz é um
 
 ## 5. O que o modelo tem e o dicionário pode aproveitar
 
-- `lider` acima de `resp`: a hierarquia de quem responde (na Revisão, Visão geral › **Líder › responsável**).
+- `lider` acima de `resp`: a hierarquia de quem responde (na Revisão, Decidir › Agrupar por › Responsável).
 - A régua **Comprometido / Prioridade 1-2-3** (Visão geral › **Régua do time**; Decidir › Agrupar por › Classificação).
 - `forn` em todas as linhas: **concentração por fornecedor** (Visão geral › **Fornecedores**; Agrupar por › Fornecedor).
 - `classe` de valor contábil (já vira categoria).

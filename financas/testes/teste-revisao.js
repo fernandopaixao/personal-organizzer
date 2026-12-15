@@ -264,7 +264,7 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   ok(t3.obrig && n1.tipo === 'novo' && t1.tipo === 'recorrente', 'Comprometido vira compromisso já assumido; novo vira gasto novo × recorrente');
   await p6.click('.nv[data-v="painel"]');
   const painel = await p6.textContent('main');
-  ok(/Régua do time/.test(painel) && /Fornecedores/.test(painel) && /Líder › responsável/.test(painel), 'Visão geral ganha a régua Comprometido/Prioridade, a concentração por fornecedor e líder › responsável');
+  ok(/Régua do time/.test(painel) && /Fornecedores/.test(painel) && !/Líder › responsável/.test(painel), 'Visão geral ganha a régua Comprometido/Prioridade e a concentração por fornecedor (sem o cartão Líder › responsável)');
   await p6.click('[data-ag="fornecedor"]');
   ok(await p6.evaluate(() => view) === 'revisao' && await p6.$eval('#rAgr', s => s.value) === 'fornecedor', 'o cartão leva ao Decidir agrupado por fornecedor');
   ok(await p6.$$eval('#rAgr option', os => ['classificacao', 'responsavel', 'fornecedor'].every(v => os.some(o => o.value === v))), 'Decidir agrupa também pela régua e pelo responsável');
@@ -342,6 +342,19 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   ok(await p8.evaluate(() => filtro) === 'zeradas' && await nVis() === 3, '“Ver no Decidir” mostra só as descontinuadas');
   const apD = await p8.evaluate(() => montarApresentacao());
   ok(/Despesas descontinuadas em 2027/.test(apD) && /Prêmio de reconhecimento/.test(apD) && /Cartões · 1/.test(apD), 'resumo executivo: seção de descontinuadas por time');
+
+  console.log('Priorizar: sem as descontinuadas embaixo; ✕ despriorizar');
+  await p8.click('.nv[data-v="prioridades"]');
+  const prTxt = await p8.textContent('main');
+  ok(!/Licenças da plataforma antiga|Prêmio de reconhecimento|Contrato do emissor antigo/.test(prTxt), 'Priorizar: linhas sem pedido para o ano não aparecem na parte de baixo');
+  const kP1 = await p8.$eval('#pl li', li => li.dataset.k), nP1 = await p8.$$eval('#pl li', l => l.length);
+  await p8.click(`[data-desp="1"][data-k="${kP1}"]`);
+  const dp = await p8.evaluate(k => { const { ord, corte } = linhaDagua(); return { ult: ord.at(-1).key === k, abaixo: ord.findIndex(r => r.key === k) >= corte, chip: chipsLinha(linhas().find(r => r.key === k)) }; }, kP1);
+  ok(dp.ult && dp.abaixo && /despriorizada/.test(dp.chip) && await p8.$$eval('#pl li', l => l.length) === nP1 - 1 && await p8.$(`#pl2 [data-desp="0"][data-k="${kP1}"]`), '✕ leva a linha para baixo da linha d\'água, com o status despriorizada (e ↩ para voltar)');
+  const exP = await p8.evaluate(k => montarSaida().pedidos.flatMap(p => p.conteudo.linhas || p.conteudo.rows).find(l => l._revisao && l._revisao.despriorizado), kP1);
+  ok(!!exP, 'o exportado marca a linha como despriorizado');
+  await p8.click(`[data-desp="0"][data-k="${kP1}"]`);
+  ok(await p8.$$eval('#pl li', l => l.length) === nP1 && !(await p8.evaluate(k => linhas().find(r => r.key === k).d.desp, kP1)), '↩ volta a linha para a lista de cima');
 
   console.log('Nome do time na importação: arquivos do mesmo líder ficam separados');
   const p9 = await ctxB.newPage(); p9.on('pageerror', e => erros.push(e.message));

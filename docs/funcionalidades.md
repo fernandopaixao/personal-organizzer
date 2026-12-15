@@ -1,6 +1,6 @@
 # Funcionalidades, usos e objetivos
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.6.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.7.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
 
 Este documento descreve **o que cada ferramenta faz, para quê e quando usar**. Para as regras técnicas por trás, veja as [decisões de arquitetura](adr/README.md). Para o caminho de quem usa, veja a [jornada do usuário](jornada-do-usuario.md) e o [passo a passo](passo-a-passo.md).
 
@@ -362,7 +362,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 ---
 
-## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.6)
+## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.7)
 
 **Para quê:** montar o orçamento do ano seguinte com os times. Cada time manda um pedido em JSON, a executiva decide linha a linha olhando o total, envia a revisão e, quando a empresa decide, registra o que foi aprovado de fato. É diferente do Finanças do Grupo, que controla o ano corrente ([ADR-0046](adr/0046-revisao-de-orcamento.md)).
 
@@ -375,7 +375,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 | 1 · Preparar | Conferir os pedidos recebidos e, se quiser, definir o orçamento disponível e os objetivos estratégicos |
 | 2 · Visão geral | Ver o tamanho do pedido e o que merece atenção primeiro (cartões de ação, OPEX/CAPEX, times, objetivos) |
 | 3 · Decidir | Aprovar, ajustar, pôr em espera ou reprovar cada despesa **na própria linha**, com comentário. As colunas da linha são configuráveis (botão **Colunas**), inclusive com campos do sistema de origem |
-| 4 · Priorizar | Ordenar as despesas e ver a linha d'água do orçamento, com sugestão do que reprovar |
+| 4 · Priorizar | Ordenar as despesas e ver a linha d'água do orçamento, com sugestão do que reprovar. Em cada linha: ↑ subir, ↓ descer e **✕ despriorizar** (1.7), que leva a linha para baixo da linha d'água com o status **despriorizada** (↩ volta). Embaixo ficam só as reprovadas e em espera que o time pediu: as linhas sem pedido para o ano não aparecem |
 | 5 · Comparar A-B | Comparar o que os times pediram (A) com o revisado (B), em ponte por time, objetivo ou categoria |
 | 6 · Fechar a rodada | Enviar a revisão desta rodada: e-mail `.eml` para o Outlook com base JSON, planilha CSV e resumo executivo |
 | 7 · Decisão final | **Depois da rodada:** registrar o que a empresa aprovou (total opcional, valores por linha, por time e por OPEX/CAPEX) e controlar a distribuição |
@@ -402,7 +402,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 **Dois modelos de arquivo: Remessa e finanças (1.4):** a importação reconhece sozinha o modelo de cada arquivo e diz qual é: o **dicionário da Remessa** (`gestao-orcamento-pedido/1`), o **plano do time** ou o **modelo de finanças** (`{ v, rows }`, o arquivo que a ferramenta do time de finanças baixa). No modelo de finanças, o líder vira o time; grupo, responsável, classe, fornecedor, os 12 meses e a régua (Comprometido = compromisso, Prioridade 1 a 3 = prioridade do time) entram no dicionário; as linhas vazias do modelo ficam guardadas e voltam no exportado. Dois arquivos do mesmo líder se juntam pelo id da linha (a linha preenchida atualiza, a vazia não apaga, a nova entra). Em **Fechar a rodada › Modelo do JSON**, escolha **Remessa** (com as decisões e os comentários em cada linha) ou **Modelo de finanças** (o arquivo de preenchimento de finanças com o valor revisado nos 12 meses, reprovadas zeradas e os pedidos da Remessa como linhas novas). Vale para o consolidado, o arquivo de cada time e o e-mail ([ADR-0049](adr/0049-dois-modelos-de-orcamento.md), [contrato 07](../contratos/07-modelo-de-financas.md)).
 
-**Régua, fornecedores e líder › responsável (1.4):** quando os pedidos trazem esses dados (o modelo de finanças sempre traz), a Visão geral ganha três cartões: **Régua do time** (quanto é Comprometido e quanto é Prioridade 1, 2 e 3, e o que está sem classificação), **Fornecedores** (os maiores e quanto os 5 primeiros concentram) e **Líder › responsável** (quanto cada responsável pede, dentro de cada time). Cada cartão leva ao Decidir agrupado por aquela dimensão; Decidir e Comparar A-B também agrupam por classificação, fornecedor e responsável.
+**Régua e fornecedores (1.4):** quando os pedidos trazem esses dados (o modelo de finanças sempre traz), a Visão geral ganha dois cartões: **Régua do time** (quanto é Comprometido e quanto é Prioridade 1, 2 e 3, e o que está sem classificação) e **Fornecedores** (os maiores e quanto os 5 primeiros concentram). O cartão **Líder › responsável** saiu na 1.6.1, a pedido; a leitura por responsável continua no Decidir (Agrupar por › Responsável). Cada cartão leva ao Decidir agrupado por aquela dimensão; Decidir e Comparar A-B também agrupam por classificação, fornecedor e responsável.
 
 **Recuperação e segurança:** cada mudança fica guardada neste navegador e, se você escolher, num arquivo de trabalho no disco. Se a aba fechar, ao abrir de novo aparece **Continuar de onde parei**. A senha é **opcional** (Ajustes › Proteger com senha): ligada, o rascunho e o arquivo de trabalho ficam cifrados e a ferramenta pede a senha ao abrir. Os arquivos exportados para envio não são cifrados. A ferramenta começa no modo claro.
 
