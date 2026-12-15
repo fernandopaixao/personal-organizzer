@@ -296,11 +296,52 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   ok(pag.length === 5 && pag.every(r => /^N\d+$/.test(r.id) && r.novo && r.m.length === 12) && pag.some(r => r.tipo === 'Comprometido'), 'linhas da Remessa viram linhas novas (N…) com 12 meses e a régua');
   const somaF = fo.rows.reduce((s, r) => s + r.m.reduce((a, v) => a + (v || 0), 0), 0), revF = await p6.evaluate(() => montarSaida().revisao.totais.revisado);
   ok(Math.abs(somaF - revF) < 0.05, 'a soma dos meses no modelo de finanças bate com o total revisado');
+  console.log('Renomear time e responsável no Preparar; exportar com os nomes novos');
+  await p6.click('.nv[data-v="preparar"]');
+  await p6.fill('[data-tn="paula-ramos"]', 'Pessoas e Cultura'); await p6.press('[data-tn="paula-ramos"]', 'Tab');
+  await p6.fill('[data-tr="paula-ramos"]', 'Paula R. Ramos'); await p6.press('[data-tr="paula-ramos"]', 'Tab');
+  await p6.fill('[data-tn="pagamentos"]', 'Pagamentos Digitais'); await p6.press('[data-tn="pagamentos"]', 'Tab');
+  await p6.fill('[data-tr="pagamentos"]', 'Bruna Alves'); await p6.press('[data-tr="pagamentos"]', 'Tab');
+  ok(/No arquivo: Paula Ramos/.test(await p6.textContent('main')) && await p6.evaluate(() => linhas().filter(r => r.time === 'Pessoas e Cultura').length) === 9, 'Preparar: nome e responsável do time editáveis, com o original indicado; vale para todas as linhas');
+  const exN = await p6.evaluate(() => montarSaida()), pPag = exN.pedidos.find(x => x.conteudo.origem?.timeId === 'pagamentos'), pFin = exN.pedidos.find(x => x.conteudo.rows);
+  ok(pPag.time === 'Pagamentos Digitais' && pPag.conteudo.origem.time === 'Pagamentos Digitais' && pPag.conteudo.origem.responsavel === 'Bruna Alves' && pPag.origemOriginal.time === 'Pagamentos' && pPag.origemOriginal.responsavel === 'Ana Lima', 'Remessa: o pedido sai com os nomes novos e os originais em origemOriginal');
+  ok(pFin.time === 'Pessoas e Cultura' && pFin.conteudo.rows.filter(r => r.lider === 'Paula R. Ramos').length === 12 && pFin.origemOriginal.responsavel === 'Paula Ramos', 'modelo de finanças dentro da base: o líder das linhas sai com o nome novo');
+  ok(/Pessoas e Cultura/.test(await p6.evaluate(() => montarCsv())) && /Bruna Alves/.test(await p6.evaluate(() => montarCsv())), 'o CSV sai com os nomes novos');
+  const finN = await p6.evaluate(() => montarFinancas());
+  ok(finN.rows.filter(r => r.lider === 'Paula R. Ramos').length === 12 && finN.rows.filter(r => r.lider === 'Bruna Alves').length === 5, 'modelo de finanças: líder com o responsável novo, inclusive nas linhas vindas da Remessa');
+  await p6.setInputFiles('#arqs', [path.join(PEDIDOS, 'pagamentos.json')]); await p6.waitForSelector('#dlg [data-r="ok"]'); await btn(p6, 'ok');
+  ok(await p6.evaluate(() => db.pedidos.find(p => p.timeId === 'pagamentos').time) === 'Pagamentos Digitais', 'reimportar o pedido do time mantém o nome dado na revisão');
+  const arqN = path.join(os.tmpdir(), 'revisao-nomes.json'); fs.writeFileSync(arqN, await p6.evaluate(() => JSON.stringify(montarSaida())));
+  const vN = spawnSync(process.execPath, [path.join(RAIZ, 'contratos', 'validar.js'), 'conteudo', arqN], { encoding: 'utf8' });
+  ok(vN.status === 0, 'a base com os nomes novos passa no validador' + (vN.status ? '\n' + vN.stdout : ''));
+
   const p7 = await ctxB.newPage(); p7.on('pageerror', e => erros.push(e.message));
   await p7.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await p7.goto(url);
   await p7.setInputFiles('#arqs', [arqF]); await p7.waitForSelector('#dlg [data-r="ok"]');
   ok(/Modelo de finanças/.test(await p7.textContent('#dlg')), 'o arquivo exportado no modelo de finanças volta a ser reconhecido na importação');
   await btn(p7, 'ok');
+
+  console.log('Despesas descontinuadas (sem pedido para o exercício)');
+  const p8 = await ctxB.newPage(); p8.on('pageerror', e => erros.push(e.message));
+  await p8.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await p8.goto(url);
+  const finD = { v: 1, rows: [...fin0.rows, { id: 'T20', _id: 'T20', lider: 'Paula Ramos', resp: 'Rui Teles', grupo: 'Treinamento', classe: 'Trilhas técnicas', forn: 'Plataforma Antiga', m: Array(12).fill(null), tipo: '', tema: 'Plataforma', desc: 'Licenças da plataforma antiga', novo: false },
+    { id: 'T21', _id: 'T21', lider: 'Paula Ramos', resp: 'Luís Prado', grupo: 'Consultorias', classe: 'Experiência do colaborador', forn: 'Agência Aurora', m: Array(12).fill(0), tipo: 'Prioridade 3', tema: 'Eventos', desc: 'Prêmio de reconhecimento', novo: false }] };
+  const pedD = JSON.parse(fs.readFileSync(path.join(PEDIDOS, 'cartoes.json'), 'utf8')); pedD.linhas.push({ id: 'CAR-L09', descricao: 'Contrato do emissor antigo', valor: 0, valorAnoAnterior: 120000, natureza: 'OPEX', categoria: 'Pessoas' });
+  await p8.setInputFiles('#arqs', [{ name: 'pessoas-d.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finD)) }, { name: 'cartoes.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pedD)) }]);
+  await p8.waitForSelector('#dlg [data-r="ok"]'); await btn(p8, 'ok');
+  await p8.click('.nv[data-v="revisao"]');
+  ok(/Ocultar 3 linhas sem pedido para 2027/.test(await p8.textContent('main')) && await p8.$eval('#rZero', c => c.checked), 'Decidir: opção marcada de ocultar as 3 linhas sem pedido para 2027');
+  const nVis = () => p8.$$eval('tr.ln', t => t.length);
+  const comOculto = await nVis(); await p8.click('#rZero'); const semOculto = await nVis();
+  ok(semOculto - comOculto === 3, 'desmarcar mostra as linhas zeradas; marcar esconde de novo');
+  await p8.click('#rZero');
+  await p8.click('.nv[data-v="painel"]');
+  const pnD = await p8.textContent('main');
+  ok(/Descontinuadas em 2027 · por time/.test(pnD) && /Licenças da plataforma antiga/.test(pnD) && /Contrato do emissor antigo/.test(pnD), 'Visão geral: despesas descontinuadas agrupadas por time');
+  await p8.click('[data-zer]');
+  ok(await p8.evaluate(() => filtro) === 'zeradas' && await nVis() === 3, '“Ver no Decidir” mostra só as descontinuadas');
+  const apD = await p8.evaluate(() => montarApresentacao());
+  ok(/Despesas descontinuadas em 2027/.test(apD) && /Prêmio de reconhecimento/.test(apD) && /Cartões · 1/.test(apD), 'resumo executivo: seção de descontinuadas por time');
 
   console.log('Arquivo de dados na mesma pasta (revisao-orcamento-dados.js)');
   const HTML = fs.readFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'));

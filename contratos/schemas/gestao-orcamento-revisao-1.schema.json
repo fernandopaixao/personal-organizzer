@@ -235,9 +235,18 @@
           "arquivo": {
             "type": "string"
           },
+          "time": {
+            "type": "string",
+            "description": "Nome do time na revisão (o do arquivo ou o corrigido no Preparar)."
+          },
           "responsavelRevisado": {
             "type": "string",
-            "description": "Só quando a executiva trocou o responsável do time (origem.responsavel continua como chegou)."
+            "description": "Só quando quem revisa trocou o responsável do time. Desde contratos 1.8, conteudo.origem.responsavel (ou o lider das linhas, no modelo de finanças) também sai com o nome novo e o original fica em origemOriginal.responsavel."
+          },
+          "origemOriginal": {
+            "type": "object",
+            "description": "Só quando quem revisa corrigiu o nome do time ou o responsável: os valores como chegaram no arquivo do time.",
+            "properties": { "time": { "type": "string" }, "responsavel": { "type": "string" } }
           },
           "importadoEm": {
             "type": "string"
