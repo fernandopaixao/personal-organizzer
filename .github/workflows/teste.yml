@@ -59,6 +59,9 @@ jobs:
       - name: Teste do Quadro do Time (hierarquia e exportação)
         run: node financas/testes/teste-quadro.js
 
+      - name: Teste da Revisão de Orçamento
+        run: node financas/testes/teste-revisao.js
+
       - name: Teste do Mapa de Férias
         run: node financas/testes/teste-ferias.js
 

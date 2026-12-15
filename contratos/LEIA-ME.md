@@ -1,6 +1,6 @@
 # Contratos de integração · Remessa
 
-*Contratos 1.3 · 27/11/2026 · vale para Central v15.22, Quadro do Time 2.9.0, Hub 2.3, Finanças do Grupo 1.7, Finanças do Time 1.5 e Mapa de Férias 1.5 (dentro da Central)*
+*Contratos 1.4 · 15/12/2026 · vale para Revisão de Orçamento 1.0, Central v15.22, Quadro do Time 2.9.0, Hub 2.3, Finanças do Grupo 1.7, Finanças do Time 1.5 e Mapa de Férias 1.5 (dentro da Central)*
 
 A solução se chama **Remessa** ([ADR-0037](../docs/adr/0037-nome-remessa.md)): cada arquivo desta pasta é um envelope lacrado com a chave do time, deixado na caixa postal (a pasta compartilhada). Nas ferramentas, um arquivo que chegou e ainda não foi aplicado aparece como **nova remessa**.
 
@@ -17,13 +17,14 @@ Ela é autossuficiente: não depende de rede, servidor, pacote npm nem do reposi
 | Gravar sem conflito no OneDrive | [03 · Regras de escrita (anti-conflito)](03-regras-de-escrita.md) |
 | Saber como nomear times, códigos e versões | [04 · Versionamento, identificadores e códigos](04-versionamento-e-codigos.md) |
 | Integrar na prática, passo a passo | [05 · Como integrar](05-como-integrar.md) |
+| Gerar um pedido de orçamento (ou fazer o de-para de outro sistema) | [06 · Pedido de orçamento](06-pedido-de-orcamento.md) |
 
 ## O que tem aqui
 
 ```
 contratos/
   LEIA-ME.md                     este índice
-  01-arquitetura.md … 05-como-integrar.md
+  01-arquitetura.md … 06-pedido-de-orcamento.md
   schemas/                       JSON Schema (2020-12) de cada arquivo trocado
     gestao-envelope-1.schema.json        envelope cifrado (todo arquivo da pasta)
     gestao-catalogo-1.schema.json        iniciativas e features da Central para um time
@@ -36,6 +37,8 @@ contratos/
     gestao-postits-1.schema.json         post-its do hub para o time
     gestao-postits-vistos-1.schema.json  recibo "Vi" dos post-its
     quadro-contrib-1.schema.json         quadro do time na pasta (base da Central e arquivo de cada pessoa; interno do Quadro)
+    gestao-orcamento-pedido-1.schema.json   pedido de orçamento de um time (não cifrado, fora da pasta)
+    gestao-orcamento-revisao-1.schema.json  base exportada pela Revisão de Orçamento (não cifrada)
     financas-preset-1.md                 pré-configuração embutida no HTML de finanças (não é arquivo da pasta)
   referencia/cripto.js           implementação de referência (navegador e Node 20+, sem dependências)
   validar.js                     validador: pasta inteira, um arquivo, conteúdo em claro; também cifra e decifra
@@ -45,6 +48,7 @@ contratos/
     conteudo/                    o JSON de cada arquivo, em claro
     Gestao-Compartilhado/        os mesmos arquivos cifrados, no layout real da pasta
     gerar.js                     regenera os exemplos
+    orcamento/                   pedidos de orçamento de 5 times (orcamento/gerar.js) e a base revisada (revisao.json)
   testes/teste-contratos.js      prova que as ferramentas reais leem os exemplos (repositório; usa Playwright)
 ```
 
@@ -87,4 +91,5 @@ O validador sai com código 1 quando há erro (bom para usar em CI ou num agente
 | 25/11/2026 | Nenhum formato mudou e o envelope continua igual. O Hub 2.0 (cockpit, [ADR-0035](../docs/adr/0035-hub-cockpit-de-gestao.md)) passou a ler `status.json` (iniciativas por situação e bloqueios) e `metricas.json` (até 3 métricas, as com `highlight` primeiro, com o último valor, a série e a faixa de `thresholds`; só métricas com série em `data.series[0].points`); a solução passou a se chamar Remessa ([ADR-0037](../docs/adr/0037-nome-remessa.md)) |
 | 27/11/2026 | Contratos 1.3 (aditivo). `quadro-contrib/1` ganhou schema, exemplo e regras: a base do quadro do time `times/<time>/quadro/quadro-do-time.json`, gravada só pela Central ou pelo assistente (`writer` `central~gestor`, datas `upd` = 1), ao lado do arquivo de cada pessoa. No Quadro 2.9 o arquivo da pessoa em `times/<time>/quadro/` é o próprio arquivo de dados dela, cifrado com a chave de tarefas do time, sem senha pessoal; o envelope passa a levar `writer` em claro também nesses arquivos ([ADR-0045](../docs/adr/0045-quadro-do-time-na-pasta-com-a-chave-do-time.md)) |
 
+| 15/12/2026 | Contratos 1.4 (aditivo). `gestao-orcamento-pedido/1` e `gestao-orcamento-revisao/1`, da Revisão de Orçamento ([ADR-0046](../docs/adr/0046-revisao-de-orcamento.md)): não passam pela pasta compartilhada e não são cifrados; dicionário em `06-pedido-de-orcamento.md`, exemplos em `exemplos/orcamento/`, regras no validador. Nada mudou nos arquivos da pasta |
 Mudou um contrato? Atualize nesta pasta o schema, o exemplo (`exemplos/gerar.js`), a regra no `validar.js` e esta tabela, no mesmo PR da ferramenta ([ADR-0022](../docs/adr/0022-documentacao-no-mesmo-pr.md)).

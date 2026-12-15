@@ -1,6 +1,8 @@
-# Dicionário do JSON de entrada · Revisão de Orçamento
+# 06 · Pedido de orçamento: dicionário do JSON de entrada e do exportado
 
-Versão do formato: `gestao-orcamento-pedido/1` · 15/12/2026
+Formatos: `gestao-orcamento-pedido/1` (entrada) e `gestao-orcamento-revisao/1` (saída) · 15/12/2026 · ferramenta: Revisão de Orçamento 1.0 ([ADR-0046](../docs/adr/0046-revisao-de-orcamento.md))
+
+Diferente dos outros contratos desta pasta, o pedido de orçamento **não passa pela pasta compartilhada nem é cifrado**: cada time (ou uma IA que faz o de-para do sistema de origem) entrega um JSON, e quem revisa importa na ferramenta. Schemas: [`schemas/gestao-orcamento-pedido-1.schema.json`](schemas/gestao-orcamento-pedido-1.schema.json) e [`schemas/gestao-orcamento-revisao-1.schema.json`](schemas/gestao-orcamento-revisao-1.schema.json). Confira um arquivo com `node contratos/validar.js conteudo pedido.json`.
 
 Este documento diz exatamente o que a ferramenta **Revisão de Orçamento** espera ler. Ele foi escrito para quem faz o de-para (pessoa ou IA) a partir do JSON original de cada time.
 
@@ -48,7 +50,7 @@ Este documento diz exatamente o que a ferramenta **Revisão de Orçamento** espe
 | `fornecedor` | texto | não | Fornecedor, se houver. Alimenta a análise de concentração. | `"Fornecedor A"` |
 | `centroCusto` | texto | não | Centro de custo contábil. | `"CC-1020"` |
 | `objetivoEstrategico` | texto | não | Objetivo estratégico que a despesa sustenta, independentemente do time. A ferramenta cria os objetivos a partir dos nomes que chegarem (ignorando maiúsculas e acentos); a executiva pode renomear, juntar e mudar a despesa de objetivo a qualquer momento. | `"Experiência do cliente"` |
-| `obrigatorio` | `true` ou `false` | não | Marca custo que não pode ser cortado (contrato, lei). A executiva ainda pode mexer, mas a tela avisa. | `true` |
+| `obrigatorio` | `true` ou `false` | não | **Compromisso já assumido**: contrato vigente ou obrigação legal. Aparece com a marca "compromisso" nas telas e no bloco "Compromissos já assumidos" do resumo executivo. A executiva ainda pode mexer, mas a tela avisa. | `true` |
 
 ## Valores e formatos aceitos
 
@@ -73,7 +75,7 @@ O `plano.json` que os times da Remessa já publicam (`gestao-financas-plano/1`) 
 
 ## Exemplo completo, com campos do sistema de origem preservados
 
-Ver `exemplo-pedido.json` nesta pasta. Os campos `codigoSap`, `aprovadorOriginal` e o objeto `rateio` não estão no dicionário: a ferramenta não os usa, mas eles voltam idênticos no exportado (`exemplo-saida.json`).
+Ver [`exemplos/orcamento/pedidos/`](exemplos/orcamento/pedidos/) (um arquivo por time, gerados por `exemplos/orcamento/gerar.js`). Os campos `codigoSap`, `aprovadorOriginal`, `sistemaOrigem` e o objeto `rateio` não estão no dicionário: a ferramenta não os usa, mas eles voltam idênticos no exportado ([`exemplos/orcamento/revisao.json`](exemplos/orcamento/revisao.json)).
 
 ## O que sai no arquivo exportado (`gestao-orcamento-revisao/1`)
 
@@ -85,6 +87,7 @@ Ver `exemplo-pedido.json` nesta pasta. Os campos `codigoSap`, `aprovadorOriginal
   "revisao": { "por": "…", "em": "…", "orcamentoDisponivel": { "total": 0, "opex": 0, "capex": 0 },
     "objetivos": [ { "nome": "…", "meta": null, "solicitado": 0, "revisado": 0 } ],
     "totais": { "solicitado": 0, "revisado": 0, "diferenca": 0, "emEspera": 0 } },
+  "decisaoFinal": null,
   "pedidos": [ { "arquivo": "pagamentos.json", "importadoEm": "…", "conteudo": { "…o JSON original inteiro, com cada linha acrescida de _revisao…" } } ]
 }
 ```
@@ -102,6 +105,7 @@ Ver `exemplo-pedido.json` nesta pasta. Os campos `codigoSap`, `aprovadorOriginal
 | `semDecisaoExplicita` | `true` quando a linha seguiu pelo valor pedido sem a executiva decidir |
 | `comentario` | Comentário da executiva para o time |
 | `idGerado` | Só quando a linha veio sem `id` |
+| `valorFinal` | Só depois do passo 7 (decisão final da empresa): o valor que a empresa aprovou para a linha |
 | `avisos` | Avisos da importação desta linha |
 
 ## Texto para a IA que fará o de-para
@@ -109,3 +113,21 @@ Ver `exemplo-pedido.json` nesta pasta. Os campos `codigoSap`, `aprovadorOriginal
 > Converta o JSON de origem para o formato `gestao-orcamento-pedido/1` descrito no dicionário. Não remova nenhum campo do original: mantenha todos e acrescente os campos do dicionário ao lado (`descricao`, `valor` ou `meses`, `categoria`, `natureza`, `tipo`, `objetivoEstrategico`, `prioridadeTime`, `justificativa`, `iniciativa`, `fornecedor`, `centroCusto`, `id`). Valores em reais como número com ponto decimal. Coloque as linhas do pedido numa lista `linhas` na raiz e os dados de quem pede em `origem`. Não use o nome `_revisao`. Quando não souber mapear um campo, deixe-o como está: ele será preservado.
 
 `orcamentoDisponivel` é `null` quando a revisão foi feita sem orçamento definido (ele é opcional).
+
+### `decisaoFinal` (passo 7)
+
+Começa `null`. A rodada de revisão termina no passo 6; quando a empresa decide de fato, quem revisou registra a decisão no passo 7 e o exportado passa a trazer:
+
+| Campo | O que é |
+|---|---|
+| `registradaEm` | Quando a decisão foi registrada (ISO 8601), ou `null` se ainda está em edição |
+| `observacao` | Texto livre (ex.: "aprovado no comitê de 10/01") |
+| `totalInformado` | Total que a empresa informou, ou `null` (em branco: vale a soma das linhas) |
+| `total` | `totalInformado` ou, sem ele, a soma das linhas |
+| `distribuidoNasLinhas` | Soma de `_revisao.valorFinal` |
+| `opex`, `capex` | Soma das linhas finais por natureza |
+| `porTime` | `[{ time, timeId, revisado, final }]` |
+
+## Histórico
+
+- 1 (15/12/2026): primeira versão, com a Revisão de Orçamento 1.0.

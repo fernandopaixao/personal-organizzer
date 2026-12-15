@@ -1,0 +1,82 @@
+{
+  "schema": "gestao-orcamento-pedido/1",
+  "exercicio": 2027,
+  "moeda": "BRL",
+  "origem": {
+    "time": "Plataforma",
+    "timeId": "plataforma",
+    "grupo": "Tecnologia de Canais",
+    "responsavel": "Elisa Prado",
+    "enviadoEm": "2026-12-10T14:00:00-03:00"
+  },
+  "sistemaOrigem": "Planilha de orçamento 2027 v3",
+  "linhas": [
+    {
+      "id": "PLT-L01",
+      "descricao": "Times de SRE (sustentação 24x7)",
+      "valor": 1020000,
+      "categoria": "Pessoas",
+      "natureza": "OPEX",
+      "tipo": "recorrente",
+      "prioridadeTime": 1,
+      "valorAnoAnterior": 960000,
+      "justificativa": "Plantão de toda a área.",
+      "fornecedor": "Fornecedor C",
+      "obrigatorio": true,
+      "objetivoEstrategico": "Eficiência operacional",
+      "centroCusto": "CC-1040",
+      "codigoSap": "SAP-4128",
+      "aprovadorOriginal": "Elisa Prado",
+      "rateio": {
+        "matriz": 0.7,
+        "filial": 0.3
+      }
+    },
+    {
+      "id": "PLT-L02",
+      "descricao": "Renovação do gateway de APIs",
+      "valor": 330000,
+      "categoria": "Ferramentas e licenças",
+      "natureza": "OPEX",
+      "tipo": "recorrente",
+      "prioridadeTime": 2,
+      "valorAnoAnterior": 300000,
+      "justificativa": "Contrato vence em fev/2027.",
+      "fornecedor": "Vendor K",
+      "obrigatorio": true,
+      "objetivoEstrategico": "Eficiência operacional",
+      "centroCusto": "CC-1040",
+      "codigoSap": "SAP-4129",
+      "aprovadorOriginal": "Elisa Prado"
+    },
+    {
+      "id": "PLT-L03",
+      "descricao": "Projeto de redução de custo de nuvem",
+      "valor": 380000,
+      "categoria": "Projetos",
+      "natureza": "CAPEX",
+      "tipo": "novo",
+      "prioridadeTime": 3,
+      "justificativa": "Retorno estimado de R$ 600 mil por ano.",
+      "iniciativa": "PLT-020",
+      "fornecedor": "Fornecedor D",
+      "objetivoEstrategico": "Eficiência operacional",
+      "centroCusto": "CC-1040",
+      "codigoSap": "SAP-4130",
+      "aprovadorOriginal": "Elisa Prado"
+    },
+    {
+      "id": "PLT-L04",
+      "descricao": "Ferramenta interna de portal do desenvolvedor",
+      "valor": 260000,
+      "categoria": "Projetos",
+      "natureza": "CAPEX",
+      "tipo": "novo",
+      "prioridadeTime": 4,
+      "fornecedor": "Fornecedor B",
+      "centroCusto": "CC-1040",
+      "codigoSap": "SAP-4131",
+      "aprovadorOriginal": "Elisa Prado"
+    }
+  ]
+}

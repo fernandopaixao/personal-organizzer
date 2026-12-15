@@ -593,7 +593,7 @@ async function senhaAbrir(page, senha = SENHA) { await page.waitForSelector('#pw
   }
   await h.evaluate(() => gestaoTema.escolher('auto'));
   if (SERENO && !EXPV) await h.evaluate(e => gestaoTema.escolherEstilo(e), ESTILO);
-  ok(await h.evaluate(() => localStorage.getItem('gestao.tema')) === null && await h.evaluate(() => document.documentElement.dataset.tema) === (ESCURO ? 'escuro' : 'claro'), 'automático volta a seguir o sistema');
+  ok(await h.evaluate(() => localStorage.getItem('gestao.tema')) === 'auto' && await h.evaluate(() => document.documentElement.dataset.tema) === (ESCURO ? 'escuro' : 'claro'), 'automático volta a seguir o sistema');
 
   console.log('15. Assistente: como funciona, "Estou com sorte" e checklist');
   const ls = await nova('/inicio.html', { 'fin-local': 'LocalSorte', 'fin-comum': 'CompSorte' });

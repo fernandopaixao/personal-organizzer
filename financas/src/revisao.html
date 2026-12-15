@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema-padrao="claro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -34,8 +34,8 @@
 .rv tr.ln.off td{color:var(--faint)}.rv tr.ln.off .ds b{text-decoration:line-through;text-decoration-color:var(--faint)}
 .rv .ds{min-width:220px;max-width:420px}.rv .ds b{font-weight:600;display:block;line-height:1.3;cursor:pointer}.rv .ds b:hover{color:var(--bv)}
 .rv .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
-.rv .ins-b{width:112px;text-align:right;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums;outline:none}
-.rv .ins-b:focus{border-color:var(--bv);box-shadow:0 0 0 3px var(--bv-soft)}
+.rv .ins-b,.fin-t .ins-b{width:112px;text-align:right;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums;outline:none}
+.rv .ins-b:focus,.fin-t .ins-b:focus{border-color:var(--bv);box-shadow:0 0 0 3px var(--bv-soft)}
 .rv .ins-b.mud{border-color:var(--bv-mid);background:var(--bv-soft);font-weight:600}
 .rv tr.off .ins-b{opacity:.5}
 .dec{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px;background:var(--bg);white-space:nowrap}
@@ -110,6 +110,10 @@ button.st:hover{border-color:currentColor}
 body.arrastando::after{content:'Solte os arquivos para importar';position:fixed;inset:12px;border:3px dashed var(--bv);border-radius:20px;background:rgba(34,58,210,.08);display:grid;place-items:center;font:600 20px var(--title);color:var(--bv);z-index:200;pointer-events:none}
 .nv.passo .pnum{width:22px;height:22px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:11px;font-weight:700;line-height:1;flex:none}
 .nv.passo.feito:not(.on) .pnum{background:var(--ok);border-color:var(--ok);color:#fff}
+.serve{font-size:13px;color:var(--ink);margin:2px 0 4px;font-weight:500}.serve::before{content:'Para que serve · ';color:var(--muted);font-weight:600}
+.rail .sep{height:1px;background:var(--line);margin:8px 12px 6px}.rail-t{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:0 10px 4px;text-align:center}
+:root[data-estilo="remessa"] .rail .sep{background:rgba(255,255,255,.2)}:root[data-estilo="remessa"] .rail-t{color:rgba(255,255,255,.65);text-align:left;padding:0 14px 4px}
+.fin-t .ins-b{width:118px}.fin-t td,.fin-t th{padding-left:6px;padding-right:6px}.fin-d{border-top:1px solid var(--line);padding:8px 0}.fin-d summary{cursor:pointer;font-size:13px}.fin-d table{margin-top:6px}
 .passo-t{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--bv);margin-bottom:2px}
 .teto.sem .tm .a{opacity:.9}
 .prox{display:flex;align-items:center;gap:16px;margin:24px 0 8px;padding:16px 20px;border:1px solid var(--bv-line);background:var(--bv-soft);border-radius:16px}
@@ -140,7 +144,7 @@ body.arrastando::after{content:'Solte os arquivos para importar';position:fixed;
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '0.1.0-prototipo';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.0.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 const EXEMPLO = /*EXEMPLO*/[]/*FIM-EXEMPLO*/;
@@ -149,7 +153,7 @@ const RAIZ_OK = ['schema', 'exercicio', 'moeda', 'origem', 'linhas'];
 const ORIGEM_OK = ['time', 'timeId', 'grupo', 'responsavel', 'enviadoEm'];
 const LINHA_OK = ['id', 'descricao', 'valor', 'meses', 'categoria', 'natureza', 'tipo', 'valorAnoAnterior', 'prioridadeTime', 'justificativa', 'iniciativa', 'fornecedor', 'centroCusto', 'obrigatorio', 'objetivoEstrategico'];
 
-let db = null, view = 'preparar', arqH = null, salvoEm = null, gravando = false, hist = [], futuro = [];
+let db = null, ctx = null, view = 'preparar', arqH = null, salvoEm = null, gravando = false, hist = [], futuro = [];
 let filtro = 'todas', agrupar = 'time', busca = '', fechados = new Set(), dimAB = 'time', arrastado = null;
 
 /* ------------------------------- dados ------------------------------- */
@@ -283,14 +287,28 @@ function toastDesfazer(msg) {
   document.body.appendChild(t); setTimeout(() => t.remove(), 6000);
 }
 let salvarT = null;
+// Criptografia opcional (Ajustes › Proteger com senha): com ctx, o rascunho deste navegador e o arquivo de trabalho são
+// gravados cifrados (gestao-local-cifrado/1, a mesma cifra dos arquivos da Remessa). Sem ctx, ficam em JSON aberto.
+// Os arquivos exportados para envio (JSON, CSV, e-mail, resumo) nunca são cifrados: são a base que vai para quem consolida.
+let filaGrava = Promise.resolve();
+const serializar = async () => ctx ? await cifrarLocal(db, ctx) : JSON.stringify(db);
+function persistir() {
+  const instante = JSON.parse(JSON.stringify(db)), c = ctx;
+  filaGrava = filaGrava.then(async () => {
+    try { localStorage.setItem(RASCUNHO, c ? await cifrarLocal(instante, c) : JSON.stringify(instante)); salvoEm = instante.salvoEm; }
+    catch (e) { toast('Não deu para guardar o rascunho neste navegador: ' + e.message, 6000); }
+    pintarSalvo();
+  });
+  return filaGrava;
+}
 function salvar() {
   db.salvoEm = new Date().toISOString();
-  try { localStorage.setItem(RASCUNHO, JSON.stringify(db)); salvoEm = db.salvoEm; } catch (e) { toast('Não deu para guardar o rascunho neste navegador: ' + e.message, 6000); }
+  persistir();
   if (arqH) { gravando = true; clearTimeout(salvarT); salvarT = setTimeout(gravarArquivo, 500); }
   pintarSalvo();
 }
 async function gravarArquivo() {
-  try { const w = await arqH.createWritable(); await w.write(JSON.stringify(db, null, 1)); await w.close(); gravando = false; }
+  try { const txt = await serializar(); const w = await arqH.createWritable(); await w.write(txt); await w.close(); gravando = false; }
   catch (e) { gravando = false; toast('Não deu para gravar no arquivo de trabalho: ' + e.message, 6000); }
   pintarSalvo();
 }
@@ -307,14 +325,24 @@ async function escolherArquivoTrabalho() {
     kv.set(ARQ_KV, arqH); salvar(); toast('Arquivo de trabalho escolhido. A partir de agora cada mudança é gravada nele.');
   } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
 }
+// Lê um exercício salvo: JSON aberto ou cifrado (pede a senha; duas tentativas). Devolve o objeto ou null.
+async function abrirTexto(txt) {
+  let o; try { o = JSON.parse(txt); } catch { toast('O arquivo não é JSON (pode estar incompleto).'); return null; }
+  if (o?.schema !== LOCAL_ENC) { ctx = null; return o; }
+  for (let i = 0; i < 3; i++) {
+    const s = await pedirSenhaDlg('Exercício protegido com senha', i > 0); if (s == null) return null;
+    try { const r = await decifrarLocal(txt, s); ctx = r.ctx; return r.dados; } catch (e) { if (e.code !== 'SENHA') { toast(e.message); return null; } }
+  }
+  toast('Senha incorreta. A senha está no seu cofre de senhas.', 6000); return null;
+}
 async function abrirArquivoTrabalho() {
   try {
     let h;
     if (typeof window.showOpenFilePicker === 'function') { [h] = await showOpenFilePicker({ types: [{ description: 'Revisão de orçamento', accept: { 'application/json': ['.json'] } }] }); }
     else return $('#arqs').click();
-    const o = JSON.parse(await (await h.getFile()).text());
+    const o = await abrirTexto(await (await h.getFile()).text()); if (!o) return;
     if (o.schema !== TRABALHO) return toast('Este arquivo não é um exercício de revisão. Para trazer pedidos dos times, use Importar pedidos.', 7000);
-    db = o; arqH = h; kv.set(ARQ_KV, h); hist = []; salvar(); view = db.ultima || 'preparar'; render();
+    db = o; arqH = h; kv.set(ARQ_KV, h); hist = []; futuro = []; salvar(); view = db.ultima || 'preparar'; render();
   } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
 }
 window.addEventListener('beforeunload', e => { if (gravando) { e.preventDefault(); e.returnValue = ''; } });
@@ -404,7 +432,7 @@ function abrirImportar() {
 }
 $('#arqs').onchange = async e => {
   const fs = [...e.target.files]; e.target.value = '';
-  if (fs.length === 1 && !db) { try { const o = JSON.parse(await fs[0].text()); if (o.schema === TRABALHO) { db = o; salvar(); render(); return; } } catch {} }
+  if (fs.length === 1 && !db) { try { const txt = await fs[0].text(), cab = JSON.parse(txt); if (cab.schema === TRABALHO || cab.schema === LOCAL_ENC) { const o = await abrirTexto(txt); if (o?.schema === TRABALHO) { db = o; salvar(); render(); } return; } } catch {} }
   fecharModal(); importarArquivos(fs);
 };
 let arrastoN = 0;
@@ -424,18 +452,24 @@ function montarSaida() {
       orcamentoDisponivel: db.teto.total ? { total: reais(db.teto.total), opex: reais(db.teto.opex), capex: reais(db.teto.capex) } : null,
       objetivos: (db.objetivos || []).map(o => { const g = agrupado(ls.filter(r => r.d.obj === o.id), 'time'); return { nome: o.nome, meta: o.alvo ? reais(o.alvo) : null, solicitado: reais(g.reduce((s, x) => s + x.A, 0)), revisado: reais(g.reduce((s, x) => s + x.B, 0)) }; }),
       totais: { solicitado: reais(t.A), revisado: reais(t.B), diferenca: reais(t.B - t.A), emEspera: reais(t.espera) } },
+    decisaoFinal: temFinal() ? decisaoFinalSaida(ls) : null,
     pedidos: db.pedidos.map(p => {
       const c = clone(p.conteudo), ls2 = p.ehPlano ? c.lines : c.linhas;
       ls2.forEach((l, i) => {
         const id = l.id != null ? String(l.id) : `#${i + 1}`, r = porKey.get(p.timeId + '|' + id); if (!r) return;
         const st = situacao(r), B = efetivo(r);
         l._revisao = { decisao: DEC_SAIDA[st], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
-          ...(st === 'pendente' ? { semDecisaoExplicita: true } : {}), ...(l.id == null ? { idGerado: id } : {}), ...(r.avisos.length ? { avisos: r.avisos } : {}) };
+          ...(temFinal() ? { valorFinal: reais(valFinal(r)) } : {}), ...(st === 'pendente' ? { semDecisaoExplicita: true } : {}), ...(l.id == null ? { idGerado: id } : {}), ...(r.avisos.length ? { avisos: r.avisos } : {}) };
         if (!p.ehPlano && l.meses && r.A) { const f = B / r.A; l._revisao.mesesRevisados = Object.fromEntries(Object.entries(l.meses).map(([m, v]) => [m, Math.round((cent(v) || 0) * f) / 100])); }
       });
       return { arquivo: p.arquivo, importadoEm: p.importadoEm, conteudo: c };
     })
   };
+}
+function decisaoFinalSaida(ls) {
+  const f = db.final, t = totaisFinal(ls);
+  return { registradaEm: f.registradaEm || null, observacao: f.obs || '', totalInformado: f.total != null ? reais(f.total) : null, total: reais(f.total ?? t.C), distribuidoNasLinhas: reais(t.C),
+    opex: reais(t.opexC), capex: reais(t.capexC), porTime: agrupado(ls, 'time').map(g => ({ time: g.nome, timeId: g.ls[0].timeId, revisado: reais(g.B), final: reais(g.ls.reduce((s, r) => s + valFinal(r), 0)) })) };
 }
 function achatar(o, pre = '', out = {}) {
   for (const [k, v] of Object.entries(o || {})) { const n = pre ? pre + '.' + k : k; if (v && typeof v === 'object' && !Array.isArray(v)) achatar(v, n, out); else out[n] = Array.isArray(v) ? JSON.stringify(v) : v; }
@@ -447,82 +481,199 @@ function montarCsv() {
   const cel = v => { const s = v == null ? '' : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const extrasCols = new Set(); const extrasPorLinha = ls.map(r => { const o = {}; for (const k of r.extras) Object.assign(o, achatar({ [k]: r.l[k] })); Object.keys(o).forEach(k => extrasCols.add(k)); return o; });
   const ex = [...extrasCols].sort();
-  const cab = ['exercicio', 'grupo', 'time', 'arquivo', 'id', 'descricao', 'categoria', 'natureza', 'tipo', 'objetivoRevisado', 'iniciativa', 'fornecedor', 'centroCusto', 'obrigatorio', 'prioridadeTime', 'valorAnoAnterior', 'solicitado', 'revisado', 'diferenca', 'diferencaPct', 'decisao', 'prioridadeExecutiva', 'comentario', 'justificativa', ...ex.map(k => 'extra.' + k)];
-  const rows = ls.map((r, i) => { const B = efetivo(r), st = situacao(r); return [db.exercicio, db.grupo, r.time, r.p.arquivo, r.l.id ?? `#${r.i + 1}`, r.desc, r.cat, r.nat, r.tipo, r.d.obj ? nomeObj(r.d.obj) : '', r.ini, r.forn, r.cc, r.obrig ? 'sim' : '', r.pt === 99 ? '' : r.pt, r.ant == null ? '' : num(r.ant), num(r.A), num(B), num(B - r.A), r.A ? pctD(B, r.A).toFixed(1).replace('.', ',') : '', NOME_ST[st === 'pendente' ? 'aprovado' : st], prio.get(r.key) || '', r.d.com, r.just, ...ex.map(k => extrasPorLinha[i][k])]; });
+  const cab = ['exercicio', 'grupo', 'time', 'arquivo', 'id', 'descricao', 'categoria', 'natureza', 'tipo', 'objetivoRevisado', 'iniciativa', 'fornecedor', 'centroCusto', 'obrigatorio', 'prioridadeTime', 'valorAnoAnterior', 'solicitado', 'revisado', 'diferenca', 'diferencaPct', 'decisao', 'valorFinal', 'prioridadeExecutiva', 'comentario', 'justificativa', ...ex.map(k => 'extra.' + k)];
+  const rows = ls.map((r, i) => { const B = efetivo(r), st = situacao(r); return [db.exercicio, db.grupo, r.time, r.p.arquivo, r.l.id ?? `#${r.i + 1}`, r.desc, r.cat, r.nat, r.tipo, r.d.obj ? nomeObj(r.d.obj) : '', r.ini, r.forn, r.cc, r.obrig ? 'sim' : '', r.pt === 99 ? '' : r.pt, r.ant == null ? '' : num(r.ant), num(r.A), num(B), num(B - r.A), r.A ? pctD(B, r.A).toFixed(1).replace('.', ',') : '', NOME_ST[st === 'pendente' ? 'aprovado' : st], temFinal() ? num(valFinal(r)) : '', prio.get(r.key) || '', r.d.com, r.just, ...ex.map(k => extrasPorLinha[i][k])]; });
   return '﻿' + [cab, ...rows].map(r => r.map(cel).join(';')).join('\r\n');
 }
 function nomeBase() { return `revisao-orcamento-${db.exercicio}${db.grupo ? '-' + slugify(db.grupo) : ''}-${hojeISO()}`; }
 function b64utf8(s) { return b64.enc(te.encode(s)).replace(/.{76}/g, '$&\r\n'); }
-function montarEml(comDeck = true) {
+function montarEml(comDeck = true, fonte = 'revisado') {
   const t = totais(), para = db.emailDestino.trim(), base = nomeBase();
-  const assunto = `Revisão de orçamento ${db.exercicio}${db.grupo ? ' · ' + db.grupo : ''} · ${new Date().toLocaleDateString('pt-BR')}`;
+  const assunto = `${fonte === 'final' ? 'Decisão final do orçamento' : 'Revisão de orçamento'} ${db.exercicio}${db.grupo ? ' · ' + db.grupo : ''} · ${new Date().toLocaleDateString('pt-BR')}`;
   const porTime = agrupado(linhas(), 'time').map(g => `<tr><td style="padding:4px 12px 4px 0">${esc(g.nome)}</td><td style="padding:4px 12px;text-align:right">${fm(g.A)}</td><td style="padding:4px 12px;text-align:right"><b>${fm(g.B)}</b></td><td style="padding:4px 0;text-align:right">${pctTxtD(g.B, g.A)}</td></tr>`).join('');
   const corpo = `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#161a23">
     <p>Segue a revisão do orçamento ${db.exercicio}${db.grupo ? ` do grupo <b>${esc(db.grupo)}</b>` : ''}${db.revisor ? `, feita por ${esc(db.revisor)}` : ''}.</p>
-    <p>Solicitado: <b>${fm(t.A)}</b><br>Revisado: <b>${fm(t.B)}</b> (${pctTxtD(t.B, t.A)})<br>${db.teto.total ? `Orçamento disponível: <b>${fm(db.teto.total)}</b> · ${t.B > db.teto.total ? `<span style="color:#c4574f">${fm(t.B - db.teto.total)} acima</span>` : `folga de ${fm(db.teto.total - t.B)}`}` : ''}</p>
+    <p>Solicitado: <b>${fm(t.A)}</b><br>Revisado: <b>${fm(t.B)}</b> (${pctTxtD(t.B, t.A)})<br>${fonte === 'final' ? `Decisão final da empresa: <b>${fm(decisaoFinalSaida(linhas()).total * 100)}</b><br>` : ''}${db.teto.total ? `Orçamento disponível: <b>${fm(db.teto.total)}</b> · ${t.B > db.teto.total ? `<span style="color:#c4574f">${fm(t.B - db.teto.total)} acima</span>` : `folga de ${fm(db.teto.total - t.B)}`}` : ''}</p>
     <table style="border-collapse:collapse;font-size:13px"><tr style="color:#6f7689"><td style="padding:4px 12px 4px 0">Time</td><td style="padding:4px 12px;text-align:right">Solicitado</td><td style="padding:4px 12px;text-align:right">Revisado</td><td style="text-align:right">Diferença</td></tr>${porTime}</table>
-    <p style="color:#6f7689;font-size:12px">Anexos: ${base}.json (base completa, com os pedidos originais e as decisões) e ${base}.csv (uma linha por item, para Excel ou Power BI)${comDeck ? ` e ${base}-apresentacao.html (material executivo: abre no navegador e imprime em PDF)` : ''}.</p></div>`;
+    <p style="color:#6f7689;font-size:12px">Anexos: ${base}.json (base completa, com os pedidos originais e as decisões) e ${base}.csv (uma linha por item, para Excel ou Power BI)${comDeck ? ` e ${base}-resumo-executivo.html (uma página: abre no navegador e imprime em PDF)` : ''}.</p></div>`;
   const B = 'rev-' + Math.random().toString(36).slice(2);
   const enc = s => `=?UTF-8?B?${b64.enc(te.encode(s))}?=`;
   const anexo = (nome, tipo, texto) => `--${B}\r\nContent-Type: ${tipo}; name="${nome}"\r\nContent-Disposition: attachment; filename="${nome}"\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64utf8(texto)}\r\n`;
   return [`To: ${para}`, `Subject: ${enc(assunto)}`, 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`, '',
     `--${B}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64utf8(corpo)}\r\n`
-    + anexo(base + '.json', 'application/json', JSON.stringify(montarSaida(), null, 1)) + anexo(base + '.csv', 'text/csv', montarCsv()) + (comDeck ? anexo(base + '-apresentacao.html', 'text/html', montarApresentacao()) : '') + `--${B}--\r\n`].join('\r\n');
+    + anexo(base + '.json', 'application/json', JSON.stringify(montarSaida(), null, 1)) + anexo(base + '.csv', 'text/csv', montarCsv()) + (comDeck ? anexo(base + '-resumo-executivo.html', 'text/html', montarApresentacao(fonte)) : '') + `--${B}--\r\n`].join('\r\n');
 }
 
-// Material executivo: um HTML autossuficiente de uma página, que abre em qualquer navegador e imprime em PDF.
-// Apresentação executiva: uma página só, com o orçamento final (sem o que foi pedido nem as decisões linha a linha).
-function montarApresentacao() {
-  const ls = linhas(), t = totais(ls), teto = db.teto.total, hoje = new Date().toLocaleDateString('pt-BR');
-  const B = t.B, pc = (v, tot) => tot ? Math.round(v / tot * 100) : 0;
-  const nat = n => ls.filter(r => r.nat === n).reduce((s, r) => s + efetivo(r), 0);
-  const opex = nat('OPEX'), capex = nat('CAPEX');
-  const tms = agrupado(ls, 'time').filter(g => g.B > 0).sort((a, b) => b.B - a.B);
-  const obs = db.objetivos?.length ? agrupado(ls, 'objetivo').filter(g => g.B > 0).sort((a, b) => (a.obj ? 0 : 1) - (b.obj ? 0 : 1) || b.B - a.B) : [];
-  const dentro = !teto || B <= teto;
-  const status = !teto ? 'Orçamento definido' : dentro ? 'Dentro do orçamento disponível' : 'Acima do orçamento disponível';
-  const lim = (v, l) => l ? `<small class="${v > l ? 'neg' : ''}">${v > l ? `acima do limite de ${fc(l)}` : `limite ${fc(l)}`}</small>` : '';
-  const barras = (gs, cor) => { const mx = Math.max(1, ...gs.map(g => Math.max(g.B, objetivo(g.obj)?.alvo || 0))); return gs.map(g => { const o = objetivo(g.obj), c = cor ? (g.obj ? corObj(g.obj) : '#aab0bf') : 'var(--bv)';
-    return `<div class="br"><div class="nm">${cor ? `<i style="background:${c}"></i>` : ''}${esc(g.nome)}</div><div class="tr"><div class="f" style="width:${g.B / mx * 100}%;background:${c}"></div>${o?.alvo ? `<div class="al" style="left:${o.alvo / mx * 100}%" title="Meta ${fc(o.alvo)}"></div>` : ''}</div><div class="v"><b>${fc(g.B)}</b><span>${pc(g.B, B)}%</span></div></div>`; }).join(''); };
-  const css = `:root{--bv:#223ad2;--bv-deep:#002bab;--bv-line:#d5dbf7;--bv-soft:#f2f4fd;--ink:#161a23;--muted:#6f7689;--faint:#aab0bf;--line:#eceef4;--late:#c4574f;--ok:#2f7d5b;--cap:#0f8b8d}
+// Resumo executivo: uma página só, só com valores (sem limites, sem o que foi pedido nem as decisões linha a linha).
+// fonte 'revisado' (passo 6) usa o revisado; 'final' (passo 7) usa a decisão final da empresa.
+// Diagrama interativo time → objetivo (ou OPEX/CAPEX, sem objetivos): passar o mouse mostra o valor; clicar fixa.
+function montarApresentacao(fonte = 'revisado') {
+  const ls = linhas(), val = fonte === 'final' ? valFinal : efetivo, hoje = new Date().toLocaleDateString('pt-BR');
+  const vs = ls.map(r => ({ r, v: val(r) })).filter(x => x.v > 0);
+  const tot = vs.reduce((s, x) => s + x.v, 0), pc = v => tot ? Math.round(v / tot * 100) : 0;
+  const opex = vs.filter(x => x.r.nat !== 'CAPEX').reduce((s, x) => s + x.v, 0), capex = tot - opex;
+  const comp = vs.filter(x => x.r.obrig).sort((a, b) => b.v - a.v), compT = comp.reduce((s, x) => s + x.v, 0);
+  const temObj = !!db.objetivos?.length;
+  // Nós e fluxos
+  const soma = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
+  const L = new Map(), R = new Map(), F = new Map(), corR = {};
+  for (const { r, v } of vs) {
+    const dst = temObj ? nomeObj(r.d.obj) : r.nat;
+    corR[dst] = temObj ? (r.d.obj ? corObj(r.d.obj) : '#aab0bf') : (r.nat === 'CAPEX' ? '#0f8b8d' : '#223ad2');
+    soma(L, r.time, v); soma(R, dst, v); soma(F, r.time + '\u0000' + dst, v);
+  }
+  const ln = [...L].sort((a, b) => b[1] - a[1]), rn = [...R].sort((a, b) => (a[0] === 'Sem objetivo') - (b[0] === 'Sem objetivo') || b[1] - a[1]);
+  const W = 800, bw = 14, x0 = 200, x1 = W - 200 - bw, GAP = 12, MINS = 40;
+  const n = Math.max(ln.length, rn.length), H = Math.max(330, n * 58);
+  const pos = nos => { const k = (H - GAP * (nos.length - 1) - nos.length * 4) / (tot || 1); let y = 0; return nos.map(([nome, v]) => { const h = Math.max(4, v * k), s = Math.max(h, MINS); const o = { nome, v, y: y + (s - h) / 2, h, k }; y += s + GAP; return o; }); };
+  let pl = pos(ln), pr = pos(rn);
+  const alt = Math.max(pl.at(-1) ? pl.at(-1).y + pl.at(-1).h : 0, pr.at(-1) ? pr.at(-1).y + pr.at(-1).h : 0) + 6;
+  const ixL = Object.fromEntries(pl.map((o, i) => [o.nome, i])), ixR = Object.fromEntries(pr.map((o, i) => [o.nome, i]));
+  const offL = pl.map(o => o.y), offR = pr.map(o => o.y), id = s => 'n' + [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+  const fluxos = [...F].map(([k, v]) => { const [a, b] = k.split('\u0000'); return { a, b, v }; }).sort((p, q) => ixL[p.a] - ixL[q.a] || ixR[p.b] - ixR[q.b]);
+  const pathsArr = [];
+  for (const fx of fluxos) {
+    const i = ixL[fx.a], j = ixR[fx.b], hl = fx.v * pl[i].k, hr = fx.v * pr[j].k;
+    const ly = offL[i]; offL[i] += hl; const ry = offR[j]; offR[j] += hr; const mx = (x0 + bw + x1) / 2;
+    pathsArr.push(`<path class="fx" data-a="${id(fx.a)}" data-b="${id(fx.b)}" data-t="${esc(fx.a)} → ${esc(fx.b)}" data-v="${esc(fm(fx.v))} · ${pc(fx.v)}% do total" fill="${corR[fx.b]}" d="M${x0 + bw},${ly.toFixed(1)} C${mx},${ly.toFixed(1)} ${mx},${ry.toFixed(1)} ${x1},${ry.toFixed(1)} L${x1},${(ry + hr).toFixed(1)} C${mx},${(ry + hr).toFixed(1)} ${mx},${(ly + hl).toFixed(1)} ${x0 + bw},${(ly + hl).toFixed(1)} Z"/>`);
+  }
+  // Pistas das sequências: nós do lado esquerdo em azul-marinho, os da direita na cor do objetivo
+  const noL = pl.map(o => `<g class="nd" data-n="${id(o.nome)}" data-t="${esc(o.nome)}" data-v="${esc(fm(o.v))} · ${pc(o.v)}% do total"><rect x="${x0}" y="${o.y.toFixed(1)}" width="${bw}" height="${o.h.toFixed(1)}" rx="3" fill="#0b2155"/><text x="${x0 - 12}" y="${(o.y + o.h / 2 - 3).toFixed(1)}" text-anchor="end" class="tn">${esc(o.nome)}</text><text x="${x0 - 12}" y="${(o.y + o.h / 2 + 14).toFixed(1)}" text-anchor="end" class="tv">${esc(fc(o.v))} · ${pc(o.v)}%</text></g>`).join('');
+  const noR = pr.map(o => `<g class="nd" data-n="${id(o.nome)}" data-t="${esc(o.nome)}" data-v="${esc(fm(o.v))} · ${pc(o.v)}% do total"><rect x="${x1}" y="${o.y.toFixed(1)}" width="${bw}" height="${o.h.toFixed(1)}" rx="3" fill="${corR[o.nome]}"/><text x="${x1 + bw + 12}" y="${(o.y + o.h / 2 - 3).toFixed(1)}" class="tn">${esc(o.nome)}</text><text x="${x1 + bw + 12}" y="${(o.y + o.h / 2 + 14).toFixed(1)}" class="tv">${esc(fc(o.v))} · ${pc(o.v)}%</text></g>`).join('');
+  const sankey = `<svg viewBox="0 0 ${W} ${alt.toFixed(0)}" class="sk" role="img" aria-label="Quanto vai para cada time e para cada ${temObj ? 'objetivo' : 'natureza'}">${pathsArr.join('')}${noL}${noR}</svg>`;
+  const titulo = fonte === 'final' ? 'Decisão final da empresa' : 'Revisão executiva';
+  const css = `:root{--bv:#223ad2;--navy:#0b2155;--ink:#161a23;--muted:#6f7689;--faint:#aab0bf;--line:#eceef4;--soft:#f5f7fc;--cap:#0f8b8d}
 *{box-sizing:border-box}body{margin:0;background:#e9ecf4;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;color:var(--ink)}
-.pg{width:1280px;margin:24px auto;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(20,30,70,.15);padding:40px 56px 32px;display:flex;flex-direction:column;gap:26px}
-header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:18px}
-header .k{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--bv);font-weight:700;margin:0}header h1{font-size:34px;margin:6px 0 0;letter-spacing:-.02em}header .r{font-size:14px;color:var(--muted);text-align:right;line-height:1.5}
-.top{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.cd{border:1px solid var(--line);border-radius:18px;padding:22px 26px}.cd h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;font-weight:650}
-.hero{background:linear-gradient(150deg,#0b2155 0%,#122f80 60%,#1e4fc8 100%);color:#fff;border:0}.hero h2{color:rgba(255,255,255,.7)}
-.hero .big{font-size:52px;font-weight:700;letter-spacing:-.03em;line-height:1}.pill{display:inline-block;margin-top:14px;font-size:14px;font-weight:650;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.14)}
-.pill.ok::before{content:"● ";color:#7fe0b0}.pill.no::before{content:"● ";color:#ff9c94}
-.mt{margin-top:18px;height:12px;border-radius:99px;background:rgba(255,255,255,.18);position:relative;overflow:hidden}.mt i{position:absolute;inset:0 auto 0 0;background:#fff;border-radius:99px}
-.mtl{display:flex;justify-content:space-between;font-size:14px;color:rgba(255,255,255,.8);margin-top:8px}
-.nat{display:flex;height:40px;border-radius:10px;overflow:hidden;margin:4px 0 16px}.nat div{display:flex;align-items:center;padding:0 12px;color:#fff;font-weight:650;font-size:14px;white-space:nowrap}
-.nl{display:grid;grid-template-columns:1fr 1fr;gap:16px}.nl div{font-size:14px;color:var(--muted)}.nl b{display:block;font-size:26px;color:var(--ink);letter-spacing:-.02em;margin:2px 0}.nl small{font-size:13px;color:var(--muted)}.nl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
-.bot{display:grid;grid-template-columns:${obs.length ? '1fr 1fr' : '1fr'};gap:24px}
-.br{display:grid;grid-template-columns:minmax(120px,40%) 1fr 122px;align-items:center;gap:14px;padding:7px 0}.br .nm{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.br .nm i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px}
-.br .tr{position:relative;height:18px;background:var(--bv-soft);border-radius:6px}.br .f{position:absolute;inset:0 auto 0 0;border-radius:6px}.br .al{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--ink)}
-.br .v{text-align:right;font-size:13px;color:var(--muted)}.br .v b{font-size:16px;color:var(--ink);margin-right:8px}
-.neg{color:var(--late)!important}footer{font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between}
+.pg{width:1280px;margin:24px auto;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(20,30,70,.15);padding:36px 52px 28px;display:flex;flex-direction:column;gap:22px}
+header{display:flex;justify-content:space-between;align-items:flex-end}
+header .k{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--bv);font-weight:700;margin:0}header h1{font-size:32px;margin:6px 0 0;letter-spacing:-.02em}header .r{font-size:13.5px;color:var(--muted);text-align:right;line-height:1.55}
+.kp{display:grid;grid-template-columns:1.35fr 1fr 1fr 1.25fr;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.kp>div{padding:20px 24px;border-left:1px solid var(--line)}.kp>div:first-child{border:0;background:linear-gradient(150deg,#0b2155,#163a9c);color:#fff}
+.kp span{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650}.kp>div:first-child span{color:rgba(255,255,255,.7)}
+.kp b{display:block;font-size:30px;letter-spacing:-.02em;margin:8px 0 4px;font-variant-numeric:tabular-nums}.kp>div:first-child b{font-size:36px}
+.kp small{font-size:13px;color:var(--muted)}.kp>div:first-child small{color:rgba(255,255,255,.75)}
+.kp .mini{height:6px;border-radius:99px;background:var(--line);margin-top:10px;overflow:hidden}.kp .mini i{display:block;height:100%;border-radius:99px}
+.bd{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px}
+.cd{border:1px solid var(--line);border-radius:18px;padding:20px 22px}.cd h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 4px;font-weight:650}
+.cd .sub{font-size:13px;color:var(--faint);margin:0 0 14px}
+.sk{width:100%;height:auto;display:block;overflow:visible}.sk .fx{opacity:.32;transition:opacity .15s;cursor:pointer}.sk .nd{cursor:pointer}
+.sk .tn{font-size:14px;font-weight:650;fill:var(--ink)}.sk .tv{font-size:12.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.sk.foco .fx{opacity:.07}.sk.foco .fx.on{opacity:.8}.sk.foco .nd{opacity:.35}.sk.foco .nd.on{opacity:1}
+.cm .tot{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:2px 0}.cm .pct{font-size:13px;color:var(--muted)}
+.cm .bar{height:8px;border-radius:99px;background:var(--line);margin:12px 0 14px;overflow:hidden}.cm .bar i{display:block;height:100%;background:#c4574f;border-radius:99px}
+.cm ul{list-style:none;margin:0;padding:0}.cm li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.cm li b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm li em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:650}.cm li small{grid-column:1/3;color:var(--muted);font-size:12px}
+.cm .vz{color:var(--muted);font-size:13px;margin-top:8px}
+#tip{position:fixed;pointer-events:none;background:#0b2155;color:#fff;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(11,33,85,.3);opacity:0;transition:opacity .1s;z-index:9}#tip b{display:block}
+footer{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
 .dica{position:fixed;bottom:14px;right:18px;font-size:13px;color:var(--muted);background:#fff;padding:8px 12px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
-@media print{@page{size:1280px 800px;margin:0}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;border-radius:0;box-shadow:none;}.dica{display:none}}`;
+@media print{@page{size:1280px ${Math.round(alt) + 470}px;margin:0}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{margin:0;border-radius:0;box-shadow:none}.dica,#tip{display:none}}`;
+  const js = `(()=>{const s=document.querySelector('.sk'),tip=document.getElementById('tip');let fixo=null;
+const acender=el=>{if(!el){s.classList.remove('foco');s.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));return}s.classList.add('foco');s.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));
+if(el.classList.contains('fx')){el.classList.add('on');s.querySelectorAll('.nd').forEach(n=>{if(n.dataset.n===el.dataset.a||n.dataset.n===el.dataset.b)n.classList.add('on')})}
+else{const n=el.dataset.n;el.classList.add('on');s.querySelectorAll('.fx').forEach(f=>{if(f.dataset.a===n||f.dataset.b===n){f.classList.add('on');s.querySelectorAll('.nd').forEach(m=>{if(m.dataset.n===f.dataset.a||m.dataset.n===f.dataset.b)m.classList.add('on')})}})}};
+const alvo=e=>e.target.closest('.fx,.nd');
+s.addEventListener('mousemove',e=>{const a=alvo(e);if(!a){tip.style.opacity=0;if(!fixo)acender(null);return}const b=document.createElement('b');b.textContent=a.dataset.t;tip.replaceChildren(b,a.dataset.v);tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+14)+'px';if(!fixo)acender(a)});
+s.addEventListener('mouseleave',()=>{tip.style.opacity=0;acender(fixo)});
+s.addEventListener('click',e=>{const a=alvo(e);fixo=a&&a!==fixo?a:null;acender(fixo)});})();`;
   const pg = `<main class="pg">
-    <header><div><p class="k">Orçamento ${db.exercicio} · revisão executiva</p><h1>${db.grupo ? esc(db.grupo) : 'Orçamento do grupo'}</h1></div><div class="r">${tms.length} time${tms.length === 1 ? '' : 's'}${db.revisor ? ' · ' + esc(db.revisor) : ''}<br>${hoje}</div></header>
-    <div class="top">
-      <section class="cd hero"><h2>Tamanho do orçamento</h2><div class="big">${fm(B)}</div>
-        <span class="pill ${dentro ? 'ok' : 'no'}">${status}</span>
-        ${teto ? `<div class="mt"><i style="width:${Math.min(100, pc(B, teto))}%"></i></div><div class="mtl"><span>${pc(B, teto)}% do disponível de ${fc(teto)}</span><span>${dentro ? `folga ${fc(teto - B)}` : `excede ${fc(B - teto)}`}</span></div>` : ''}</section>
-      <section class="cd"><h2>OPEX e CAPEX</h2>
-        <div class="nat">${opex ? `<div style="width:${pc(opex, B)}%;background:var(--bv)">${pc(opex, B)}%</div>` : ''}${capex ? `<div style="width:${pc(capex, B)}%;background:var(--cap)">${pc(capex, B)}%</div>` : ''}</div>
-        <div class="nl"><div><i style="background:var(--bv)"></i>OPEX<b>${fc(opex)}</b>${lim(opex, db.teto.opex)}</div><div><i style="background:var(--cap)"></i>CAPEX<b>${fc(capex)}</b>${lim(capex, db.teto.capex)}</div></div></section>
-    </div>
-    <div class="bot">
-      <section class="cd"><h2>Para quem</h2>${barras(tms, false)}</section>
-      ${obs.length ? `<section class="cd"><h2>Para qual objetivo</h2>${barras(obs, true)}${db.objetivos.some(o => o.alvo) ? '<p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">Traço: meta de valor do objetivo.</p>' : ''}</section>` : ''}
-    </div>
-    <footer><span>Valores aprovados na revisão executiva. Percentuais sobre o total do orçamento.</span><span>Remessa · Revisão de Orçamento</span></footer>
+    <header><div><p class="k">Orçamento ${db.exercicio} · ${titulo}</p><h1>${db.grupo ? esc(db.grupo) : 'Orçamento do grupo'}</h1></div><div class="r">${L.size} time${L.size === 1 ? '' : 's'} · ${vs.length} despesa${vs.length === 1 ? '' : 's'}${db.revisor ? ' · ' + esc(db.revisor) : ''}<br>${hoje}</div></header>
+    <section class="kp">
+      <div><span>Orçamento</span><b>${fm(tot)}</b><small>${L.size} time${L.size === 1 ? '' : 's'}${temObj ? ` · ${[...R.keys()].filter(k => k !== 'Sem objetivo').length} objetivos` : ''}</small></div>
+      <div><span>OPEX</span><b>${fc(opex)}</b><small>${pc(opex)}% do orçamento</small><div class="mini"><i style="width:${pc(opex)}%;background:#223ad2"></i></div></div>
+      <div><span>CAPEX</span><b>${fc(capex)}</b><small>${pc(capex)}% do orçamento</small><div class="mini"><i style="width:${pc(capex)}%;background:#0f8b8d"></i></div></div>
+      <div><span>Compromissos já assumidos</span><b>${fc(compT)}</b><small>${pc(compT)}% do orçamento · ${comp.length} despesa${comp.length === 1 ? '' : 's'}</small><div class="mini"><i style="width:${pc(compT)}%;background:#c4574f"></i></div></div>
+    </section>
+    <section class="bd">
+      <div class="cd"><h2>Para quem e ${temObj ? 'para qual objetivo' : 'em quê'}</h2><p class="sub">Cada faixa é o dinheiro de um time ${temObj ? 'indo para um objetivo estratégico' : 'em OPEX ou CAPEX'}. Passe o mouse para ver o valor; clique para fixar.</p>${tot ? sankey : '<p class="sub">Sem valores.</p>'}</div>
+      <div class="cd cm"><h2>Compromissos já assumidos</h2><p class="sub">Contratos e obrigações que os times marcaram como já assumidos.</p>
+        <div class="tot">${fm(compT)}</div><div class="pct">${pc(compT)}% do orçamento · o restante, ${fc(tot - compT)}, é escolha nova</div><div class="bar"><i style="width:${pc(compT)}%"></i></div>
+        ${comp.length ? `<ul>${comp.slice(0, 7).map(x => `<li><b title="${esc(x.r.desc)}">${esc(x.r.desc)}</b><em>${esc(fc(x.v))}</em><small>${esc(x.r.time)}${temObj && x.r.d.obj ? ' · ' + esc(nomeObj(x.r.d.obj)) : ''}</small></li>`).join('')}</ul>${comp.length > 7 ? `<p class="vz">e mais ${comp.length - 7}, somando ${fc(comp.slice(7).reduce((s, x) => s + x.v, 0))}</p>` : ''}` : '<p class="vz">Nenhuma despesa marcada como compromisso já assumido.</p>'}</div>
+    </section>
+    <footer><span>${fonte === 'final' ? 'Valores da decisão final da empresa.' : 'Valores revisados na rodada de revisão executiva.'} Percentuais sobre o orçamento total.</span><span>Remessa · Revisão de Orçamento</span></footer>
   </main>`;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${db.exercicio} · resumo executivo</title><style>${css}</style></head><body>${pg}<div class="dica">Para PDF: Ctrl+P · salvar como PDF</div></body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${db.exercicio} · ${titulo.toLowerCase()}</title><style>${css}</style></head><body>${pg}<div id="tip"></div><div class="dica">Para PDF: Ctrl+P · salvar como PDF</div><script>${js}<\/script></body></html>`;
 }
+
+/* ---------------- Decisão final da empresa (passo 7) ----------------
+   Depois de fechar a rodada (passo 6), a empresa devolve o que aprovou de fato. O valor final de cada linha (C) começa
+   igual ao revisado (B) e muda por linha, por time, por OPEX/CAPEX ou pelo total: mudar um conjunto redistribui o novo
+   valor entre as linhas dele, na proporção do que cada uma já tem. O total da empresa é opcional (em branco, vale a
+   soma das linhas). Nada aqui mexe no pedido (A) nem na revisão (B). */
+const temFinal = () => !!(db.final && (db.final.registradaEm || Object.keys(db.final.linhas || {}).length || db.final.total != null));
+const valFinal = r => { const v = db.final?.linhas?.[r.key]; return v == null ? efetivo(r) : v; };
+function garantirFinal() { db.final = db.final || { total: null, linhas: {}, registradaEm: null, obs: '' }; db.final.linhas = db.final.linhas || {}; return db.final; }
+function totaisFinal(ls) {
+  const t = { B: 0, C: 0, opexB: 0, opexC: 0, capexB: 0, capexC: 0 };
+  for (const r of ls) { const b = efetivo(r), c = valFinal(r); t.B += b; t.C += c; if (r.nat === 'CAPEX') { t.capexB += b; t.capexC += c; } else { t.opexB += b; t.opexC += c; } }
+  return t;
+}
+// Redistribui um novo total entre as linhas, na proporção do valor final de cada uma (ou do revisado, se todas estão em zero).
+// Arredonda para reais inteiros; a sobra de centavos vai para a maior linha. Devolve false se não há base para repartir.
+function distribuir(ls, alvo) {
+  if (!ls.length) return false;
+  let base = ls.map(r => valFinal(r)), soma = base.reduce((s, v) => s + v, 0);
+  if (!soma) { base = ls.map(r => efetivo(r)); soma = base.reduce((s, v) => s + v, 0); }
+  if (!soma) { base = ls.map(r => r.A); soma = base.reduce((s, v) => s + v, 0); }
+  if (!soma) return false;
+  const f = garantirFinal(); let acc = 0, maior = 0;
+  ls.forEach((r, i) => { const v = Math.round(base[i] * alvo / soma / 100) * 100; f.linhas[r.key] = v; acc += v; if (base[i] > base[maior]) maior = i; });
+  f.linhas[ls[maior].key] += alvo - acc;
+  return true;
+}
+function vFinal(el, ls) {
+  const f = db.final || {}, t = totaisFinal(ls), totalEmpresa = f.total, soma = t.C;
+  const dif = totalEmpresa != null ? totalEmpresa - soma : 0;
+  const v = c => c ? reais(c).toLocaleString('pt-BR') : '';
+  const tms = agrupado(ls, 'time').sort((a, b) => b.B - a.B);
+  const linhaG = (nome, B, C, attr) => `<tr><td><b>${esc(nome)}</b></td><td class="n">${fm(B)}</td><td class="n"><input class="ins-b fin" ${attr} value="${esc(fm(C).replace('R$', '').trim())}" aria-label="Valor final de ${esc(nome)}"></td><td class="n">${dltHtml(C, B)}</td><td class="n muted">${soma ? Math.round(C / soma * 100) + '%' : ''}</td></tr>`;
+  el.innerHTML = `
+    ${temFinal() ? '' : `<div class="banner bv" style="margin-bottom:16px"><b>Use este passo depois que a empresa decidir.</b> A rodada de pedido e revisão termina no passo 6 (Fechar a rodada). Aqui você registra o que foi aprovado de fato e acompanha como fica a distribuição. Os valores começam iguais ao revisado.</div>`}
+    <div class="g21">
+      <div>
+        <div class="card"><h2>Quanto a empresa aprovou</h2>
+          <div class="f2"><div class="field"><span>Total aprovado pela empresa (opcional)</span><input class="sin" id="fTot" value="${v(totalEmpresa)}" placeholder="em branco: a soma das linhas (${esc(fc(soma))})"></div>
+            <div class="field"><span>Observação (opcional)</span><input class="sin" id="fObs" value="${esc(f.obs || '')}" placeholder="ex.: aprovado no comitê de 10/01"></div></div>
+          <div class="inss" style="grid-template-columns:repeat(3,1fr)">${cardLeitura({ k: 'Total da decisão final', v: fm(totalEmpresa ?? soma), s: totalEmpresa != null ? 'informado pela empresa' : 'soma das linhas' })}${cardLeitura({ k: 'Distribuído nas linhas', v: fm(soma), s: `${pctTxtD(soma, t.B) || 'igual'} sobre o revisado` })}${cardLeitura({ k: 'Revisado na rodada', v: fm(t.B), s: 'o que você enviou no passo 6' })}</div>
+          ${totalEmpresa != null && dif ? `<div class="banner ${dif < 0 ? 'late' : ''}" style="margin-top:12px">${dif > 0 ? `Faltam distribuir <b>${fm(dif)}</b> nas linhas.` : `As linhas passam o total aprovado em <b>${fm(-dif)}</b>.`} <button class="btn sm pri" id="fDist">Distribuir entre as linhas, na proporção atual</button></div>` : ''}
+          <div class="row" style="margin-top:14px">${f.registradaEm ? `<span class="chip ok">Registrada em ${fmtDataHora(f.registradaEm)}</span><button class="btn sm" id="fReg">Registrar de novo</button>` : '<button class="btn pri" id="fReg">Registrar a decisão final</button>'}<span class="grow"></span><button class="btn ghost sm" id="fReset" title="Volta todos os valores finais para o revisado">Recomeçar do revisado</button></div></div>
+        <div class="card"><h2>Por time</h2><p class="small muted" style="margin:0 0 8px">Mude o valor de um time e ele é repartido entre as linhas do time, na proporção de cada uma.</p>
+          <table class="t fin-t"><tr><th>Time</th><th class="n">Revisado</th><th class="n">Final</th><th class="n">Diferença</th><th class="n">% do total</th></tr>
+          ${tms.map(g => linhaG(g.nome, g.B, g.ls.reduce((s, r) => s + valFinal(r), 0), `data-ft="${esc(g.nome)}"`)).join('')}</table></div>
+        <div class="card"><h2>Linhas</h2><p class="small muted" style="margin:0 0 8px">Ajuste uma linha quando a empresa mudou algo específico.</p>
+          ${tms.map(g => `<details class="fin-d"><summary><b>${esc(g.nome)}</b> <span class="muted small">· ${g.ls.length} linha${g.ls.length === 1 ? '' : 's'} · ${fm(g.ls.reduce((s, r) => s + valFinal(r), 0))}</span></summary>
+            <table class="t fin-t"><tr><th>Despesa</th><th>Natureza</th><th class="n">Revisado</th><th class="n">Final</th><th class="n">Diferença</th></tr>
+            ${g.ls.map(r => `<tr><td>${esc(r.desc)}${r.obrig ? ' <span class="chip late">compromisso</span>' : ''}</td><td class="muted">${r.nat}</td><td class="n">${fm(efetivo(r))}</td><td class="n"><input class="ins-b fin" data-fl="${esc(r.key)}" value="${esc(fm(valFinal(r)).replace('R$', '').trim())}" aria-label="Valor final de ${esc(r.desc)}"></td><td class="n">${dltHtml(valFinal(r), efetivo(r))}</td></tr>`).join('')}</table></details>`).join('')}</div>
+      </div>
+      <div>
+        <div class="card"><h2>OPEX e CAPEX</h2>
+          <table class="t fin-t"><tr><th></th><th class="n">Revisado</th><th class="n">Final</th><th class="n">Diferença</th><th class="n">%</th></tr>
+          ${linhaG('OPEX', t.opexB, t.opexC, 'data-fn="OPEX"')}${linhaG('CAPEX', t.capexB, t.capexC, 'data-fn="CAPEX"')}</table></div>
+        <div class="card"><h2>Resumo executivo da decisão final</h2><p class="small muted" style="margin:2px 0 12px">A mesma página de uma folha do passo 6, com os valores finais: total, OPEX e CAPEX, compromissos já assumidos e quanto vai para cada time e objetivo.</p>
+          <div class="row"><button class="btn pri" id="fVer">Ver o resumo</button><button class="btn" id="fBaixar">Baixar (.html)</button></div></div>
+        <div class="card"><h2>Base com a decisão final</h2><p class="small muted" style="margin:2px 0 12px">O mesmo arquivo do passo 6, agora com o valor final de cada linha e o bloco da decisão da empresa.</p>
+          <div class="row"><button class="btn" id="fJson">Baixar JSON</button><button class="btn" id="fCsv">Baixar CSV (Excel)</button><button class="btn" id="fEml">E-mail (.eml)</button></div></div>
+      </div>
+    </div>`;
+  const porKey = new Map(ls.map(r => [r.key, r]));
+  const lerV = x => { const c = parseValor(x.value); if (c == null || c < 0) { toast('Não entendi o valor. Use “480 mil”, “1,2 mi” ou “1.200.000”.'); render(); return null; } return c; };
+  $('#fTot').onchange = e => { const s = e.target.value.trim(); const c = s ? parseValor(s) : null; if (s && (c == null || c < 0)) { toast('Não entendi o total.'); return render(); } mudar(() => { garantirFinal().total = c; }); };
+  $('#fObs').onchange = e => mudar(() => { garantirFinal().obs = clamp(e.target.value.trim(), 300); }, { rend: false });
+  if ($('#fDist')) $('#fDist').onclick = () => mudar(() => distribuir(ls, totalEmpresa), { msg: 'Total distribuído entre as linhas.' });
+  $('#fReg').onclick = () => mudar(() => { const x = garantirFinal(); x.registradaEm = new Date().toISOString(); ls.forEach(r => { if (x.linhas[r.key] == null) x.linhas[r.key] = efetivo(r); }); }, { msg: 'Decisão final registrada.' });
+  $('#fReset').onclick = () => mudar(() => { const x = garantirFinal(); x.linhas = {}; }, { msg: 'Valores finais voltaram ao revisado.' });
+  $$('[data-ft]', el).forEach(x => x.onchange = () => { const c = lerV(x); if (c == null) return; const g = tms.find(y => y.nome === x.dataset.ft); mudar(() => { if (!distribuir(g.ls, c)) toast('Este time não tem valor para repartir; ajuste pelas linhas.'); }); });
+  $$('[data-fn]', el).forEach(x => x.onchange = () => { const c = lerV(x); if (c == null) return; mudar(() => { if (!distribuir(ls.filter(r => r.nat === x.dataset.fn), c)) toast('Não há linhas ' + x.dataset.fn + ' para repartir.'); }); });
+  $$('[data-fl]', el).forEach(x => x.onchange = () => { const c = lerV(x); if (c == null) return; const r = porKey.get(x.dataset.fl); mudar(() => { garantirFinal().linhas[r.key] = c; }); });
+  $$('.fin', el).forEach(x => { x.onfocus = () => x.select(); x.onkeydown = e => { if (e.key === 'Enter') x.blur(); }; });
+  $$('details.fin-d', el).forEach(d => { if (abertosFinal.has(d.querySelector('b').textContent)) d.open = true; d.ontoggle = () => { const n = d.querySelector('b').textContent; d.open ? abertosFinal.add(n) : abertosFinal.delete(n); }; });
+  $('#fVer').onclick = () => { const u = URL.createObjectURL(new Blob([montarApresentacao('final')], { type: 'text/html' })); if (!window.open(u, '_blank')) baixar(nomeBase() + '-decisao-final.html', montarApresentacao('final'), 'text/html'); };
+  $('#fBaixar').onclick = () => baixar(nomeBase() + '-decisao-final.html', montarApresentacao('final'), 'text/html');
+  $('#fJson').onclick = () => baixar(nomeBase() + '-decisao-final.json', JSON.stringify(montarSaida(), null, 1));
+  $('#fCsv').onclick = () => baixar(nomeBase() + '-decisao-final.csv', montarCsv(), 'text/csv');
+  $('#fEml').onclick = () => { if (!db.emailDestino.trim()) { toast('Informe o e-mail de destino no passo 6.'); return irPara('exportar'); } baixar(nomeBase() + '-decisao-final.eml', montarEml(true, 'final'), 'message/rfc822'); toast('E-mail gerado: dê dois cliques no arquivo para abrir no Outlook.', 6000); };
+}
+let abertosFinal = new Set();
 
 /* ------------------------------- interface ------------------------------- */
 const ICO = {
@@ -534,13 +685,16 @@ const ICO = {
   ajustes: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>'
 };
 // Jornada da executiva: seis passos em ordem, cada página termina apontando o próximo.
+// Os passos 1 a 6 são a rodada de pedido e revisão; o 7 vem depois, quando a empresa decide, e serve para controlar a decisão final.
+// [id, nome no trilho, título, para que serve (uma linha)]
 const PASSOS = [
-  ['preparar', 'Preparar', 'Preparar a revisão', 'Confira os pedidos, diga se há um orçamento e quais objetivos guiam a decisão.'],
-  ['painel', 'Visão geral', 'Visão geral', 'O tamanho do pedido, a distância do orçamento e o que olhar primeiro.'],
-  ['revisao', 'Decidir', 'Decidir as linhas', 'Aprove, ajuste, ponha em espera ou reprove cada despesa.'],
-  ['prioridades', 'Priorizar', 'Priorizar', 'Ordene do mais importante ao menos importante.'],
-  ['ab', 'Comparar A-B', 'Comparar A-B', 'O que foi pedido contra o que foi revisado.'],
-  ['exportar', 'Fechar', 'Fechar e apresentar', 'Envie a base e gere o material executivo.']
+  ['preparar', 'Preparar', 'Preparar a revisão', 'Para conferir os pedidos recebidos e, se quiser, definir o orçamento e os objetivos.'],
+  ['painel', 'Visão geral', 'Visão geral', 'Para ver o tamanho do pedido e o que merece atenção primeiro.'],
+  ['revisao', 'Decidir', 'Decidir as linhas', 'Para aprovar, ajustar, pôr em espera ou reprovar cada despesa.'],
+  ['prioridades', 'Priorizar', 'Priorizar', 'Para ordenar as despesas e ver o que cabe no orçamento.'],
+  ['ab', 'Comparar A-B', 'Comparar A-B', 'Para comparar o que os times pediram com o que você revisou.'],
+  ['exportar', 'Fechar a rodada', 'Fechar a rodada de revisão', 'Para enviar a sua revisão desta rodada e gerar o resumo executivo.'],
+  ['final', 'Decisão final', 'Decisão final da empresa', 'Para registrar o que a empresa aprovou de fato e controlar como fica distribuído.']
 ];
 const TITULO = { ajustes: 'Ajustes' };
 function passoFeito(k, ls) {
@@ -551,20 +705,21 @@ function passoFeito(k, ls) {
   if (k === 'prioridades') return vis.includes('prioridades') && (!db.teto.total || t.B <= db.teto.total);
   if (k === 'ab') return vis.includes('ab');
   if (k === 'exportar') return !!db.exportadoEm;
+  if (k === 'final') return !!db.final?.registradaEm;
 }
 function render() {
   if (!db || !db.pedidos.length) return boasVindas();
   const ls = linhas(), pend = ls.filter(r => situacao(r) === 'pendente').length;
   db.visitados = db.visitados || []; if (!db.visitados.includes(view)) db.visitados.push(view);
-  $('#app').innerHTML = `<nav class="rail"><div class="logo">ORÇ</div>${PASSOS.map(([k, n], i) => { const f = passoFeito(k, ls); return `<button class="nv passo ${view === k ? 'on' : ''} ${f ? 'feito' : ''}" data-v="${k}" title="Passo ${i + 1}: ${esc(PASSOS[i][3])}"><span class="pnum">${f && view !== k ? '✓' : i + 1}</span>${n}${k === 'revisao' && pend ? `<span class="b">${pend}</span>` : ''}</button>`; }).join('')}
+  $('#app').innerHTML = `<nav class="rail"><div class="logo">ORÇ</div>${PASSOS.map(([k, n], i) => { const f = passoFeito(k, ls); return `${k === 'final' ? '<div class="sep"></div><div class="rail-t">Depois da rodada</div>' : ''}<button class="nv passo ${view === k ? 'on' : ''} ${f ? 'feito' : ''}" data-v="${k}" title="Passo ${i + 1}: ${esc(PASSOS[i][3])}"><span class="pnum">${f && view !== k ? '✓' : i + 1}</span>${n}${k === 'revisao' && pend ? `<span class="b">${pend}</span>` : ''}</button>`; }).join('')}
       <span class="grow" style="flex:1"></span><button class="nv ${view === 'ajustes' ? 'on' : ''}" data-v="ajustes">${ICO.ajustes}Ajustes</button></nav>
     <main class="main"><header class="top" id="topo"></header><div id="pg"></div><div id="prox"></div></main>`;
   $$('.nv').forEach(b => b.onclick = () => irPara(b.dataset.v));
   topo(ls);
-  ({ preparar: vPreparar, painel: vPainel, revisao: vRevisao, prioridades: vPrioridades, ab: vAB, exportar: vExportar, ajustes: vAjustes })[view]($('#pg'), ls);
+  ({ preparar: vPreparar, painel: vPainel, revisao: vRevisao, prioridades: vPrioridades, ab: vAB, exportar: vExportar, final: vFinal, ajustes: vAjustes })[view]($('#pg'), ls);
   rodapePasso(ls);
 }
-function irPara(v) { view = v; if (db) { db.ultima = v; try { localStorage.setItem(RASCUNHO, JSON.stringify(db)); } catch {} } render(); scrollTo(0, 0); }
+function irPara(v) { view = v; if (db) { db.ultima = v; persistir(); } render(); scrollTo(0, 0); }
 function rodapePasso(ls) {
   const i = PASSOS.findIndex(p => p[0] === view), el = $('#prox'); if (i < 0 || !el) return;
   const ant = PASSOS[i - 1], prox = PASSOS[i + 1];
@@ -575,9 +730,9 @@ function rodapePasso(ls) {
 function topo(ls) {
   const t = totais(ls), teto = db.teto.total, dif = teto ? t.B - teto : 0, max = Math.max(t.A, teto, t.B, 1) * 1.02, pc = v => (v / max * 100).toFixed(2) + '%';
   const i = PASSOS.findIndex(p => p[0] === view);
-  $('#topo').innerHTML = `<div><div class="passo-t">${i >= 0 ? `Passo ${i + 1} de ${PASSOS.length}` : ''}</div><h1>${esc(i >= 0 ? PASSOS[i][2] : TITULO[view])}</h1><div class="sub">Orçamento ${db.exercicio}${db.grupo ? ' · ' + esc(db.grupo) : ''} · ${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} · ${db.moeda}</div></div>
+  $('#topo').innerHTML = `<div><div class="passo-t">${i >= 0 ? `Passo ${i + 1} de ${PASSOS.length}` : ''}</div><h1>${esc(i >= 0 ? PASSOS[i][2] : TITULO[view])}</h1>${i >= 0 ? `<div class="serve">${esc(PASSOS[i][3])}</div>` : ''}<div class="sub">Orçamento ${db.exercicio}${db.grupo ? ' · ' + esc(db.grupo) : ''} · ${db.pedidos.length} time${db.pedidos.length === 1 ? '' : 's'} · ${db.moeda}</div></div>
     <span class="grow"></span><div class="acts"><button class="pill" id="tSalvo"></button>${hist.length ? '<button class="btn ghost" id="tDesf" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>' : ''}<button class="btn ghost" id="tImp">Importar pedidos</button></div>
-    <div class="teto ${teto ? '' : 'sem'}" role="group" aria-label="Orçamento revisado">
+    ${view === 'final' ? topoFinal(ls) : `<div class="teto ${teto ? '' : 'sem'}" role="group" aria-label="Orçamento revisado">
       <div class="tv"><span>Solicitado pelos times</span><b>${fc(t.A)}</b></div>
       <div class="tv"><span>Revisado</span><b>${fc(t.B)}</b></div>
       ${teto ? `<div class="tv"><span>Orçamento disponível<button id="tTeto">editar</button></span><b>${fc(teto)}</b></div>
@@ -585,12 +740,23 @@ function topo(ls) {
       : `<div class="tv ${t.B < t.A ? 'over' : ''}"><span>Revisado − solicitado</span><b>${t.B === t.A ? 'R$ 0' : sinal(t.B - t.A)}</b></div>
       <div class="tv"><span>Orçamento disponível</span><b><button id="tTeto" class="small" style="font-size:12.5px;margin:0">+ definir (opcional)</button></b></div>`}
       <div class="tm" title="Hachurado: solicitado · azul: revisado${teto ? ' · vermelho: o que passa do orçamento' : ''}"><div class="a" style="width:${pc(t.A)}"></div><div class="b" style="width:${pc(teto && t.B > teto ? teto : t.B)}"></div>${teto && t.B > teto ? `<div class="x" style="left:${pc(teto)};width:${pc(t.B - teto)}"></div>` : ''}${teto ? `<div class="c" style="left:${pc(teto)}"></div>` : ''}</div>
-    </div>`;
+    </div>`}`;
   pintarSalvo();
   $('#tSalvo').onclick = () => arqH ? toast(`Gravando em ${arqH.name} e no rascunho deste navegador.`) : escolherArquivoTrabalho();
   $('#tImp').onclick = abrirImportar;
   if ($('#tDesf')) $('#tDesf').onclick = desfazer;
-  $('#tTeto').onclick = editarTeto;
+  if ($('#tTeto')) $('#tTeto').onclick = editarTeto;
+}
+// No passo 7 a barra do topo acompanha a decisão final (não o orçamento disponível da rodada).
+function topoFinal(ls) {
+  const t = totaisFinal(ls), tot = db.final?.total, alvo = tot ?? t.C, d = alvo - t.C;
+  return `<div class="teto sem" role="group" aria-label="Decisão final">
+      <div class="tv"><span>Revisado na rodada</span><b>${fc(t.B)}</b></div>
+      <div class="tv"><span>Decisão final${tot != null ? '' : ' (soma das linhas)'}</span><b>${fc(alvo)}</b></div>
+      <div class="tv"><span>Distribuído nas linhas</span><b>${fc(t.C)}</b></div>
+      <div class="tv ${d ? 'over' : 'ok'}"><span>${d > 0 ? 'Falta distribuir' : d < 0 ? 'Passou do total' : 'Distribuição'}</span><b>${d ? fc(Math.abs(d)) : 'fechada'}</b></div>
+      <div class="tm" title="Azul: distribuído nas linhas · traço: total da decisão final"><div class="b" style="width:${(Math.min(t.C, alvo) / Math.max(alvo, t.C, 1) * 98).toFixed(2)}%"></div></div>
+    </div>`;
 }
 async function editarTeto() {
   const t = totais(), v = c => c ? reais(c).toLocaleString('pt-BR') : '';
@@ -602,7 +768,7 @@ async function editarTeto() {
   const tt = parseValor($('#tt')?.value) || 0, to = parseValor($('#to')?.value) || 0, tc = parseValor($('#tc')?.value) || 0;
   mudar(() => { db.teto = { total: tt || to + tc, opex: to, capex: tc }; });
 }
-const chipsLinha = r => [r.tipo === 'novo' ? '<span class="chip bv">novo</span>' : r.tipo === 'recorrente' ? '<span class="chip">recorrente</span>' : '', r.obrig ? '<span class="chip late">obrigatório</span>' : '', r.ini ? `<span class="chip code">${esc(r.ini)}</span>` : '', !r.just && !r.p.ehPlano ? '<span class="chip" style="border:1px dashed var(--faint)">sem justificativa</span>' : ''].join('');
+const chipsLinha = r => [r.tipo === 'novo' ? '<span class="chip bv">novo</span>' : r.tipo === 'recorrente' ? '<span class="chip">recorrente</span>' : '', r.obrig ? '<span class="chip late" title="Compromisso já assumido: contrato ou obrigação">compromisso</span>' : '', r.ini ? `<span class="chip code">${esc(r.ini)}</span>` : '', !r.just && !r.p.ehPlano ? '<span class="chip" style="border:1px dashed var(--faint)">sem justificativa</span>' : ''].join('');
 function stBtn(r) { const s = situacao(r); return `<button class="st ${s}" data-det="${esc(r.key)}" title="Abrir a linha">${NOME_ST[s]}</button>`; }
 const dltHtml = (b, a) => { const d = b - a; return `<span class="dlt ${d < 0 ? 'neg' : d > 0 ? 'pos' : 'zero'}">${d ? sinal(d) : '—'}</span>`; };
 function pares(itens) {
@@ -665,7 +831,7 @@ function vPainel(el, ls) {
   if (semObj.length) acoes.push(['◆', '', `${semObj.length} despesa${semObj.length === 1 ? '' : 's'} sem objetivo estratégico`, `Somam ${fc(semObj.reduce((s, r) => s + r.A, 0))}. Ligue cada uma a um objetivo para ver o orçamento pelo que ele sustenta.`, '<button class="btn sm" data-a="semobj">Distribuir</button>']);
   for (const g of agrupado(ls, 'objetivo')) { const o = objetivo(g.obj); if (o?.alvo && g.B > o.alvo) acoes.push(['◆', 'late', `${esc(o.nome)} está ${fc(g.B - o.alvo)} acima da meta`, `Revisado ${fc(g.B)} contra meta de ${fc(o.alvo)}.`, `<button class="btn sm" data-a="obj-${o.id}">Ver despesas</button>`]); }
   if (sug && !sug.insuf) acoes.push(['−', 'late', `Faltam ${fc(sug.exc)} para caber no orçamento`, `Reprovar as ${sug.sel.length} linha${sug.sel.length === 1 ? '' : 's'} de menor prioridade (que não são obrigatórias) libera ${fc(sug.s)}: ${sug.sel.slice(0, 3).map(r => esc(r.desc)).join(', ')}${sug.sel.length > 3 ? '…' : ''}`, '<button class="btn sm" data-a="ver-sug">Ver</button> <button class="btn sm pri" data-a="aplicar-sug">Reprovar</button>']);
-  if (sug && sug.insuf) acoes.push(['−', 'late', `Faltam ${fc(sug.exc)} para caber no orçamento`, 'Mesmo desligando tudo que não é obrigatório, não fecha: será preciso reduzir linhas obrigatórias ou rever o orçamento.', '<button class="btn sm" data-a="prio">Ver prioridades</button>']);
+  if (sug && sug.insuf) acoes.push(['−', 'late', `Faltam ${fc(sug.exc)} para caber no orçamento`, 'Mesmo reprovando tudo que não é compromisso já assumido, não fecha: será preciso reduzir compromissos ou rever o orçamento.', '<button class="btn sm" data-a="prio">Ver prioridades</button>']);
   if (teto && dif <= 0) acoes.push(['✓', 'ok', `Cabe no orçamento, com folga de ${fc(-dif)}`, 'Confira o A-B e exporte quando estiver pronto.', '<button class="btn sm pri" data-a="ab">Ver A-B</button>']);
   for (const [n, b, a, cap] of [['OPEX', t.opexB, t.opexA, db.teto.opex], ['CAPEX', t.capexB, t.capexA, db.teto.capex]]) if (cap && b > cap) acoes.push(['!', 'late', `${n} está ${fc(b - cap)} acima do orçamento de ${n}`, `Revisado ${fc(b)} contra ${fc(cap)} disponíveis. O total pode caber e ${n} não.`, `<button class="btn sm" data-a="nat-${n}">Ver linhas de ${n}</button>`]);
   if (pend.length) acoes.push([String(pend.length), '', `${pend.length} linha${pend.length === 1 ? '' : 's'} ainda sem decisão`, `Somam ${fc(pend.reduce((s, r) => s + r.A, 0))}. Enquanto não decidir, contam pelo valor pedido.`, '<button class="btn sm" data-a="pend">Revisar</button>']);
@@ -840,7 +1006,7 @@ function detalhe(key) {
     <div class="mb">
       <div class="inss" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">${cardLeitura({ k: 'Solicitado (A)', v: fm(r.A), s: r.ant ? `Ano anterior ${fc(r.ant)} · ${pctTxtD(r.A, r.ant)}` : 'Sem dado do ano anterior' })}${cardLeitura({ k: 'Revisado (B)', v: fm(efetivo(r)), s: dltHtml(efetivo(r), r.A) + ' ' + (r.A ? pctTxtD(efetivo(r), r.A) : '') })}${cardLeitura({ k: 'Prioridade', v: pos >= 0 ? `${pos + 1}º` : '—', s: r.pt !== 99 ? `O time pôs em ${r.pt}º` : 'O time não indicou' })}</div>
       <div class="field"><span>Justificativa do time</span><div style="font-size:13px">${r.just ? esc(r.just) : '<span class="faint">O time não justificou esta despesa.</span>'}</div></div>
-      <div class="dl">${[['Fornecedor', r.forn], ['Iniciativa', r.ini], ['Centro de custo', r.cc], ['Tipo', r.tipo], ['Obrigatório', r.obrig ? 'Sim, o time marcou como não cortável' : ''], ['Arquivo', r.p.arquivo]].filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span>${esc(v)}</div>`).join('')}</div>
+      <div class="dl">${[['Fornecedor', r.forn], ['Iniciativa', r.ini], ['Centro de custo', r.cc], ['Tipo', r.tipo], ['Compromisso já assumido', r.obrig ? 'Sim: contrato ou obrigação que o time já assumiu' : ''], ['Arquivo', r.p.arquivo]].filter(([, v]) => v).map(([k, v]) => `<div><span>${k}</span>${esc(v)}</div>`).join('')}</div>
       <div class="f2" style="margin-top:14px">${db.objetivos?.length ? `<div class="field"><span>Objetivo estratégico</span><select class="sel" id="dObj"><option value="">Sem objetivo</option>${db.objetivos.map(o => `<option value="${o.id}" ${o.id === r.d.obj ? 'selected' : ''}>${esc(o.nome)}</option>`).join('')}</select></div>` : ''}<div class="field"><span>Comentário para o time</span><input class="sin" id="dCom" value="${esc(r.d.com)}" placeholder="Por que esta decisão"></div></div>
       ${ex ? `<details class="pres"><summary><b>Campos do sistema de origem</b> <span class="muted">· ${r.extras.length} campo${r.extras.length === 1 ? '' : 's'} não usado${r.extras.length === 1 ? '' : 's'} nas telas, que voltam idênticos no exportado</span></summary><table style="margin-top:8px">${ex}</table></details>` : ''}
     </div>
@@ -856,14 +1022,14 @@ function vPrioridades(el, ls) {
   const deslig = ordenadas(ls).filter(r => efetivo(r) === 0);
   const max = Math.max(teto, ord.at(-1)?.acum || 1);
   const item = (r, i) => `<li draggable="true" data-k="${esc(r.key)}" class="${i >= corte ? 'fora' : ''}"><span class="h" title="Arraste para mudar a ordem" aria-hidden="true">⋮⋮</span><span class="pn">${i + 1}</span>
-      <div class="t"><b data-det="${esc(r.key)}" style="cursor:pointer">${esc(r.desc)}</b><span>${esc(r.time)} · ${esc(r.cat)}${r.obrig ? ' · obrigatório' : ''}${r.pt !== 99 ? ` · time: ${r.pt}º` : ''}</span></div>
+      <div class="t"><b data-det="${esc(r.key)}" style="cursor:pointer">${esc(r.desc)}</b><span>${esc(r.time)} · ${esc(r.cat)}${r.obrig ? ' · compromisso' : ''}${r.pt !== 99 ? ` · time: ${r.pt}º` : ''}</span></div>
       <span class="n" style="text-align:right;font-variant-numeric:tabular-nums">${fc(efetivo(r))}</span>
       <div class="cw" title="Acumulado até aqui contra o teto"><small>acumulado ${fc(r.acum)}</small><div class="cum"><i style="width:${(Math.min(r.acum, max) / max * 100).toFixed(1)}%"></i>${teto ? `<em style="left:${(teto / max * 100).toFixed(1)}%"></em>` : ''}</div></div>
       <span class="mv"><button data-mv="-1" data-k="${esc(r.key)}" aria-label="Subir">↑</button><button data-mv="1" data-k="${esc(r.key)}" aria-label="Descer">↓</button></span></li>`;
   el.innerHTML = `<div class="prio">
       <div>
         <div class="card flat"><div class="row"><div><h2>Ordene do mais importante para o menos importante</h2><div class="small muted">Tudo acima da linha d'água cabe no orçamento${teto ? ` de ${fc(teto)}` : ''}. Arraste as linhas ou use as setas.</div></div><span class="grow"></span>
-          <button class="btn sm" id="pReset" title="Volta à ordem inicial: obrigatórios, prioridade do time e maior valor">Ordem sugerida</button></div></div>
+          <button class="btn sm" id="pReset" title="Volta à ordem inicial: compromissos, prioridade do time e maior valor">Ordem sugerida</button></div></div>
         ${!teto ? `<div class="banner">Sem orçamento definido: a ordem vai no arquivo exportado. Para ver a linha d'água, defina o orçamento. <button class="btn sm" id="pTeto">Definir (opcional)</button></div>` : ''}
         <ol class="pl" id="pl">${ord.slice(0, corte).map(item).join('')}</ol>
         ${corte < ord.length ? `<div class="agua">Linha d'água · orçamento ${fc(teto)} · abaixo ficam ${fc(foraSoma)}</div><ol class="pl" id="pl2">${ord.slice(corte).map((r, j) => item(r, corte + j)).join('')}</ol>` : teto ? `<div class="agua" style="color:var(--ok)">Tudo cabe no orçamento · folga de ${fc(teto - (ord.at(-1)?.acum || 0))}</div>` : ''}
@@ -944,15 +1110,15 @@ function vAB(el, ls) {
   $$('[data-det]', el).forEach(b => b.onclick = () => detalhe(b.dataset.det));
 }
 
-/* --- Passo 6 · Fechar e apresentar --- */
+/* --- Passo 6 · Fechar a rodada: envia a revisão desta rodada (a decisão final da empresa é o passo 7) --- */
 function vExportar(el, ls) {
   const t = totais(ls), pend = ls.filter(r => situacao(r) === 'pendente'), base = nomeBase(), teto = db.teto.total, semObj = db.objetivos?.length ? ls.filter(r => !r.d.obj).length : 0;
   const ok = (c, txt, neutro) => `<div class="al"><span class="dot" style="background:${c ? 'var(--ok)' : neutro ? 'var(--faint)' : 'var(--late)'}"></span><div>${txt}</div></div>`;
-  const blocos = ['Tamanho do orçamento e situação diante do disponível', 'OPEX e CAPEX', 'Para quem: valor por time', ...(db.objetivos?.length ? ['Para qual objetivo estratégico'] : [])];
+  const blocos = ['Tamanho do orçamento', 'OPEX e CAPEX', 'Compromissos já assumidos', db.objetivos?.length ? 'Quanto vai para cada time e objetivo (interativo)' : 'Quanto vai para cada time (interativo)'];
   el.innerHTML = `<div class="g21">
     <div>
-      <div class="card"><h2>Material executivo</h2>
-        <p class="small muted" style="margin:2px 0 12px">Um resumo executivo em uma página, só com o orçamento final. Não mostra o que os times pediram nem as decisões linha a linha. Abre no navegador e vira PDF pelo Imprimir.</p>
+      <div class="card"><h2>Resumo executivo</h2>
+        <p class="small muted" style="margin:2px 0 12px">Uma página só com os valores revisados nesta rodada. Não mostra o que os times pediram nem as decisões linha a linha. Abre no navegador (passe o mouse no diagrama para ver os valores) e vira PDF pelo Imprimir.</p>
         <ol class="small" style="margin:0 0 14px;padding-left:20px;columns:2;column-gap:24px">${blocos.map(x => `<li style="margin:3px 0">${x}</li>`).join('')}</ol>
         <div class="row"><button class="btn pri" id="aVer">Ver o resumo</button><button class="btn" id="aBaixar">Baixar (.html)</button></div></div>
       <div class="card"><h2>Enviar a base para ${db.emailDestino ? esc(db.emailDestino) : 'quem consolida'}</h2>
@@ -973,17 +1139,18 @@ function vExportar(el, ls) {
       ${ok(!!db.emailDestino, db.emailDestino ? `<b>Destino:</b> ${esc(db.emailDestino)}` : '<b>Falta o e-mail de destino</b>')}
       <div class="inss" style="grid-template-columns:1fr 1fr;margin:14px 0 0">${cardLeitura({ k: 'Solicitado', v: fc(t.A) })}${cardLeitura({ k: 'Revisado', v: fc(t.B), s: pctTxtD(t.B, t.A) || 'igual' })}</div>
       ${db.exportadoEm ? `<p class="small okc" style="margin:12px 0 0">Exportado em ${fmtDataHora(db.exportadoEm)}.</p>` : ''}
+      <div class="banner" style="margin-top:16px;font-size:12.5px">Este passo fecha a <b>rodada de revisão</b>. Quando a empresa decidir quanto aprova de fato, registre no <button class="bvc" id="eFinal">passo 7 · Decisão final</button>.</div>
     </div></div>`;
   const marcar = () => { db.exportadoEm = new Date().toISOString(); salvar(); };
   const guardar = () => { const to = $('#eTo').value.trim(), gr = clamp($('#eGr').value.trim(), 80), rv = clamp($('#eRev').value.trim(), 80); if (to !== db.emailDestino || gr !== db.grupo || rv !== db.revisor) mudar(() => { db.emailDestino = to; db.grupo = gr; db.revisor = rv; }, { rend: false }); };
   ['#eTo', '#eGr', '#eRev'].forEach(s => $(s).onchange = guardar);
   const precisaTo = () => { guardar(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(db.emailDestino)) { toast('Informe um e-mail de destino válido.'); $('#eTo').focus(); return false; } return true; };
-  $('#aVer').onclick = () => { guardar(); const u = URL.createObjectURL(new Blob([montarApresentacao()], { type: 'text/html' })); if (!window.open(u, '_blank')) baixar(nomeBase() + '-apresentacao.html', montarApresentacao(), 'text/html'); };
-  $('#aBaixar').onclick = () => { guardar(); baixar(nomeBase() + '-apresentacao.html', montarApresentacao(), 'text/html'); };
+  $('#aVer').onclick = () => { guardar(); const u = URL.createObjectURL(new Blob([montarApresentacao()], { type: 'text/html' })); if (!window.open(u, '_blank')) baixar(nomeBase() + '-resumo-executivo.html', montarApresentacao(), 'text/html'); };
+  $('#aBaixar').onclick = () => { guardar(); baixar(nomeBase() + '-resumo-executivo.html', montarApresentacao(), 'text/html'); };
   $('#eEml').onclick = () => { if (!precisaTo()) return; baixar(nomeBase() + '.eml', montarEml($('#eDeck').checked), 'message/rfc822'); marcar(); render(); toast('E-mail baixado. Abra o arquivo .eml: ele abre no Outlook com os anexos. Confira e clique em Enviar.', 8000); };
   $('#eMail').onclick = () => {
     if (!precisaTo()) return; const t2 = totais(), deck = $('#eDeck').checked;
-    baixar(nomeBase() + '.json', JSON.stringify(montarSaida(), null, 1)); setTimeout(() => baixar(nomeBase() + '.csv', montarCsv(), 'text/csv'), 400); if (deck) setTimeout(() => baixar(nomeBase() + '-apresentacao.html', montarApresentacao(), 'text/html'), 800);
+    baixar(nomeBase() + '.json', JSON.stringify(montarSaida(), null, 1)); setTimeout(() => baixar(nomeBase() + '.csv', montarCsv(), 'text/csv'), 400); if (deck) setTimeout(() => baixar(nomeBase() + '-resumo-executivo.html', montarApresentacao(), 'text/html'), 800);
     const corpo = `Segue a revisão do orçamento ${db.exercicio}${db.grupo ? ' do grupo ' + db.grupo : ''}.\n\nSolicitado: ${fm(t2.A)}\nRevisado: ${fm(t2.B)} (${pctTxtD(t2.B, t2.A)})\n${db.teto.total ? 'Orçamento disponível: ' + fm(db.teto.total) + '\n' : ''}\nAnexe os arquivos que acabaram de ser baixados: ${nomeBase()}.json, ${nomeBase()}.csv${deck ? ' e a apresentação' : ''}.`;
     marcar(); location.href = `mailto:${encodeURIComponent(db.emailDestino)}?subject=${encodeURIComponent(`Revisão de orçamento ${db.exercicio}${db.grupo ? ' · ' + db.grupo : ''}`)}&body=${encodeURIComponent(corpo)}`;
     toast('Anexe os arquivos que acabaram de ser baixados.', 8000);
@@ -992,6 +1159,7 @@ function vExportar(el, ls) {
   $('#eCsv').onclick = () => { guardar(); baixar(nomeBase() + '.csv', montarCsv(), 'text/csv'); };
   if ($('#eVer')) $('#eVer').onclick = () => { filtro = 'pendente'; irPara('revisao'); };
   if ($('#ePrio')) $('#ePrio').onclick = () => irPara('prioridades');
+  $('#eFinal').onclick = () => irPara('final');
 }
 
 /* --- Ajustes --- */
@@ -1001,7 +1169,7 @@ function vAjustes(el) {
       <div class="f2"><div class="field"><span>Ano do orçamento</span><input class="sin" id="aAno" type="number" value="${db.exercicio}"></div><div class="field"><span>Moeda</span><input class="sin" value="${esc(db.moeda)}" disabled></div></div>
       <div class="f2"><div class="field"><span>Grupo ou diretoria</span><input class="sin" id="aGr" value="${esc(db.grupo)}"></div><div class="field"><span>Revisado por</span><input class="sin" id="aRev" value="${esc(db.revisor)}"></div></div>
       <div class="field"><span>E-mail de destino da base</span><input class="sin" id="aTo" type="email" value="${esc(db.emailDestino)}"></div>
-      <div class="row"><button class="btn" id="aTeto">Teto da executiva…</button></div></div>
+      <div class="row"><button class="btn" id="aTeto">Orçamento disponível…</button></div></div>
     <div class="card"><h2>Pedidos importados</h2><table class="t"><tr><th>Time</th><th>Arquivo</th><th>Importado em</th><th class="n">Linhas</th><th></th></tr>
       ${db.pedidos.map((p, i) => `<tr><td>${esc(p.time)}</td><td class="code small">${esc(p.arquivo)}</td><td class="small">${fmtDataHora(p.importadoEm)}</td><td class="n">${(p.ehPlano ? p.conteudo.lines : p.conteudo.linhas).length}</td><td class="n"><button class="btn sm ghost danger" data-rm="${i}">Remover</button></td></tr>`).join('')}</table>
       <div class="row" style="margin-top:10px"><button class="btn" id="aImp">Importar pedidos</button></div></div>
@@ -1011,27 +1179,39 @@ function vAjustes(el) {
       <p class="small">${arqH ? `Também está sendo gravado no arquivo <b class="code">${esc(arqH.name)}</b>.` : 'Para ter uma cópia no disco (e abrir em outro computador), escolha um <b>arquivo de trabalho</b>, de preferência numa pasta só sua do OneDrive.'}</p>
       <div class="row"><button class="btn ${arqH ? '' : 'pri'}" id="aArq">${arqH ? 'Trocar arquivo de trabalho' : 'Escolher arquivo de trabalho'}</button></div></div>
     <div class="card"><h2>Proteger com senha</h2>
-      <label class="row"><button class="sw" role="switch" aria-checked="false" disabled></button><span class="small">Cifrar o arquivo de trabalho com senha</span></label>
-      <p class="small muted">Opcional. Desligado, o arquivo é um JSON aberto. Ligado, usa a mesma cifra da Remessa. <i>No protótipo, este interruptor ainda não funciona.</i></p></div>
+      <label class="row"><button class="sw" role="switch" id="aCif" aria-checked="${!!ctx}"></button><span class="small">${ctx ? 'Ligado: rascunho e arquivo de trabalho cifrados' : 'Cifrar o rascunho e o arquivo de trabalho com senha'}</span></label>
+      <p class="small muted">Opcional. Desligado, o trabalho fica em JSON aberto. Ligado, usa a mesma cifra da Remessa e pede a senha ao abrir. Os arquivos que você exporta para enviar (JSON, CSV, e-mail e resumo) não são cifrados.</p></div>
     <div class="card"><h2>Começar outro exercício</h2><p class="small muted" style="margin-top:0">Apaga o rascunho deste navegador. Exporte antes se ainda não enviou.</p><button class="btn danger" id="aNovo">Começar do zero</button></div>
     <div class="card" data-preferencias></div>
   </div></div>`;
   const campo = (s, fn) => $(s).onchange = e => mudar(() => fn(e.target.value), { rend: false });
   campo('#aAno', v => { db.exercicio = +v || db.exercicio; }); campo('#aGr', v => { db.grupo = clamp(v.trim(), 80); }); campo('#aRev', v => { db.revisor = clamp(v.trim(), 80); }); campo('#aTo', v => { db.emailDestino = v.trim(); });
+  $('#aCif').onclick = async () => {
+    if (ctx) {
+      if (await perguntar('Tirar a senha?', '<p>O rascunho e o arquivo de trabalho voltam a ser gravados em JSON aberto.</p>', [['no', 'Cancelar'], ['ok', 'Tirar a senha', 'danger']]) !== 'ok') return;
+      ctx = null; db.senha = false;
+    } else {
+      const s = await criarSenhaDlg('Senha deste exercício'); if (!s) return;
+      ctx = await novoCtx(s, TOOL); db.senha = true; window.gestaoSessao?.definir?.(s);
+    }
+    hist = []; futuro = []; salvar(); render(); toast(ctx ? 'Protegido com senha.' : 'Senha retirada.');
+  };
   $('#aTeto').onclick = editarTeto; $('#aImp').onclick = abrirImportar; $('#aArq').onclick = escolherArquivoTrabalho;
   $$('[data-rm]', el).forEach(b => b.onclick = () => { const p = db.pedidos[+b.dataset.rm]; mudar(() => { db.pedidos.splice(+b.dataset.rm, 1); }, { msg: `Pedido de ${p.time} removido.` }); });
-  $('#aNovo').onclick = async () => { if (await perguntar('Começar do zero?', '<p>O rascunho deste exercício será apagado deste navegador. O arquivo de trabalho no disco, se houver, não é apagado.</p>', [['no', 'Cancelar'], ['ok', 'Apagar e começar', 'danger']]) !== 'ok') return; localStorage.removeItem(RASCUNHO); kv.del(ARQ_KV); db = null; arqH = null; hist = []; render(); };
+  $('#aNovo').onclick = async () => { if (await perguntar('Começar do zero?', '<p>O rascunho deste exercício será apagado deste navegador. O arquivo de trabalho no disco, se houver, não é apagado.</p>', [['no', 'Cancelar'], ['ok', 'Apagar e começar', 'danger']]) !== 'ok') return; localStorage.removeItem(RASCUNHO); kv.del(ARQ_KV); db = null; ctx = null; arqH = null; hist = []; render(); };
 }
 
 /* ------------------------------- boas-vindas ------------------------------- */
 function boasVindas() {
-  let r = null; try { r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); } catch {}
-  const temR = r && r.schema === TRABALHO && r.pedidos?.length;
-  let resumo = ''; if (temR) { const sv = db; db = r; const t = totais(); resumo = `${r.pedidos.length} times · ${fc(t.A)} pedidos · ${fc(t.B)} revisados`; db = sv; }
+  const bruto = localStorage.getItem(RASCUNHO) || 'null';
+  let r = null; try { r = JSON.parse(bruto); } catch {}
+  const cifrado = r?.schema === LOCAL_ENC;
+  const temR = cifrado || (r && r.schema === TRABALHO && r.pedidos?.length);
+  let resumo = ''; if (temR && !cifrado) { const sv = db; db = r; const t = totais(); resumo = `${r.pedidos.length} times · ${fc(t.A)} pedidos · ${fc(t.B)} revisados`; db = sv; }
   $('#app').innerHTML = `<div class="welcome"><div class="card">
     <h1>Revisão de Orçamento</h1>
     <p class="muted" style="margin:0">Junte os pedidos dos times, decida linha a linha e compare com o orçamento disponível, se houver. O pedido original fica guardado ao lado do cenário revisado.</p>
-    ${temR ? `<div class="cont"><div class="grow"><b>Continuar de onde parei</b><span>Orçamento ${r.exercicio}${r.grupo ? ' · ' + esc(r.grupo) : ''} · ${resumo} · salvo ${fmtDataHora(r.salvoEm)}</span></div><button class="btn pri" id="wCont">Continuar</button></div>` : ''}
+    ${temR ? `<div class="cont"><div class="grow"><b>Continuar de onde parei</b><span>${cifrado ? 'Protegido com senha neste navegador' : `Orçamento ${r.exercicio}${r.grupo ? ' · ' + esc(r.grupo) : ''} · ${resumo} · salvo ${fmtDataHora(r.salvoEm)}`}</span></div><button class="btn pri" id="wCont">Continuar</button></div>` : ''}
     <div class="grid" style="gap:8px;margin-top:${temR ? 8 : 18}px">
       <button class="opt" id="wImp"><b>${temR ? 'Começar outra revisão importando pedidos' : 'Importar os pedidos dos times'}</b><span>Arquivos JSON, um por time. Pode arrastar todos para esta janela.</span></button>
       <button class="opt" id="wAbr"><b>Abrir um exercício salvo</b><span>O arquivo de trabalho de uma revisão anterior.</span></button>
@@ -1039,11 +1219,11 @@ function boasVindas() {
     </div>
     <p class="small muted" style="margin:16px 0 0">Formato esperado: dicionário <span class="code">${PEDIDO}</span>. Campos fora dele são aceitos e voltam idênticos no arquivo exportado.</p>
   </div></div>`;
-  if ($('#wCont')) $('#wCont').onclick = async () => { db = r; salvoEm = r.salvoEm; const h = await kv.get(ARQ_KV); if (h && (await h.queryPermission?.({ mode: 'readwrite' })) === 'granted') arqH = h; view = db.ultima || 'preparar'; render(); };
-  $('#wImp').onclick = () => { if (temR && !confirm('Começar outra revisão? O rascunho atual será substituído quando você importar.')) return; db = novoDb(); arqH = null; hist = []; abrirImportar(); };
+  if ($('#wCont')) $('#wCont').onclick = async () => { if (cifrado) { const o = await abrirTexto(bruto); if (!o) return; r = o; } db = r; salvoEm = r.salvoEm; const h = await kv.get(ARQ_KV); if (h && (await h.queryPermission?.({ mode: 'readwrite' })) === 'granted') arqH = h; view = db.ultima || 'preparar'; render(); };
+  $('#wImp').onclick = () => { if (temR && !confirm('Começar outra revisão? O rascunho atual será substituído quando você importar.')) return; db = novoDb(); ctx = null; arqH = null; hist = []; abrirImportar(); };
   $('#wAbr').onclick = abrirArquivoTrabalho;
   if ($('#wEx')) $('#wEx').onclick = () => {
-    db = novoDb(); db.grupo = 'Tecnologia de Canais'; db.revisor = ''; db.teto = { total: 720000000, opex: 500000000, capex: 220000000 }; arqH = null; hist = [];
+    db = novoDb(); db.grupo = 'Tecnologia de Canais'; db.revisor = ''; db.teto = { total: 720000000, opex: 500000000, capex: 220000000 }; ctx = null; arqH = null; hist = [];
     db.pedidos = EXEMPLO.map(o => ({ arquivo: o.origem.timeId + '.json', importadoEm: new Date().toISOString(), time: o.origem.time, timeId: o.origem.timeId, grupo: o.origem.grupo, ehPlano: false, conteudo: clone(o) }));
     db.exercicio = EXEMPLO[0].exercicio; objetivosDosPedidos(); salvar(); view = 'preparar'; render();
   };
@@ -1051,7 +1231,7 @@ function boasVindas() {
 
 /* ------------------------------- início ------------------------------- */
 (() => {
-  try { const r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); if (r && r.schema === TRABALHO && r.pedidos?.length && sessionStorage.getItem('revisao-orcamento.aberto')) { db = r; salvoEm = r.salvoEm; } } catch {}
+  try { const r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); if (r && r.schema === TRABALHO && r.pedidos?.length && sessionStorage.getItem('revisao-orcamento.aberto')) { db = r; salvoEm = r.salvoEm; view = PASSOS.some(x => x[0] === r.ultima) || r.ultima === 'ajustes' ? r.ultima : 'preparar'; } } catch {}
   sessionStorage.setItem('revisao-orcamento.aberto', '1');
   render();
 })();

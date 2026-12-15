@@ -100,11 +100,49 @@ function papelDoCaminho(rel) {
 }
 
 /* ------------------------------ regras além do schema ------------------------------ */
+// Pedido de orçamento e base revisada (contratos/06-pedido-de-orcamento.md): não passam pela pasta nem são cifrados,
+// então não têm generatedAt/revision/source. Valores em reais.
+function regrasOrcamento(p) {
+  const E = [], A = [], P = (c, m) => { if (!c) E.push(m); }, W = (c, m) => { if (!c) A.push(m); };
+  const perto = (a, b, tol = 0.011) => Math.abs(a - b) <= tol;
+  if (p.schema === 'gestao-orcamento-pedido/1') {
+    const ls = Array.isArray(p.linhas) ? p.linhas : [];
+    P(ls.length > 0, 'linhas: o pedido precisa de pelo menos uma linha');
+    W(Number.isInteger(p.exercicio), 'exercicio ausente: a ferramenta vai perguntar o ano na importação');
+    W(!!p.origem?.time, 'origem.time ausente: o time vai aparecer com o nome do arquivo');
+    const ids = ls.map(l => l?.id).filter(x => x != null);
+    P(new Set(ids.map(String)).size === ids.length, 'linhas[].id repetido no mesmo arquivo');
+    ls.forEach((l, i) => {
+      if (l && typeof l.valor === 'number' && l.meses && typeof l.meses === 'object') {
+        const soma = Object.values(l.meses).reduce((s, v) => s + (typeof v === 'number' ? v : 0), 0);
+        W(Math.abs(soma - l.valor) <= 1, `linhas[${i}]: a soma dos meses (${soma}) não bate com valor (${l.valor}); a ferramenta usa valor`);
+      }
+      W(!!l?.natureza, `linhas[${i}]: sem natureza, entra como OPEX`);
+    });
+    W(ls.some(l => l?.justificativa), 'nenhuma linha tem justificativa');
+  } else if (p.schema === 'gestao-orcamento-revisao/1') {
+    const lin = (p.pedidos || []).flatMap(x => x?.conteudo?.linhas || x?.conteudo?.lines || []);
+    let rev = 0, fin = 0, temFin = false;
+    lin.forEach((l, i) => {
+      const r = l?._revisao; if (!r) return;
+      if (r.decisao === 'reprovado' || r.decisao === 'em-espera') P(r.valorRevisado === 0, `linha ${l.id ?? i}: decisão ${r.decisao} com valorRevisado diferente de zero`);
+      rev += r.valorRevisado || 0; if (typeof r.valorFinal === 'number') { temFin = true; fin += r.valorFinal; }
+    });
+    P(perto(rev, p.revisao?.totais?.revisado ?? rev, 0.01 * (lin.length + 1)), `revisao.totais.revisado (${p.revisao?.totais?.revisado}) diferente da soma de _revisao.valorRevisado (${rev.toFixed(2)})`);
+    if (p.decisaoFinal) {
+      P(temFin, 'decisaoFinal preenchida, mas as linhas não têm _revisao.valorFinal');
+      P(perto(fin, p.decisaoFinal.distribuidoNasLinhas, 0.01 * (lin.length + 1)), `decisaoFinal.distribuidoNasLinhas diferente da soma de _revisao.valorFinal (${fin.toFixed(2)})`);
+      P(perto(p.decisaoFinal.opex + p.decisaoFinal.capex, p.decisaoFinal.distribuidoNasLinhas, 0.02), 'decisaoFinal: opex + capex diferente de distribuidoNasLinhas');
+    }
+  }
+  return { erros: E, avisos: A };
+}
 const ISO_FUSO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?([+-]\d{2}:\d{2}|Z)$/;
 const YMD = /^\d{4}-\d{2}-\d{2}$/, YM = /^\d{4}-\d{2}$/;
 const INIT_RE = /^[A-Z]{2,5}-[0-9]{3,}$/, FEAT_RE = /^[A-Z]{2,5}-[0-9]{3,}\.F[0-9]+$/;
 function regrasDoConteudo(p, papel) {
   const E = [], A = [], P = (c, m) => { if (!c) E.push(m); }, W = (c, m) => { if (!c) A.push(m); };
+  if (/^gestao-orcamento-/.test(p?.schema || '')) return regrasOrcamento(p);
   P(ISO_FUSO.test(p.generatedAt || ''), 'generatedAt precisa ser ISO 8601 com fuso (ex.: 2026-11-24T16:05:00-03:00)');
   P(Number.isInteger(p.revision) && p.revision >= 1, 'revision precisa ser inteiro ≥ 1');
   const cat = p.schema === 'gestao-catalogo/1', timeDoConteudo = cat ? p.teams?.[0]?.slug : p.source?.team;
@@ -289,6 +327,12 @@ async function main() {
     for (const f of fs.readdirSync(dc, { recursive: true }).filter(f => f.endsWith('.json')).sort()) {
       const p = lerJson(path.join(dc, f)), c = regrasDoConteudo(p, papelDoCaminho(f));
       relatorio('conteudo/' + f, { erros: [...porSchema(p, p.schema), ...c.erros], avisos: c.avisos, info: p.schema });
+    }
+    // Pedidos de orçamento e base revisada (não cifrados, fora da pasta compartilhada)
+    const dorc = path.join(AQUI, 'exemplos', 'orcamento');
+    for (const f of fs.readdirSync(dorc, { recursive: true }).filter(f => f.endsWith('.json')).sort()) {
+      const p = lerJson(path.join(dorc, f)), c = regrasDoConteudo(p, null);
+      relatorio('orcamento/' + f, { erros: [...porSchema(p, p.schema), ...c.erros], avisos: c.avisos, info: p.schema });
     }
   }
   else { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 19).join('\n').replace(/^ {3}/gm, '')); process.exit(cmd ? 1 : 0); }

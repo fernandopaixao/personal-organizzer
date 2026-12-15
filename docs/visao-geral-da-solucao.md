@@ -1,6 +1,6 @@
 # Visão geral da solução · Central de Gestão, Quadro do Time e integração
 
-*27/11/2026 · estado atual: Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, Finanças do Grupo 1.7.2 e do Time 1.5.2, Mapa de Férias 1.5.2 (dentro da Central) e contratos 1.3 (detalhes em `docs/plano-v15.md`, `docs/plano-hub.md`, `docs/plano-financas.md` e [`contratos/`](../contratos/LEIA-ME.md))*
+*15/12/2026 · estado atual: Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.0.0, Mapa de Férias 1.5.2 (dentro da Central) e contratos 1.4 (detalhes em `docs/plano-v15.md`, `docs/plano-hub.md`, `docs/plano-financas.md` e [`contratos/`](../contratos/LEIA-ME.md))*
 
 > **Por onde começar:** [funcionalidades, usos e objetivos](funcionalidades.md) · [jornada do usuário](jornada-do-usuario.md) · [passo a passo](passo-a-passo.md) · [decisões de arquitetura (ADRs)](adr/README.md)
 
@@ -55,6 +55,8 @@ O desenho mostra só a troca de tarefas. Pela mesma pasta passam as finanças, o
 | **Ferramenta de feedbacks** | Ferramenta separada para registrar feedbacks | Fernando | Fora deste repositório. Sem integração (seção 10) |
 
 ---
+
+**Orçamento do ano seguinte:** a **Revisão de Orçamento** (`revisao_orcamento.html`) é uma ferramenta à parte, sem pasta compartilhada. Ela recebe o pedido de cada time em JSON, a executiva decide e envia a revisão por e-mail e, depois, registra a decisão final da empresa ([ADR-0046](adr/0046-revisao-de-orcamento.md), [funcionalidades, seção 12](funcionalidades.md#12-revisão-de-orçamento-revisao_orcamentohtml-10)).
 
 ## 2. Princípios que valem para todas as ferramentas
 

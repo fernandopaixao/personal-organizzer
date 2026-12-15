@@ -1,6 +1,6 @@
 # Funcionalidades, usos e objetivos
 
-*27/11/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, Finanças do Grupo 1.7.2 e do Time 1.5.2, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.3 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.0.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4 · visual experimental em `experimental/`*
 
 Este documento descreve **o que cada ferramenta faz, para quê e quando usar**. Para as regras técnicas por trás, veja as [decisões de arquitetura](adr/README.md). Para o caminho de quem usa, veja a [jornada do usuário](jornada-do-usuario.md) e o [passo a passo](passo-a-passo.md).
 
@@ -35,6 +35,7 @@ Dar a um gestor de vários times, e aos próprios times, **um lugar organizado p
 | **Quadro do Time** | `quadro_do_time_v1.html` (gerado por time) | Cada time | Kanban, backlog, sprints e métricas de fluxo do time |
 | **Finanças do Grupo** | `financas_grupo.html` | Gestor | Consolidar os planos financeiros dos times contra o orçamento |
 | **Finanças do Time** | `financas_time.html` (gerado por time) | Responsável financeiro do time | Registrar gastos, planejar o ano e publicar o plano |
+| **Revisão de Orçamento** | `revisao_orcamento.html` | Gestor de grupo e executiva | Revisar os pedidos de orçamento dos times para o ano seguinte, fechar a rodada e registrar a decisão final da empresa ([seção 12](#12-revisão-de-orçamento-revisao_orcamentohtml-10)) |
 | **Cartão "Onde fica cada coisa"** | `onde-fica-cada-coisa.html` | Todos | Mapa em claro (sem dados) de arquivos e pastas |
 | **Contratos de integração** | pasta `contratos/` | Quem constrói outra solução (time, gestor par, agente) | Gravar arquivos que o hub, a Central, as Finanças e o Mapa de Férias leem e conciliam, até a visão da liderança ([seção 10](#10-contratos-para-outras-soluções)) |
 | **Visual experimental** | pasta `experimental/` do pacote | Quem quiser experimentar | As mesmas ferramentas, com os mesmos dados, no visual novo ([seção 11](#11-visual-experimental-pasta-experimental)) |
@@ -357,4 +358,30 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 | **Ícone da aba** | O mesmo da versão atual: um por ferramenta, com o lacre azul da Remessa ([ADR-0037](adr/0037-nome-remessa.md)) |
 
 **Como ligar:** na tela de entrada de qualquer ferramenta (e na primeira tela do assistente), a caixa **Visual experimental** tem o botão **Experimentar o visual novo**. A escolha fica lembrada neste navegador: o `hub.html` de sempre, e cada ferramenta que já abriu no visual novo, passam a abrir a versão experimental sozinhos. Para desligar, **Voltar ao visual atual** na mesma caixa (ou `?visual=atual` no fim do endereço). Precisa da pasta `experimental/` ao lado dos HTMLs. Quadro e Finanças do Time gerados para um time não trocam: levam a configuração do time no próprio HTML ([ADR-0038](adr/0038-ligar-visual-experimental-na-entrada.md)). Também dá para abrir `experimental/hub.html` direto, e o `experimental/inicio.html` gera as ferramentas já no visual novo. Passo a passo na [seção 15](passo-a-passo.md#15-experimentar-o-visual-novo).
+
+---
+
+## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.0)
+
+**Para quê:** montar o orçamento do ano seguinte com os times. Cada time manda um pedido em JSON, a executiva decide linha a linha olhando o total, envia a revisão e, quando a empresa decide, registra o que foi aprovado de fato. É diferente do Finanças do Grupo, que controla o ano corrente ([ADR-0046](adr/0046-revisao-de-orcamento.md)).
+
+**Entrada:** um arquivo por time, no formato `gestao-orcamento-pedido/1` ([dicionário](../contratos/06-pedido-de-orcamento.md)), normalmente gerado por uma IA que faz o de-para do sistema do time. O `plano.json` dos times da Remessa também entra direto. Campos que a ferramenta não conhece são guardados e voltam idênticos no exportado. A importação lista esses campos, para quem fez o de-para conferir.
+
+**A jornada em sete passos** (cada passo diz, no topo, para que serve):
+
+| Passo | Para que serve |
+|---|---|
+| 1 · Preparar | Conferir os pedidos recebidos e, se quiser, definir o orçamento disponível e os objetivos estratégicos |
+| 2 · Visão geral | Ver o tamanho do pedido e o que merece atenção primeiro (cartões de ação, OPEX/CAPEX, times, objetivos) |
+| 3 · Decidir | Aprovar, ajustar, pôr em espera ou reprovar cada despesa **na própria linha**, com comentário. As colunas da linha são configuráveis (botão **Colunas**), inclusive com campos do sistema de origem |
+| 4 · Priorizar | Ordenar as despesas e ver a linha d'água do orçamento, com sugestão do que reprovar |
+| 5 · Comparar A-B | Comparar o que os times pediram (A) com o revisado (B), em ponte por time, objetivo ou categoria |
+| 6 · Fechar a rodada | Enviar a revisão desta rodada: e-mail `.eml` para o Outlook com base JSON, planilha CSV e resumo executivo |
+| 7 · Decisão final | **Depois da rodada:** registrar o que a empresa aprovou (total opcional, valores por linha, por time e por OPEX/CAPEX) e controlar a distribuição |
+
+**Resumo executivo:** uma página só, com os valores: orçamento, OPEX, CAPEX, **compromissos já assumidos** (linhas marcadas `obrigatorio`) e um diagrama interativo de quanto dinheiro vai de cada time para cada objetivo. Passar o mouse mostra o valor e clicar fixa o destaque. Não mostra limites nem o que foi pedido. Abre no navegador e vira PDF pelo Imprimir. Há uma versão da rodada (passo 6) e uma da decisão final (passo 7).
+
+**Decisão final:** os valores finais começam iguais ao revisado. Mudar o total, um time ou OPEX/CAPEX reparte o valor novo entre as linhas, na proporção atual. Também dá para ajustar uma linha só. Com o total em branco, vale a soma das linhas. O exportado ganha `decisaoFinal` e o `valorFinal` de cada linha.
+
+**Recuperação e segurança:** cada mudança fica guardada neste navegador e, se você escolher, num arquivo de trabalho no disco. Se a aba fechar, ao abrir de novo aparece **Continuar de onde parei**. A senha é **opcional** (Ajustes › Proteger com senha): ligada, o rascunho e o arquivo de trabalho ficam cifrados e a ferramenta pede a senha ao abrir. Os arquivos exportados para envio não são cifrados. A ferramenta começa no modo claro.
 

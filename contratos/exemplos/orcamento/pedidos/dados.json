@@ -1,0 +1,68 @@
+{
+  "schema": "gestao-orcamento-pedido/1",
+  "exercicio": 2027,
+  "moeda": "BRL",
+  "origem": {
+    "time": "Dados",
+    "timeId": "dados",
+    "grupo": "Tecnologia de Canais",
+    "responsavel": "Diego Martins",
+    "enviadoEm": "2026-12-10T14:00:00-03:00"
+  },
+  "sistemaOrigem": "Planilha de orçamento 2027 v3",
+  "linhas": [
+    {
+      "id": "DAD-L01",
+      "descricao": "Plataforma de dados (consumo)",
+      "valor": 960000,
+      "categoria": "Infraestrutura",
+      "natureza": "OPEX",
+      "tipo": "recorrente",
+      "prioridadeTime": 1,
+      "valorAnoAnterior": 710000,
+      "justificativa": "Crescimento de 35% no volume de dados.",
+      "iniciativa": "DAD-002",
+      "fornecedor": "Nuvem",
+      "obrigatorio": true,
+      "objetivoEstrategico": "Crescimento de receita",
+      "centroCusto": "CC-1030",
+      "codigoSap": "SAP-4121",
+      "aprovadorOriginal": "Diego Martins",
+      "rateio": {
+        "matriz": 0.7,
+        "filial": 0.3
+      }
+    },
+    {
+      "id": "DAD-L02",
+      "descricao": "Catálogo de dados corporativo",
+      "valor": 260000,
+      "categoria": "Ferramentas e licenças",
+      "natureza": "OPEX",
+      "tipo": "novo",
+      "prioridadeTime": 3,
+      "justificativa": "Pedido da auditoria interna.",
+      "fornecedor": "Vendor W",
+      "objetivoEstrategico": "Risco e conformidade",
+      "centroCusto": "CC-1030",
+      "codigoSap": "SAP-4122",
+      "aprovadorOriginal": "Diego Martins"
+    },
+    {
+      "id": "DAD-L03",
+      "descricao": "Modelos de crédito com IA",
+      "valor": 540000,
+      "categoria": "Projetos",
+      "natureza": "CAPEX",
+      "tipo": "novo",
+      "prioridadeTime": 2,
+      "justificativa": "Ganho estimado de 4% na aprovação.",
+      "iniciativa": "DAD-015",
+      "fornecedor": "Fornecedor B",
+      "objetivoEstrategico": "Crescimento de receita",
+      "centroCusto": "CC-1030",
+      "codigoSap": "SAP-4123",
+      "aprovadorOriginal": "Diego Martins"
+    }
+  ]
+}

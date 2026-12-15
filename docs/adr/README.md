@@ -1,6 +1,6 @@
 # Decisões de arquitetura (ADRs)
 
-*27/11/2026 · estado: Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, Finanças do Grupo 1.7.2 e do Time 1.5.2, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.3, visual experimental*
+*15/12/2026 · estado: Remessa · Revisão de Orçamento 1.0.0, Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, Finanças do Grupo 1.7.2 e do Time 1.5.2, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4, visual experimental*
 
 Cada ADR registra **uma** decisão: o contexto, o que foi decidido, as consequências e o que observar ao evoluir. Elas existem para que uma funcionalidade nova comece pelas regras certas, sem precisar reler todos os planos.
 
@@ -52,6 +52,7 @@ Cada ADR registra **uma** decisão: o contexto, o que foi decidido, as consequê
 | [0042](0042-sprint-sincronizada-com-a-central.md) | Sprint sincronizada com a Central | Sprints ao vivo no `status.json` e resultado da sprint no `metricas.json` (contratos 1.2, aditivo); a Central guarda o histórico e mostra a aba Sprints, só leitura |
 | [0043](0043-estilos-remessa-e-sereno.md) | Estilos Remessa e Sereno | Segundo eixo no seletor de tema: Remessa (trilho e topo marinhos, escuro azul-noite) ou Sereno (sem decoração, escuro grafite); só CSS na camada de tema |
 | [0045](0045-quadro-do-time-na-pasta-com-a-chave-do-time.md) | Quadro do time na pasta, com a chave do time | A Central (ou o assistente) cria a base `times/<time>/quadro/quadro-do-time.json`; cada pessoa grava só o próprio arquivo, cifrado com a chave de integração do time, sem senha pessoal |
+| [0046](0046-revisao-de-orcamento.md) | Revisão de Orçamento | Pedidos dos times em JSON (campos desconhecidos preservados), decisão na linha, rodada em 6 passos e decisão final da empresa no 7º, resumo de uma página, e-mail .eml, criptografia opcional |
 | [0044](0044-preferencias-de-estilo-visual.md) | Preferências: escolher o estilo visual | Painel Preferências (botão do canto, topo da Central e Ajustes de cada ferramenta) com Modo e Estilo: Remessa, Sereno, Clássico (o de antes) e Experimental (troca de pasta) |
 
 ## Checklist para uma funcionalidade nova

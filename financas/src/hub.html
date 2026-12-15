@@ -147,7 +147,7 @@ details.pis>summary:before{content:"▸";transition:transform .15s}details.pis[o
       (tarefas, iniciativas, 1:1 e férias) e o status e as métricas que cada Quadro publica, e mostra cards de todos os
       módulos numa tela. Os dados lidos ficam só em memória, resumidos; o hub nunca grava no arquivo de outra ferramenta.
    ===================================================================== */
-const TOOL = 'hub', TOOL_NOME = 'Hub da solução', TOOL_VERSION = '2.4.1';
+const TOOL = 'hub', TOOL_NOME = 'Hub da solução', TOOL_VERSION = '2.4.2';
 // Marca da solução (ADR-0037): envelope com lacre azul. Arquivo que um time publicou há pouco = "nova remessa".
 const MARCA = 'Remessa', MARCA_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2155"/><rect x="5" y="9" width="22" height="15" rx="2" fill="#fff"/><path d="M5.8 10l10.2 7.6L26.2 10" fill="none" stroke="#0b2155" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#4d86ff" stroke="#fff" stroke-width="1.1"/></svg>`;
 try { window.name = 'gestao-hub'; } catch {}   // o botão "← Hub" das ferramentas volta para esta aba sem recarregar
@@ -223,6 +223,7 @@ const TIPOS = {
   'Quadro do Time': { ic: 'QT', svg: 'quadro', cls: '', ordem: 3, desc: 'Quadro, backlog, sprints e métricas do time' },
   'Finanças do Time': { ic: 'FT', svg: 'fin', cls: 'fin', ordem: 4, desc: 'Dia a dia e futuro das finanças do time' },
   'Mapa de Férias': { ic: 'FÉ', svg: 'ferias', cls: 'fer', ordem: 5, desc: 'Quem está fora e quando: dias com mais e menos gente ausente' },
+  'Revisão de Orçamento': { ic: 'RO', svg: 'fin', cls: 'fin', ordem: 6, desc: 'Pedidos de orçamento dos times: decidir, priorizar e registrar a decisão final' },
   'Início da solução': { ic: 'IN', svg: 'inicio', cls: 'aux', ordem: 8, desc: 'Assistente: gera as ferramentas de novo' },
   'Onde fica cada coisa': { ic: '?', svg: 'mapa', cls: 'aux', ordem: 9, desc: 'Cartão com o mapa dos seus arquivos' }
 };

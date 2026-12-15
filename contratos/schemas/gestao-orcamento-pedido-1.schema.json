@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gestao-orcamento-pedido/1",
+  "title": "Pedido de orçamento de um time para a Revisão de Orçamento",
+  "description": "Ver contratos/06-pedido-de-orcamento.md. Não passa pela pasta compartilhada e não é cifrado. Campos fora deste schema são permitidos em qualquer nível e preservados no exportado. O nome _revisao é reservado. obrigatorio = compromisso já assumido (contrato, lei).",
+  "type": "object",
+  "required": [
+    "linhas"
+  ],
+  "additionalProperties": true,
+  "not": {
+    "required": [
+      "_revisao"
+    ]
+  },
+  "properties": {
+    "schema": {
+      "const": "gestao-orcamento-pedido/1"
+    },
+    "exercicio": {
+      "type": "integer",
+      "minimum": 2000,
+      "maximum": 2100
+    },
+    "moeda": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "default": "BRL"
+    },
+    "origem": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "time": {
+          "type": "string"
+        },
+        "timeId": {
+          "type": "string"
+        },
+        "grupo": {
+          "type": "string"
+        },
+        "responsavel": {
+          "type": "string"
+        },
+        "enviadoEm": {
+          "type": "string"
+        }
+      }
+    },
+    "linhas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "descricao"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "valor"
+            ]
+          },
+          {
+            "required": [
+              "meses"
+            ]
+          }
+        ],
+        "not": {
+          "required": [
+            "_revisao"
+          ]
+        },
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "valor": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Reais, ponto decimal."
+          },
+          "meses": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^\\d{4}-\\d{2}$"
+            },
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "categoria": {
+            "type": "string"
+          },
+          "natureza": {
+            "enum": [
+              "OPEX",
+              "CAPEX",
+              "opex",
+              "capex",
+              "despesa",
+              "investimento"
+            ]
+          },
+          "tipo": {
+            "enum": [
+              "recorrente",
+              "novo"
+            ]
+          },
+          "valorAnoAnterior": {
+            "type": "number",
+            "minimum": 0
+          },
+          "prioridadeTime": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "enum": [
+                  "alta",
+                  "media",
+                  "baixa"
+                ]
+              }
+            ]
+          },
+          "justificativa": {
+            "type": "string"
+          },
+          "iniciativa": {
+            "type": "string"
+          },
+          "fornecedor": {
+            "type": "string"
+          },
+          "centroCusto": {
+            "type": "string"
+          },
+          "obrigatorio": {
+            "type": "boolean"
+          },
+          "objetivoEstrategico": {
+            "type": "string",
+            "maxLength": 60
+          }
+        }
+      }
+    }
+  }
+}
