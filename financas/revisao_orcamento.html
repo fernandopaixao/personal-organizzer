@@ -1550,9 +1550,11 @@ const pctTxt = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.1.0';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.2.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
+// Arquivo de dados ao lado do HTML, lido sozinho ao abrir (ADR-0046, item 9), e a pasta onde ele é gravado.
+const DADOS_JS = 'revisao-orcamento-dados.js', DADOS_VAR = 'REVISAO_ORCAMENTO_DADOS', PASTA_KV = 'revisao-orcamento.pasta';
 const EXEMPLO = /*EXEMPLO*/[{"schema":"gestao-orcamento-pedido/1","exercicio":2027,"moeda":"BRL","origem":{"time":"Pagamentos","timeId":"pagamentos","grupo":"Tecnologia de Canais","responsavel":"Ana Lima","enviadoEm":"2026-12-10T14:00:00-03:00"},"sistemaOrigem":"Planilha de orçamento 2027 v3","linhas":[{"id":"PAG-L01","descricao":"Squad terceirizada de antifraude","valor":624000,"categoria":"Pessoas","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":576000,"justificativa":"Sem a squad, o antifraude volta para o time interno e atrasa o PIX automático.","iniciativa":"PAG-042","fornecedor":"Fornecedor A","obrigatorio":true,"objetivoEstrategico":"Risco e conformidade","centroCusto":"CC-1000","codigoSap":"SAP-4100","aprovadorOriginal":"Ana Lima","rateio":{"matriz":0.7,"filial":0.3}},{"id":"PAG-L02","descricao":"Licenças de observabilidade","valor":96000,"categoria":"Ferramentas e licenças","natureza":"OPEX","tipo":"recorrente","prioridadeTime":3,"valorAnoAnterior":84000,"justificativa":"Monitoração do checkout 24x7.","fornecedor":"Datadog","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1000","codigoSap":"SAP-4101","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L03","descricao":"Nova esteira de conciliação","valor":420000,"categoria":"Projetos","natureza":"CAPEX","tipo":"novo","prioridadeTime":2,"justificativa":"Reduz 3 dias de fechamento contábil por mês.","iniciativa":"PAG-051","fornecedor":"Fornecedor B","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1000","codigoSap":"SAP-4102","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L04","descricao":"Certificação PCI anual","valor":58000,"categoria":"Compliance","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":52000,"justificativa":"Exigência regulatória; sem ela não processamos cartão.","fornecedor":"Auditoria X","obrigatorio":true,"objetivoEstrategico":"Risco e conformidade","centroCusto":"CC-1000","codigoSap":"SAP-4103","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L05","descricao":"Treinamento em arquitetura de eventos","valor":36000,"categoria":"Pessoas","natureza":"OPEX","tipo":"novo","prioridadeTime":5,"objetivoEstrategico":"Pessoas e capacidades","centroCusto":"CC-1000","codigoSap":"SAP-4104","aprovadorOriginal":"Ana Lima"}]},{"schema":"gestao-orcamento-pedido/1","exercicio":2027,"moeda":"BRL","origem":{"time":"Cartões","timeId":"cartoes","grupo":"Tecnologia de Canais","responsavel":"Bruno Reis","enviadoEm":"2026-12-10T14:00:00-03:00"},"sistemaOrigem":"Planilha de orçamento 2027 v3","linhas":[{"id":"CAR-L01","descricao":"Time de sustentação do emissor","valor":880000,"categoria":"Pessoas","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":820000,"justificativa":"Contrato vigente até 2028.","iniciativa":"CAR-010","fornecedor":"Fornecedor C","obrigatorio":true,"objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1010","codigoSap":"SAP-4107","aprovadorOriginal":"Bruno Reis","rateio":{"matriz":0.7,"filial":0.3}},{"id":"CAR-L02","descricao":"Migração do autorizador para nuvem","valor":1150000,"categoria":"Projetos","natureza":"CAPEX","tipo":"novo","prioridadeTime":2,"justificativa":"Fim do suporte do hardware atual em out/2027.","iniciativa":"CAR-031","fornecedor":"Fornecedor D","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1010","codigoSap":"SAP-4108","aprovadorOriginal":"Bruno Reis"},{"id":"CAR-L03","descricao":"Ferramenta de disputa de chargeback","valor":144000,"categoria":"Ferramentas e licenças","natureza":"OPEX","tipo":"novo","prioridadeTime":4,"justificativa":"Hoje o processo é manual em planilha.","fornecedor":"Vendor Y","objetivoEstrategico":"Experiência do cliente","centroCusto":"CC-1010","codigoSap":"SAP-4109","aprovadorOriginal":"Bruno Reis"},{"id":"CAR-L04","descricao":"Infra de homologação dedicada","valor":210000,"categoria":"Infraestrutura","natureza":"OPEX","tipo":"recorrente","prioridadeTime":3,"valorAnoAnterior":150000,"justificativa":"Ambiente compartilhado gera fila de testes.","fornecedor":"Nuvem","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1010","codigoSap":"SAP-4110","aprovadorOriginal":"Bruno Reis"}]},{"schema":"gestao-orcamento-pedido/1","exercicio":2027,"moeda":"BRL","origem":{"time":"App Mobile","timeId":"app-mobile","grupo":"Tecnologia de Canais","responsavel":"Carla Souza","enviadoEm":"2026-12-10T14:00:00-03:00"},"sistemaOrigem":"Planilha de orçamento 2027 v3","linhas":[{"id":"APP-L01","descricao":"Redesenho da área logada","valor":690000,"categoria":"Projetos","natureza":"CAPEX","tipo":"novo","prioridadeTime":1,"justificativa":"NPS do app caiu 9 pontos em 2026.","iniciativa":"APP-007","fornecedor":"Agência Z","objetivoEstrategico":"Experiência do cliente","centroCusto":"CC-1020","codigoSap":"SAP-4114","aprovadorOriginal":"Carla Souza","rateio":{"matriz":0.7,"filial":0.3}},{"id":"APP-L02","descricao":"Device farm para testes","valor":72000,"categoria":"Ferramentas e licenças","natureza":"OPEX","tipo":"recorrente","prioridadeTime":3,"valorAnoAnterior":60000,"justificativa":"Testes automáticos em 40 aparelhos.","fornecedor":"BrowserStack","objetivoEstrategico":"Experiência do cliente","centroCusto":"CC-1020","codigoSap":"SAP-4115","aprovadorOriginal":"Carla Souza"},{"id":"APP-L03","descricao":"Dois especialistas em acessibilidade","valor":312000,"categoria":"Pessoas","natureza":"OPEX","tipo":"novo","prioridadeTime":2,"justificativa":"Adequação à lei de acessibilidade.","fornecedor":"Fornecedor A","objetivoEstrategico":"Experiência do cliente","centroCusto":"CC-1020","codigoSap":"SAP-4116","aprovadorOriginal":"Carla Souza"},{"id":"APP-L04","descricao":"Eventos e conferências","valor":48000,"categoria":"Viagens e eventos","natureza":"OPEX","tipo":"recorrente","prioridadeTime":6,"valorAnoAnterior":30000,"objetivoEstrategico":"Pessoas e capacidades","centroCusto":"CC-1020","codigoSap":"SAP-4117","aprovadorOriginal":"Carla Souza"}]},{"schema":"gestao-orcamento-pedido/1","exercicio":2027,"moeda":"BRL","origem":{"time":"Dados","timeId":"dados","grupo":"Tecnologia de Canais","responsavel":"Diego Martins","enviadoEm":"2026-12-10T14:00:00-03:00"},"sistemaOrigem":"Planilha de orçamento 2027 v3","linhas":[{"id":"DAD-L01","descricao":"Plataforma de dados (consumo)","valor":960000,"categoria":"Infraestrutura","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":710000,"justificativa":"Crescimento de 35% no volume de dados.","iniciativa":"DAD-002","fornecedor":"Nuvem","obrigatorio":true,"objetivoEstrategico":"Crescimento de receita","centroCusto":"CC-1030","codigoSap":"SAP-4121","aprovadorOriginal":"Diego Martins","rateio":{"matriz":0.7,"filial":0.3}},{"id":"DAD-L02","descricao":"Catálogo de dados corporativo","valor":260000,"categoria":"Ferramentas e licenças","natureza":"OPEX","tipo":"novo","prioridadeTime":3,"justificativa":"Pedido da auditoria interna.","fornecedor":"Vendor W","objetivoEstrategico":"Risco e conformidade","centroCusto":"CC-1030","codigoSap":"SAP-4122","aprovadorOriginal":"Diego Martins"},{"id":"DAD-L03","descricao":"Modelos de crédito com IA","valor":540000,"categoria":"Projetos","natureza":"CAPEX","tipo":"novo","prioridadeTime":2,"justificativa":"Ganho estimado de 4% na aprovação.","iniciativa":"DAD-015","fornecedor":"Fornecedor B","objetivoEstrategico":"Crescimento de receita","centroCusto":"CC-1030","codigoSap":"SAP-4123","aprovadorOriginal":"Diego Martins"}]},{"schema":"gestao-orcamento-pedido/1","exercicio":2027,"moeda":"BRL","origem":{"time":"Plataforma","timeId":"plataforma","grupo":"Tecnologia de Canais","responsavel":"Elisa Prado","enviadoEm":"2026-12-10T14:00:00-03:00"},"sistemaOrigem":"Planilha de orçamento 2027 v3","linhas":[{"id":"PLT-L01","descricao":"Times de SRE (sustentação 24x7)","valor":1020000,"categoria":"Pessoas","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":960000,"justificativa":"Plantão de toda a área.","fornecedor":"Fornecedor C","obrigatorio":true,"objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1040","codigoSap":"SAP-4128","aprovadorOriginal":"Elisa Prado","rateio":{"matriz":0.7,"filial":0.3}},{"id":"PLT-L02","descricao":"Renovação do gateway de APIs","valor":330000,"categoria":"Ferramentas e licenças","natureza":"OPEX","tipo":"recorrente","prioridadeTime":2,"valorAnoAnterior":300000,"justificativa":"Contrato vence em fev/2027.","fornecedor":"Vendor K","obrigatorio":true,"objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1040","codigoSap":"SAP-4129","aprovadorOriginal":"Elisa Prado"},{"id":"PLT-L03","descricao":"Projeto de redução de custo de nuvem","valor":380000,"categoria":"Projetos","natureza":"CAPEX","tipo":"novo","prioridadeTime":3,"justificativa":"Retorno estimado de R$ 600 mil por ano.","iniciativa":"PLT-020","fornecedor":"Fornecedor D","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1040","codigoSap":"SAP-4130","aprovadorOriginal":"Elisa Prado"},{"id":"PLT-L04","descricao":"Ferramenta interna de portal do desenvolvedor","valor":260000,"categoria":"Projetos","natureza":"CAPEX","tipo":"novo","prioridadeTime":4,"fornecedor":"Fornecedor B","centroCusto":"CC-1040","codigoSap":"SAP-4131","aprovadorOriginal":"Elisa Prado"}]}]/*FIM-EXEMPLO*/;
 const EMAIL_PADRAO = /*EMAIL*/''/*FIM-EMAIL*/;
 const RAIZ_OK = ['schema', 'exercicio', 'moeda', 'origem', 'linhas'];
@@ -1711,7 +1713,75 @@ function salvar() {
   db.salvoEm = new Date().toISOString();
   persistir();
   if (arqH) { gravando = true; clearTimeout(salvarT); salvarT = setTimeout(gravarArquivo, 500); }
+  if (pastaH) { gravando = true; clearTimeout(pastaT); pastaT = setTimeout(gravarPasta, 500); }
   pintarSalvo();
+}
+/* Arquivo de dados da pasta. Uma página aberta do disco não consegue ler um .json vizinho sem um clique de quem usa,
+   mas consegue carregar um .js vizinho. Por isso o arquivo de dados é o mesmo conteúdo do arquivo de trabalho (aberto ou
+   cifrado) dentro de uma atribuição: window.REVISAO_ORCAMENTO_DADOS = {...}. Também vale um pedido ou uma lista de pedidos. */
+let pastaH = null, pastaPend = null, pastaT = null, daPasta = null, ultimaSenha = null;
+const textoDados = async () => `// Dados da Revisão de Orçamento (Remessa). Deixe este arquivo na mesma pasta do revisao_orcamento.html:\n// a ferramenta lê sozinha ao abrir. Não edite à mão.\nwindow.${DADOS_VAR} = ${await serializar()};\n`;
+async function gravarPasta() {
+  try { const f = await pastaH.getFileHandle(DADOS_JS, { create: true }); const w = await f.createWritable(); await w.write(await textoDados()); await w.close(); }
+  catch (e) { toast('Não deu para gravar os dados na pasta: ' + e.message, 6000); }
+  gravando = false; pintarSalvo();
+}
+async function escolherPasta() {
+  if (typeof window.showDirectoryPicker !== 'function') return toast('Este navegador não grava em pastas. Use o Chrome ou o Edge, ou baixe o arquivo de dados e ponha na pasta.', 8000);
+  try {
+    pastaH = await showDirectoryPicker({ id: 'revisao-orcamento', mode: 'readwrite' }); pastaPend = null; kv.set(PASTA_KV, pastaH); salvar();
+    toast(`Pasta ligada. Cada mudança é gravada em ${DADOS_JS}; escolha a pasta onde está o revisao_orcamento.html para ele abrir com os dados.`, 8000); if (view === 'ajustes') render();
+  } catch (e) { if (e.name !== 'AbortError') toast(e.message); }
+}
+// Ao abrir um exercício: volta a gravar na pasta se o navegador ainda lembra a permissão; senão guarda para pedir num clique.
+async function religarPasta(pedir) {
+  try {
+    const h = pastaPend || await kv.get(PASTA_KV); if (!h || pastaH) return;
+    let st = await h.queryPermission?.({ mode: 'readwrite' });
+    if (st !== 'granted' && pedir) st = await h.requestPermission({ mode: 'readwrite' });
+    if (st === 'granted') { pastaH = h; pastaPend = null; if (pedir) salvar(); } else pastaPend = h;
+  } catch {}
+  pintarSalvo();
+}
+function lerDadosDaPasta() {
+  return new Promise(res => {
+    if (!/^(file|https?):$/.test(location.protocol)) return res(null);
+    const sc = document.createElement('script'); sc.src = DADOS_JS;
+    sc.onload = () => { const d = window[DADOS_VAR]; delete window[DADOS_VAR]; sc.remove(); res(d ?? null); };
+    sc.onerror = () => { sc.remove(); res(null); };
+    document.head.appendChild(sc);
+  });
+}
+const ehPedidos = d => (Array.isArray(d) ? d : [d]).every(o => o && typeof o === 'object' && (Array.isArray(o.linhas) || Array.isArray(o.lines)));
+function importarDaPasta(d) {
+  const ps = Array.isArray(d) ? d : [d]; daPasta = null;
+  return importarArquivos(ps.map((o, i) => ({ name: `${slugify(o.origem?.timeId || o.origem?.time || o.team?.slug || 'pedido-' + (i + 1))}.json (${DADOS_JS})`, text: async () => JSON.stringify(o) })));
+}
+async function abrirDaPasta(d, { manual = false } = {}) {
+  if (ehPedidos(d)) {
+    // Pedidos na pasta: entram sozinhos só se não houver um rascunho neste navegador; havendo, ficam oferecidos na abertura.
+    let r = null; try { r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); } catch {}
+    if (!manual && (r?.schema === LOCAL_ENC || r?.pedidos?.length)) { daPasta = d; if (!db) boasVindas(); return false; }
+    db = novoDb(); ctx = null; arqH = null; hist = []; return importarDaPasta(d);
+  }
+  let o = d;
+  if (d.schema === LOCAL_ENC) { o = await abrirTexto(JSON.stringify(d)); if (!o) return false; }
+  if (o?.schema !== TRABALHO) { toast(`O ${DADOS_JS} da pasta não é um exercício de revisão nem um pedido de orçamento.`, 7000); return false; }
+  // O rascunho deste navegador pode ser o mesmo exercício, mais novo (trabalho feito depois de gerar o arquivo): ele vence.
+  if (!manual) {
+    const bruto = localStorage.getItem(RASCUNHO); let r = null; try { r = JSON.parse(bruto || 'null'); } catch {}
+    const c = d.schema === LOCAL_ENC ? ctx : null;
+    if (r?.schema === LOCAL_ENC && ultimaSenha) { try { const x = await decifrarLocal(bruto, ultimaSenha); r = x.dados; } catch { r = null; } }
+    if (r?.schema === TRABALHO && r.pedidos?.length) {
+      if (r.id !== o.id) { ctx = null; daPasta = d; if (!db) boasVindas(); return false; }
+      if ((r.salvoEm || '') > (o.salvoEm || '')) { o = r; toast('Este navegador tem uma versão mais nova que o arquivo de dados da pasta: abri a mais nova.', 7000); }
+    }
+    ctx = c;
+  }
+  db = o; salvoEm = o.salvoEm; daPasta = null; arqH = null; hist = []; futuro = []; view = PASSOS.some(x => x[0] === o.ultima) || o.ultima === 'ajustes' ? o.ultima : 'preparar';
+  await persistir(); await religarPasta(false); render();
+  if (!manual) toast(`Dados lidos de ${DADOS_JS}, na pasta desta ferramenta.`, 5000);
+  return true;
 }
 async function gravarArquivo() {
   try { const txt = await serializar(); const w = await arqH.createWritable(); await w.write(txt); await w.close(); gravando = false; }
@@ -1721,7 +1791,7 @@ async function gravarArquivo() {
 function pintarSalvo() {
   const p = $('#tSalvo'); if (!p) return;
   const h = salvoEm ? new Date(salvoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
-  p.innerHTML = gravando ? '<span class="led wait"></span>Salvando…' : arqH ? `<span class="led"></span>Salvo em ${esc(arqH.name)} · ${h}` : `<span class="led wait"></span>Rascunho neste navegador · ${h}`;
+  p.innerHTML = gravando ? '<span class="led wait"></span>Salvando…' : pastaPend && !pastaH ? '<span class="led wait"></span>Clique para voltar a gravar na pasta' : pastaH && !arqH ? `<span class="led"></span>Salvo na pasta da ferramenta · ${h}` : arqH ? `<span class="led"></span>Salvo em ${esc(arqH.name)} · ${h}` : `<span class="led wait"></span>Rascunho neste navegador · ${h}`;
   p.title = arqH ? 'Cada mudança é gravada no arquivo de trabalho e no rascunho deste navegador.' : 'Cada mudança fica guardada neste navegador. Clique para escolher também um arquivo de trabalho no disco.';
 }
 async function escolherArquivoTrabalho() {
@@ -1737,7 +1807,7 @@ async function abrirTexto(txt) {
   if (o?.schema !== LOCAL_ENC) { ctx = null; return o; }
   for (let i = 0; i < 3; i++) {
     const s = await pedirSenhaDlg('Exercício protegido com senha', i > 0); if (s == null) return null;
-    try { const r = await decifrarLocal(txt, s); ctx = r.ctx; return r.dados; } catch (e) { if (e.code !== 'SENHA') { toast(e.message); return null; } }
+    try { const r = await decifrarLocal(txt, s); ctx = r.ctx; ultimaSenha = s; return r.dados; } catch (e) { if (e.code !== 'SENHA') { toast(e.message); return null; } }
   }
   toast('Senha incorreta. A senha está no seu cofre de senhas.', 6000); return null;
 }
@@ -2214,7 +2284,7 @@ function topo(ls) {
       <div class="tm" title="Hachurado: solicitado · azul: revisado${teto ? ' · vermelho: o que passa do orçamento' : ''}"><div class="a" style="width:${pc(t.A)}"></div><div class="b" style="width:${pc(teto && t.B > teto ? teto : t.B)}"></div>${teto && t.B > teto ? `<div class="x" style="left:${pc(teto)};width:${pc(t.B - teto)}"></div>` : ''}${teto ? `<div class="c" style="left:${pc(teto)}"></div>` : ''}</div>
     </div>`}`;
   pintarSalvo();
-  $('#tSalvo').onclick = () => arqH ? toast(`Gravando em ${arqH.name} e no rascunho deste navegador.`) : escolherArquivoTrabalho();
+  $('#tSalvo').onclick = () => pastaPend && !pastaH ? religarPasta(true) : pastaH && !arqH ? toast(`Gravando em ${DADOS_JS}, na pasta ligada, e no rascunho deste navegador.`) : arqH ? toast(`Gravando em ${arqH.name} e no rascunho deste navegador.`) : escolherArquivoTrabalho();
   $('#tImp').onclick = abrirImportar;
   if ($('#tDesf')) $('#tDesf').onclick = desfazer;
   if ($('#tTeto')) $('#tTeto').onclick = editarTeto;
@@ -2650,6 +2720,10 @@ function vAjustes(el) {
       <p class="small" style="margin-top:0">Cada mudança é guardada na hora <b>neste navegador</b>. Se a aba fechar, ao abrir de novo aparece “Continuar de onde parei”.</p>
       <p class="small">${arqH ? `Também está sendo gravado no arquivo <b class="code">${esc(arqH.name)}</b>.` : 'Para ter uma cópia no disco (e abrir em outro computador), escolha um <b>arquivo de trabalho</b>, de preferência numa pasta só sua do OneDrive.'}</p>
       <div class="row"><button class="btn ${arqH ? '' : 'pri'}" id="aArq">${arqH ? 'Trocar arquivo de trabalho' : 'Escolher arquivo de trabalho'}</button></div></div>
+    <div class="card"><h2>Abrir já com os dados</h2>
+      <p class="small" style="margin-top:0">Ao abrir, a ferramenta lê sozinha o arquivo <b class="code">${DADOS_JS}</b> que estiver <b>na mesma pasta</b> do <span class="code">revisao_orcamento.html</span>. Assim a pasta (ou o .zip dela) leva a ferramenta e os dados juntos.</p>
+      <p class="small">${pastaH ? `Ligado: cada mudança é gravada nesse arquivo, na pasta <b class="code">${esc(pastaH.name)}</b>.` : pastaPend ? 'A pasta está ligada, mas o navegador pede a permissão de novo a cada abertura.' : 'Ligue a pasta onde está a ferramenta para o arquivo ser gravado sozinho a cada mudança, ou baixe o arquivo e ponha lá.'}</p>
+      <div class="row"><button class="btn" id="aPasta">${pastaH ? 'Trocar a pasta' : pastaPend ? 'Voltar a gravar na pasta' : 'Gravar na pasta da ferramenta'}</button><button class="btn ghost" id="aDados">Baixar o arquivo de dados</button></div></div>
     <div class="card"><h2>Proteger com senha</h2>
       <label class="row"><button class="sw" role="switch" id="aCif" aria-checked="${!!ctx}"></button><span class="small">${ctx ? 'Ligado: rascunho e arquivo de trabalho cifrados' : 'Cifrar o rascunho e o arquivo de trabalho com senha'}</span></label>
       <p class="small muted">Opcional. Desligado, o trabalho fica em JSON aberto. Ligado, usa a mesma cifra da Remessa e pede a senha ao abrir. Os arquivos que você exporta para enviar (JSON, CSV, e-mail e resumo) não são cifrados.</p></div>
@@ -2669,8 +2743,10 @@ function vAjustes(el) {
     hist = []; futuro = []; salvar(); render(); toast(ctx ? 'Protegido com senha.' : 'Senha retirada.');
   };
   $('#aTeto').onclick = editarTeto; $('#aImp').onclick = abrirImportar; $('#aArq').onclick = escolherArquivoTrabalho;
+  $('#aPasta').onclick = () => pastaPend && !pastaH ? religarPasta(true).then(render) : escolherPasta();
+  $('#aDados').onclick = async () => { baixar(DADOS_JS, await textoDados(), 'text/javascript'); toast(`Ponha o ${DADOS_JS} na mesma pasta do revisao_orcamento.html.`, 7000); };
   $$('[data-rm]', el).forEach(b => b.onclick = () => { const p = db.pedidos[+b.dataset.rm]; mudar(() => { db.pedidos.splice(+b.dataset.rm, 1); }, { msg: `Pedido de ${p.time} removido.` }); });
-  $('#aNovo').onclick = async () => { if (await perguntar('Começar do zero?', '<p>O rascunho deste exercício será apagado deste navegador. O arquivo de trabalho no disco, se houver, não é apagado.</p>', [['no', 'Cancelar'], ['ok', 'Apagar e começar', 'danger']]) !== 'ok') return; localStorage.removeItem(RASCUNHO); kv.del(ARQ_KV); db = null; ctx = null; arqH = null; hist = []; render(); };
+  $('#aNovo').onclick = async () => { if (await perguntar('Começar do zero?', '<p>O rascunho deste exercício será apagado deste navegador. O arquivo de trabalho no disco, se houver, não é apagado.</p>', [['no', 'Cancelar'], ['ok', 'Apagar e começar', 'danger']]) !== 'ok') return; localStorage.removeItem(RASCUNHO); kv.del(ARQ_KV); kv.del(PASTA_KV); db = null; ctx = null; arqH = null; pastaH = null; pastaPend = null; hist = []; render(); };
 }
 
 /* ------------------------------- boas-vindas ------------------------------- */
@@ -2684,14 +2760,16 @@ function boasVindas() {
     <h1>Revisão de Orçamento</h1>
     <p class="muted" style="margin:0">Junte os pedidos dos times, decida linha a linha e compare com o orçamento disponível, se houver. O pedido original fica guardado ao lado do cenário revisado.</p>
     ${temR ? `<div class="cont"><div class="grow"><b>Continuar de onde parei</b><span>${cifrado ? 'Protegido com senha neste navegador' : `Orçamento ${r.exercicio}${r.grupo ? ' · ' + esc(r.grupo) : ''} · ${resumo} · salvo ${fmtDataHora(r.salvoEm)}`}</span></div><button class="btn pri" id="wCont">Continuar</button></div>` : ''}
-    <div class="grid" style="gap:8px;margin-top:${temR ? 8 : 18}px">
+    ${daPasta ? `<div class="cont"><div class="grow"><b>Dados encontrados na pasta desta ferramenta</b><span>${daPasta.schema === LOCAL_ENC ? 'Exercício protegido com senha' : daPasta.schema === TRABALHO ? `Orçamento ${daPasta.exercicio}${daPasta.grupo ? ' · ' + esc(daPasta.grupo) : ''} · salvo ${fmtDataHora(daPasta.salvoEm)}` : `${[].concat(daPasta).length} pedido${[].concat(daPasta).length === 1 ? '' : 's'} de orçamento`} · <span class="code">${DADOS_JS}</span></span></div><button class="btn ${temR ? '' : 'pri'}" id="wPasta">Abrir</button></div>` : ''}
+    <div class="grid" style="gap:8px;margin-top:${temR || daPasta ? 8 : 18}px">
       <button class="opt" id="wImp"><b>${temR ? 'Começar outra revisão importando pedidos' : 'Importar os pedidos dos times'}</b><span>Arquivos JSON, um por time. Pode arrastar todos para esta janela.</span></button>
       <button class="opt" id="wAbr"><b>Abrir um exercício salvo</b><span>O arquivo de trabalho de uma revisão anterior.</span></button>
       ${EXEMPLO.length ? '<button class="opt" id="wEx"><b>Ver com dados de exemplo</b><span>5 times fictícios de um grupo de tecnologia, para conhecer a ferramenta.</span></button>' : ''}
     </div>
     <p class="small muted" style="margin:16px 0 0">Formato esperado: dicionário <span class="code">${PEDIDO}</span>. Campos fora dele são aceitos e voltam idênticos no arquivo exportado.</p>
   </div></div>`;
-  if ($('#wCont')) $('#wCont').onclick = async () => { if (cifrado) { const o = await abrirTexto(bruto); if (!o) return; r = o; } db = r; salvoEm = r.salvoEm; const h = await kv.get(ARQ_KV); if (h && (await h.queryPermission?.({ mode: 'readwrite' })) === 'granted') arqH = h; view = db.ultima || 'preparar'; render(); };
+  if ($('#wCont')) $('#wCont').onclick = async () => { if (cifrado) { const o = await abrirTexto(bruto); if (!o) return; r = o; } db = r; salvoEm = r.salvoEm; const h = await kv.get(ARQ_KV); if (h && (await h.queryPermission?.({ mode: 'readwrite' })) === 'granted') arqH = h; await religarPasta(false); view = db.ultima || 'preparar'; render(); };
+  if ($('#wPasta')) $('#wPasta').onclick = () => { if (temR && !confirm('Abrir os dados da pasta? O rascunho deste navegador será substituído.')) return; abrirDaPasta(daPasta, { manual: true }); };
   $('#wImp').onclick = () => { if (temR && !confirm('Começar outra revisão? O rascunho atual será substituído quando você importar.')) return; db = novoDb(); ctx = null; arqH = null; hist = []; abrirImportar(); };
   $('#wAbr').onclick = abrirArquivoTrabalho;
   if ($('#wEx')) $('#wEx').onclick = () => {
@@ -2706,6 +2784,8 @@ function boasVindas() {
   try { const r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); if (r && r.schema === TRABALHO && r.pedidos?.length && sessionStorage.getItem('revisao-orcamento.aberto')) { db = r; salvoEm = r.salvoEm; view = PASSOS.some(x => x[0] === r.ultima) || r.ultima === 'ajustes' ? r.ultima : 'preparar'; } } catch {}
   sessionStorage.setItem('revisao-orcamento.aberto', '1');
   render();
+  if (db) return religarPasta(false);            // recarregou a aba no meio do trabalho: segue de onde estava
+  lerDadosDaPasta().then(d => { if (d && typeof d === 'object' && !db) abrirDaPasta(d).catch(e => toast(e.message)); });
 })();
 </script>
 </body>

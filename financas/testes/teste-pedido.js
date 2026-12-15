@@ -30,7 +30,7 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   const browser = await chromium.launch();
   const ctxB = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1440, height: 900 }, deviceScaleFactor: +process.env.ESCALA || 1, acceptDownloads: true });
   const erros = [];
-  const nova = async (u = url) => { const p = await ctxB.newPage(); p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error') erros.push(m.text()); }); await p.goto(u); return p; };
+  const nova = async (u = url) => { const p = await ctxB.newPage(); p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/revisao-orcamento-dados\.js/.test(m.location().url || '')) erros.push(m.text()); }); await p.goto(u); return p; };
   const telas = process.env.TELAS; if (telas) fs.mkdirSync(telas, { recursive: true });
   const tela = async (p, nome) => { if (!telas) return; await semToasts(p); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: path.join(telas, nome + '.png'), fullPage: true }); };
   const baixado = async (p, sel) => { const [d] = await Promise.all([p.waitForEvent('download'), p.click(sel)]); const f = path.join(tmp, d.suggestedFilename()); await d.saveAs(f); return f; };

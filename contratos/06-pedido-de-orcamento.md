@@ -130,6 +130,17 @@ Começa `null`. A rodada de revisão termina no passo 6; quando a empresa decide
 | `opex`, `capex` | Soma das linhas finais por natureza |
 | `porTime` | `[{ time, timeId, revisado, final }]` |
 
+## Pedidos lidos sozinhos da pasta da ferramenta
+
+Para a Revisão de Orçamento abrir já com os pedidos, grave ao lado do `revisao_orcamento.html` um arquivo chamado `revisao-orcamento-dados.js` com uma única atribuição, cujo valor é um pedido ou uma lista de pedidos deste dicionário:
+
+```js
+window.REVISAO_ORCAMENTO_DADOS = [ { "schema": "gestao-orcamento-pedido/1", "exercicio": 2027, "origem": { "time": "Pagamentos" }, "linhas": [ ... ] }, { ... } ];
+```
+
+É um `.js` e não um `.json` porque o navegador não deixa uma página aberta do disco ler um `.json` vizinho sem um clique de quem usa. O conteúdo depois do `=` é JSON puro e segue as mesmas regras deste documento. A própria ferramenta regrava esse arquivo com o exercício em andamento quando a pessoa liga a pasta nos Ajustes.
+
 ## Histórico
 
 - 1 (15/12/2026): primeira versão, com a Revisão de Orçamento 1.0. No mesmo dia, o Pedido de Orçamento 1.0 passou a gerar este formato (sem mudança no contrato).
+- 15/12/2026, Revisão de Orçamento 1.2: os pedidos também podem chegar no `revisao-orcamento-dados.js` da pasta da ferramenta. O formato do pedido não mudou.
