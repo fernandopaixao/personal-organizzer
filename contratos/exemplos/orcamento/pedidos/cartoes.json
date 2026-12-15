@@ -1,0 +1,84 @@
+{
+  "schema": "gestao-orcamento-pedido/1",
+  "exercicio": 2027,
+  "moeda": "BRL",
+  "origem": {
+    "time": "Cartões",
+    "timeId": "cartoes",
+    "grupo": "Tecnologia de Canais",
+    "responsavel": "Bruno Reis",
+    "enviadoEm": "2026-12-10T14:00:00-03:00"
+  },
+  "sistemaOrigem": "Planilha de orçamento 2027 v3",
+  "linhas": [
+    {
+      "id": "CAR-L01",
+      "descricao": "Time de sustentação do emissor",
+      "valor": 880000,
+      "categoria": "Pessoas",
+      "natureza": "OPEX",
+      "tipo": "recorrente",
+      "prioridadeTime": 1,
+      "valorAnoAnterior": 820000,
+      "justificativa": "Contrato vigente até 2028.",
+      "iniciativa": "CAR-010",
+      "fornecedor": "Fornecedor C",
+      "obrigatorio": true,
+      "objetivoEstrategico": "Eficiência operacional",
+      "centroCusto": "CC-1010",
+      "codigoSap": "SAP-4107",
+      "aprovadorOriginal": "Bruno Reis",
+      "rateio": {
+        "matriz": 0.7,
+        "filial": 0.3
+      }
+    },
+    {
+      "id": "CAR-L02",
+      "descricao": "Migração do autorizador para nuvem",
+      "valor": 1150000,
+      "categoria": "Projetos",
+      "natureza": "CAPEX",
+      "tipo": "novo",
+      "prioridadeTime": 2,
+      "justificativa": "Fim do suporte do hardware atual em out/2027.",
+      "iniciativa": "CAR-031",
+      "fornecedor": "Fornecedor D",
+      "objetivoEstrategico": "Eficiência operacional",
+      "centroCusto": "CC-1010",
+      "codigoSap": "SAP-4108",
+      "aprovadorOriginal": "Bruno Reis"
+    },
+    {
+      "id": "CAR-L03",
+      "descricao": "Ferramenta de disputa de chargeback",
+      "valor": 144000,
+      "categoria": "Ferramentas e licenças",
+      "natureza": "OPEX",
+      "tipo": "novo",
+      "prioridadeTime": 4,
+      "justificativa": "Hoje o processo é manual em planilha.",
+      "fornecedor": "Vendor Y",
+      "objetivoEstrategico": "Experiência do cliente",
+      "centroCusto": "CC-1010",
+      "codigoSap": "SAP-4109",
+      "aprovadorOriginal": "Bruno Reis"
+    },
+    {
+      "id": "CAR-L04",
+      "descricao": "Infra de homologação dedicada",
+      "valor": 210000,
+      "categoria": "Infraestrutura",
+      "natureza": "OPEX",
+      "tipo": "recorrente",
+      "prioridadeTime": 3,
+      "valorAnoAnterior": 150000,
+      "justificativa": "Ambiente compartilhado gera fila de testes.",
+      "fornecedor": "Nuvem",
+      "objetivoEstrategico": "Eficiência operacional",
+      "centroCusto": "CC-1010",
+      "codigoSap": "SAP-4110",
+      "aprovadorOriginal": "Bruno Reis"
+    }
+  ]
+}

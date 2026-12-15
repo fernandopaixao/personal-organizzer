@@ -51,14 +51,14 @@ footer{padding:28px 20px 40px;color:var(--muted);font-size:12.5px;text-align:cen
      mas só quando essa versão já abriu antes neste navegador (lista 'remessa-visual-vistas'). Nunca leva a um
      arquivo que não existe; se a pasta experimental/ sumir, basta abrir com ?visual=atual no fim do endereço.
    - O par de cada ferramenta: o mesmo nome na outra pasta; para as que o assistente gera com outro nome e sem
-     configuração embutida (Central, Hub, Finanças do Grupo, Início), o nome do pacote. Quadro e Finanças do Time
+     configuração embutida (Central, Hub, Finanças do Grupo, Revisão de Orçamento, Início), o nome do pacote. Quadro e Finanças do Time
      gerados para um time levam a configuração do time no próprio HTML: esses não trocam (a cópia genérica abriria sem ela).
    Os dados são os mesmos nas duas versões: nada aqui toca em arquivo de dados. */
 (() => {
   if (window.remessaVisual) return;
   const EXP = false;
   const K = 'remessa-visual', KV = 'remessa-visual-vistas', KP = 'remessa-visual-par';
-  const PACOTE = { 'Central de Gestão': 'gestao_pessoal_v15.html', 'Hub da solução': 'hub.html', 'Início da solução': 'inicio.html', 'Finanças do Grupo': 'financas_grupo.html', 'Remessa': 'apresentacao.html' };
+  const PACOTE = { 'Central de Gestão': 'gestao_pessoal_v15.html', 'Hub da solução': 'hub.html', 'Início da solução': 'inicio.html', 'Finanças do Grupo': 'financas_grupo.html', 'Revisão de Orçamento': 'revisao_orcamento.html', 'Remessa': 'apresentacao.html' };
   const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch { return padrao; } };
   const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   let embutido = false; try { embutido = window.top !== window; } catch { embutido = true; }
@@ -126,7 +126,10 @@ footer{padding:28px 20px 40px;color:var(--muted);font-size:12.5px;text-align:cen
   if (window.gestaoTema) return;
   const CHAVE = 'gestao.tema', html = document.documentElement;
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false, addEventListener() {} };
-  const ler = () => { try { const v = localStorage.getItem(CHAVE); return v === 'claro' || v === 'escuro' ? v : 'auto'; } catch { return 'auto'; } };
+  // Sem escolha gravada vale o padrão da página: <html data-tema-padrao="claro"> começa no claro (Revisão de Orçamento);
+  // as demais seguem o sistema. 'auto' escolhido de propósito fica gravado, para valer também nessas páginas.
+  const PADRAO = html.dataset.temaPadrao === 'claro' ? 'claro' : 'auto';
+  const ler = () => { try { const v = localStorage.getItem(CHAVE); return v === 'claro' || v === 'escuro' || v === 'auto' ? v : PADRAO; } catch { return PADRAO; } };
   let pref = ler(), escuro = false;
   const CHAVE_E = 'gestao.estilo', ESTILOS_OK = ['remessa', 'sereno', 'classico'];
   // Visual experimental (ADR-0034/0038): é outra pasta, não um estilo desta camada. Nas cópias dela o estilo fica
@@ -470,7 +473,7 @@ ${S} .rm-tela>.entrada,${S} .rm-tela>.lockcard,${S} .rm-tela>.welcome>.card,${S}
   }
   function escolher(v) {
     pref = v === 'claro' || v === 'escuro' ? v : 'auto';
-    try { pref === 'auto' ? localStorage.removeItem(CHAVE) : localStorage.setItem(CHAVE, pref); } catch {}
+    try { localStorage.setItem(CHAVE, pref); } catch {}
     aplicar();
   }
 
@@ -736,11 +739,12 @@ ${S} .rm-tela>.entrada,${S} .rm-tela>.lockcard,${S} .rm-tela>.welcome>.card,${S}
   <h2>As ferramentas</h2>
   <p class="lead">Cada uma é um arquivo HTML que abre com dois cliques no Edge ou no Chrome. Os dados ficam fora do HTML, então trocar de versão é só trocar o arquivo.</p>
   <div class="mods">
-    <div class="mod"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2155"/><rect x="5" y="9" width="22" height="15" rx="2" fill="#fff"/><path d="M5.8 10l10.2 7.6L26.2 10" fill="none" stroke="#0b2155" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#4d86ff" stroke="#fff" stroke-width="1.1"/></svg><div><b>Hub</b><span>O cockpit do dia: o que pede atenção em todos os módulos, os times e os post-its.</span><em>v2.4.1</em></div></div>
+    <div class="mod"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2155"/><rect x="5" y="9" width="22" height="15" rx="2" fill="#fff"/><path d="M5.8 10l10.2 7.6L26.2 10" fill="none" stroke="#0b2155" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="17.6" r="3.2" fill="#4d86ff" stroke="#fff" stroke-width="1.1"/></svg><div><b>Hub</b><span>O cockpit do dia: o que pede atenção em todos os módulos, os times e os post-its.</span><em>v2.4.2</em></div></div>
     <div class="mod"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2155"/><rect x="6" y="6" width="8" height="8" rx="2" fill="#4d86ff"/><rect x="16" y="6" width="8" height="8" rx="2" fill="#fff"/><rect x="6" y="16" width="8" height="8" rx="2" fill="#fff"/><circle cx="25.5" cy="25.5" r="4" fill="#4d86ff" stroke="#0b2155" stroke-width="1.6"/></svg><div><b>Central de Gestão</b><span>Tarefas, delegadas, 1:1, feedback, férias, iniciativas, fóruns e times.</span><em>v15.22</em></div></div>
     <div class="mod"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2155"/><rect x="5" y="6" width="5.5" height="18" rx="1.6" fill="#fff"/><rect x="12.25" y="6" width="5.5" height="12" rx="1.6" fill="#4d86ff"/><rect x="19.5" y="6" width="5.5" height="7" rx="1.6" fill="#fff"/><circle cx="25.5" cy="25.5" r="4" fill="#4d86ff" stroke="#0b2155" stroke-width="1.6"/></svg><div><b>Quadro do Time</b><span>Kanban, backlog, sprints e métricas de fluxo. Publica o status para a Central.</span><em>v2.9.0</em></div></div>
     <div class="mod"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2155"/><rect x="5" y="15" width="5" height="9" rx="1.4" fill="#fff"/><rect x="12" y="10" width="5" height="14" rx="1.4" fill="#fff"/><rect x="19" y="5" width="5" height="12" rx="1.4" fill="#4d86ff"/><circle cx="25.5" cy="25.5" r="4" fill="#4d86ff" stroke="#0b2155" stroke-width="1.6"/></svg><div><b>Finanças do Time</b><span>Lançamentos, contratos, plano mensal e multianual, previsão rolante.</span><em>v1.5.2</em></div></div>
     <div class="mod"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2155"/><circle cx="14" cy="14" r="9" fill="#fff"/><path d="M14 14V5A9 9 0 0 1 23 14Z" fill="#4d86ff" stroke="#0b2155" stroke-width="1.4" stroke-linejoin="round"/><circle cx="25.5" cy="25.5" r="4" fill="#4d86ff" stroke="#0b2155" stroke-width="1.6"/></svg><div><b>Finanças do Grupo</b><span>Soma os planos dos times, compara com o orçamento e publica diretrizes.</span><em>v1.7.2</em></div></div>
+    <div class="mod"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2155"/><rect x="5" y="6" width="6" height="18" rx="1.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="2.2 1.6"/><rect x="13" y="11" width="6" height="13" rx="1.4" fill="#fff"/><path d="M15.2 6.6l1.6 1.6 3.2-3.4" fill="none" stroke="#4d86ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25.5" cy="25.5" r="4" fill="#4d86ff" stroke="#0b2155" stroke-width="1.6"/></svg><div><b>Revisão de Orçamento</b><span>Junta os pedidos dos times, decide linha a linha, prioriza e registra a decisão final da empresa.</span><em>v1.0.0</em></div></div>
     <div class="mod"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2155"/><path d="M10 7.5L21 14.5L10 21.5Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="6" cy="14.5" r="2" fill="#4d86ff"/><circle cx="25.5" cy="25.5" r="4" fill="#4d86ff" stroke="#0b2155" stroke-width="1.6"/></svg><div><b>Início</b><span>O assistente: monta tudo de uma vez, já com as chaves, e explica onde fica cada coisa.</span><em>v2.9.0</em></div></div>
   </div>
 </div></section>
@@ -777,6 +781,6 @@ ${S} .rm-tela>.entrada,${S} .rm-tela>.lockcard,${S} .rm-tela>.welcome>.card,${S}
   </ol>
 </div></section>
 
-<footer>Remessa · Hub 2.4.1 · Central 15.22 · Quadro 2.9.0 · Finanças do Grupo 1.7.2 e do Time 1.5.2 · Início 2.9.0 · documentação em <span class="code">docs/</span></footer>
+<footer>Remessa · Hub 2.4.2 · Central 15.22 · Quadro 2.9.0 · Finanças do Grupo 1.7.2 e do Time 1.5.2 · Revisão de Orçamento 1.0.0 · Início 2.9.0 · documentação em <span class="code">docs/</span></footer>
 </body>
 </html>

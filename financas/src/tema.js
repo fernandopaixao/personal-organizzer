@@ -14,7 +14,10 @@
   if (window.gestaoTema) return;
   const CHAVE = 'gestao.tema', html = document.documentElement;
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false, addEventListener() {} };
-  const ler = () => { try { const v = localStorage.getItem(CHAVE); return v === 'claro' || v === 'escuro' ? v : 'auto'; } catch { return 'auto'; } };
+  // Sem escolha gravada vale o padrão da página: <html data-tema-padrao="claro"> começa no claro (Revisão de Orçamento);
+  // as demais seguem o sistema. 'auto' escolhido de propósito fica gravado, para valer também nessas páginas.
+  const PADRAO = html.dataset.temaPadrao === 'claro' ? 'claro' : 'auto';
+  const ler = () => { try { const v = localStorage.getItem(CHAVE); return v === 'claro' || v === 'escuro' || v === 'auto' ? v : PADRAO; } catch { return PADRAO; } };
   let pref = ler(), escuro = false;
   const CHAVE_E = 'gestao.estilo', ESTILOS_OK = ['remessa', 'sereno', 'classico'];
   // Visual experimental (ADR-0034/0038): é outra pasta, não um estilo desta camada. Nas cópias dela o estilo fica
@@ -358,7 +361,7 @@ ${S} .rm-tela>.entrada,${S} .rm-tela>.lockcard,${S} .rm-tela>.welcome>.card,${S}
   }
   function escolher(v) {
     pref = v === 'claro' || v === 'escuro' ? v : 'auto';
-    try { pref === 'auto' ? localStorage.removeItem(CHAVE) : localStorage.setItem(CHAVE, pref); } catch {}
+    try { localStorage.setItem(CHAVE, pref); } catch {}
     aplicar();
   }
 

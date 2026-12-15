@@ -530,6 +530,7 @@ const FERRAMENTAS = [
   ['Início da solução', 'inicio.html', 'Assistente: pergunta o uso, cria o primeiro arquivo e gera os HTMLs.'],
   ['Finanças do Grupo', 'financas_grupo.html', 'Consolidado: soma os planos publicados pelos times. Uso do gestor.'],
   ['Finanças do Time', 'financas_<time>.html', 'Dia a dia e futuro das finanças de um time. Publica o plano para o grupo.'],
+  ['Revisão de Orçamento', 'revisao_orcamento.html', 'Pedidos de orçamento dos times: decidir linha a linha, priorizar, fechar a rodada e registrar a decisão final.'],
   ['Central de Gestão', 'gestao_pessoal_vNN.html', 'Ferramenta do gestor: tarefas consolidado, iniciativas, times e a página Férias (onde há mais e menos gente fora).'],
   ['Quadro do Time', 'quadro_<time>.html', 'Tarefas de um time: quadro, backlog, sprints e métricas.']
 ];

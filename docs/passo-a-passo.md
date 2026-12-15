@@ -1,6 +1,6 @@
 # Passo a passo · como lidar com a solução
 
-*27/11/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, Finanças do Grupo 1.7.2 e do Time 1.5.2, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.3 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.0.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4 · visual experimental em `experimental/`*
 
 Guia prático, na ordem em que as coisas costumam acontecer. Cada seção é independente. Antes de começar: use **Edge ou Chrome** no computador, abrindo o arquivo com dois cliques (não pela pré-visualização do Outlook, Teams ou OneDrive, nem de dentro do .zip), e tenha à mão um **cofre de senhas** (o gerenciador de senhas da empresa).
 
@@ -20,6 +20,7 @@ Guia prático, na ordem em que as coisas costumam acontecer. Cada seção é ind
 13. [Férias: do gestor à liderança](#13-férias-do-gestor-à-liderança)
 14. [Integrar outra solução pelos contratos](#14-integrar-outra-solução-pelos-contratos)
 15. [Experimentar o visual novo](#15-experimentar-o-visual-novo)
+16. [Revisar os pedidos de orçamento dos times](#16-revisar-os-pedidos-de-orçamento-dos-times)
 
 ---
 
@@ -290,4 +291,28 @@ O .zip traz a pasta **`experimental/`** com as mesmas ferramentas num visual nov
 7. O selo "Visual experimental", no canto inferior direito, mostra em qual versão você está.
 
 Achou algo estranho só na versão experimental (uma cor fora do lugar, um texto difícil de ler)? Anote a tela e a ferramenta: o ajuste vai em `experimental/src/` ([ADR-0034](adr/0034-visual-experimental.md)).
+
+---
+
+## 16. Revisar os pedidos de orçamento dos times
+
+Ferramenta: **Revisão de Orçamento** (`revisao_orcamento.html`, no pacote). Detalhes em [funcionalidades, seção 12](funcionalidades.md#12-revisão-de-orçamento-revisao_orcamentohtml-10).
+
+**Antes:** peça a cada time o pedido em JSON. Se o sistema do time gera outro formato, entregue à IA do de-para o [dicionário](../contratos/06-pedido-de-orcamento.md): ele traz o texto pronto de instrução. Para conferir um arquivo: `node contratos/validar.js conteudo pedido.json`.
+
+**A rodada (passos 1 a 6):**
+1. Abra `revisao_orcamento.html` e clique em **Importar os pedidos dos times** (ou arraste os arquivos para a janela). Confira o relatório: linhas lidas, avisos e campos preservados.
+2. **Preparar:** diga se há um orçamento disponível (opcional) e revise os objetivos estratégicos (opcionais; renomeie, junte, crie).
+3. **Visão geral:** comece pelos cartões de ação.
+4. **Decidir:** em cada linha, **Aprovar**, **Ajustar** (digite o valor ou "−15%" e tecle Enter para ir à próxima), **Em espera** ou **Reprovar**, e escreva o comentário ao lado. Use **Colunas** para escolher o que aparece na linha. O nome da despesa abre os detalhes.
+5. **Priorizar** (se houver orçamento) e **Comparar A-B**.
+6. **Fechar a rodada:** informe o e-mail de destino e clique em **Gerar e-mail com anexos**. Dê dois cliques no `.eml`: ele abre no Outlook com a base, a planilha e o resumo executivo; confira e clique em Enviar. Se não abrir, use o **Plano B**.
+
+**Quando a empresa decidir (passo 7):**
+1. Abra **Decisão final** no trilho ("Depois da rodada").
+2. Informe o total aprovado (ou deixe em branco para valer a soma das linhas) e clique em **Distribuir entre as linhas** se quiser repartir na proporção do revisado.
+3. Ajuste o que a empresa mudou: por time, por OPEX/CAPEX ou linha a linha.
+4. Clique em **Registrar a decisão final**. Baixe o resumo executivo da decisão final e a base (JSON, CSV ou e-mail).
+
+**Guardar o trabalho:** tudo fica no navegador a cada mudança. Para ter no disco (e abrir em outro computador), clique na pílula do topo e escolha um **arquivo de trabalho** numa pasta só sua do OneDrive. Para proteger com senha: **Ajustes › Proteger com senha** (guarde a senha no cofre).
 

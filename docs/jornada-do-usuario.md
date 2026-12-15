@@ -1,12 +1,12 @@
 # Jornada do usuário
 
-*27/11/2026 · como cada papel conhece, monta, usa e mantém a Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.1, assistente 2.9.0*
+*15/12/2026 · como cada papel conhece, monta, usa e mantém a Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Revisão de Orçamento 1.0.0, assistente 2.9.0*
 
 A solução tem quatro papéis. A mesma pessoa pode ter mais de um (o gestor costuma ser também o dono das finanças do grupo; o líder do time costuma ser também o responsável financeiro). Quem integra uma **outra solução** pelos contratos tem a jornada própria na [seção 9](#9-jornada-de-quem-integra-outra-solução).
 
 | Papel | Quem é | Ferramentas que usa | O que espera da solução |
 |---|---|---|---|
-| **Gestor** | Fernando: gestor de vários times | Hub, Central, Finanças do Grupo, agentes | Saber o que pede atenção, não perder compromissos, ver portfólio, fluxo e dinheiro dos times sem pedir relatório |
+| **Gestor** | Fernando: gestor de vários times | Hub, Central, Finanças do Grupo, Revisão de Orçamento, agentes | Saber o que pede atenção, não perder compromissos, ver portfólio, fluxo e dinheiro dos times sem pedir relatório |
 | **Responsável pelo time** | Líder ou ponto focal de um time | Quadro do Time (publicador), às vezes Finanças do Time | Ferramenta pronta, pouco trabalho extra para reportar à gestão |
 | **Membro do time** | Qualquer pessoa do time | Quadro do Time | Ver e mover os próprios cards, receber recados |
 | **Responsável financeiro do time** | Quem cuida do dinheiro do time | Finanças do Time | Registrar gastos, prever o ano, publicar o plano sem planilha paralela |
@@ -146,4 +146,18 @@ Times e gestores pares que já têm ferramenta própria não precisam trocar: el
 | **4. Validar** | Quem integra | Confere conteúdo e pasta com o validador | `node contratos/validar.js` | Avisos não reprovam; erros fazem o arquivo ser ignorado |
 | **5. Aparecer** | Gestor ou liderança | Vê o arquivo no hub, na Central, nas Finanças do Grupo ou na página Férias da Central; aplica pela prévia | Ferramenta de quem lê | Moeda e categorias iguais às do grupo |
 | **6. Manter** | Ambos | Contrato novo ou versão `/2` vem com ADR, schema, exemplo e período de convivência | `contratos/LEIA-ME.md`, histórico | Leitor tolerante: campo desconhecido é ignorado |
+
+## 10. Jornada da revisão de orçamento (gestor de grupo e executiva)
+
+Uma vez por ano, para o orçamento do ano seguinte ([ADR-0046](adr/0046-revisao-de-orcamento.md)).
+
+| Momento | O que a pessoa faz | O que a ferramenta garante |
+|---|---|---|
+| Receber | Junta os JSON dos times (direto ou via IA de de-para) e importa | Relatório da importação; campos desconhecidos guardados e devolvidos |
+| Preparar | Define, se quiser, o orçamento disponível e os objetivos | Tudo opcional; dá para revisar sem orçamento |
+| Decidir | Aprova, ajusta, põe em espera ou reprova na própria linha | Sem pop-up; desfazer (Ctrl+Z); colunas que ela escolhe |
+| Priorizar e comparar | Ordena e confere o A-B | Linha d'água, sugestão do que reprovar, ponte A-B |
+| Fechar a rodada | Gera o e-mail e envia pelo Outlook | Base, planilha e resumo de uma página anexados |
+| Depois da rodada | Registra a decisão final da empresa | Separada da rodada no trilho; reparte valores por time, OPEX/CAPEX ou total |
+| A qualquer momento | Fecha a aba, troca de computador | "Continuar de onde parei", arquivo de trabalho opcional, senha opcional |
 

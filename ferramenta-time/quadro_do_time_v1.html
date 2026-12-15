@@ -320,14 +320,14 @@ pre.json{background:#f6f7fb;border-radius:10px;padding:12px;font-size:11.5px;max
      mas só quando essa versão já abriu antes neste navegador (lista 'remessa-visual-vistas'). Nunca leva a um
      arquivo que não existe; se a pasta experimental/ sumir, basta abrir com ?visual=atual no fim do endereço.
    - O par de cada ferramenta: o mesmo nome na outra pasta; para as que o assistente gera com outro nome e sem
-     configuração embutida (Central, Hub, Finanças do Grupo, Início), o nome do pacote. Quadro e Finanças do Time
+     configuração embutida (Central, Hub, Finanças do Grupo, Revisão de Orçamento, Início), o nome do pacote. Quadro e Finanças do Time
      gerados para um time levam a configuração do time no próprio HTML: esses não trocam (a cópia genérica abriria sem ela).
    Os dados são os mesmos nas duas versões: nada aqui toca em arquivo de dados. */
 (() => {
   if (window.remessaVisual) return;
   const EXP = false;
   const K = 'remessa-visual', KV = 'remessa-visual-vistas', KP = 'remessa-visual-par';
-  const PACOTE = { 'Central de Gestão': 'gestao_pessoal_v15.html', 'Hub da solução': 'hub.html', 'Início da solução': 'inicio.html', 'Finanças do Grupo': 'financas_grupo.html', 'Remessa': 'apresentacao.html' };
+  const PACOTE = { 'Central de Gestão': 'gestao_pessoal_v15.html', 'Hub da solução': 'hub.html', 'Início da solução': 'inicio.html', 'Finanças do Grupo': 'financas_grupo.html', 'Revisão de Orçamento': 'revisao_orcamento.html', 'Remessa': 'apresentacao.html' };
   const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch { return padrao; } };
   const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   let embutido = false; try { embutido = window.top !== window; } catch { embutido = true; }
@@ -395,7 +395,10 @@ pre.json{background:#f6f7fb;border-radius:10px;padding:12px;font-size:11.5px;max
   if (window.gestaoTema) return;
   const CHAVE = 'gestao.tema', html = document.documentElement;
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false, addEventListener() {} };
-  const ler = () => { try { const v = localStorage.getItem(CHAVE); return v === 'claro' || v === 'escuro' ? v : 'auto'; } catch { return 'auto'; } };
+  // Sem escolha gravada vale o padrão da página: <html data-tema-padrao="claro"> começa no claro (Revisão de Orçamento);
+  // as demais seguem o sistema. 'auto' escolhido de propósito fica gravado, para valer também nessas páginas.
+  const PADRAO = html.dataset.temaPadrao === 'claro' ? 'claro' : 'auto';
+  const ler = () => { try { const v = localStorage.getItem(CHAVE); return v === 'claro' || v === 'escuro' || v === 'auto' ? v : PADRAO; } catch { return PADRAO; } };
   let pref = ler(), escuro = false;
   const CHAVE_E = 'gestao.estilo', ESTILOS_OK = ['remessa', 'sereno', 'classico'];
   // Visual experimental (ADR-0034/0038): é outra pasta, não um estilo desta camada. Nas cópias dela o estilo fica
@@ -739,7 +742,7 @@ ${S} .rm-tela>.entrada,${S} .rm-tela>.lockcard,${S} .rm-tela>.welcome>.card,${S}
   }
   function escolher(v) {
     pref = v === 'claro' || v === 'escuro' ? v : 'auto';
-    try { pref === 'auto' ? localStorage.removeItem(CHAVE) : localStorage.setItem(CHAVE, pref); } catch {}
+    try { localStorage.setItem(CHAVE, pref); } catch {}
     aplicar();
   }
 

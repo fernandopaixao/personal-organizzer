@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gestao-orcamento-revisao/1",
+  "title": "Base exportada pela Revisão de Orçamento: os pedidos originais, intactos, com _revisao em cada linha",
+  "description": "Ver contratos/06-pedido-de-orcamento.md. Cada pedido volta como chegou (campos desconhecidos inclusive); a ferramenta só acrescenta _revisao em cada linha. Valores em reais. decisaoFinal é null até o passo 7.",
+  "type": "object",
+  "required": [
+    "schema",
+    "exercicio",
+    "moeda",
+    "revisao",
+    "pedidos"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema": {
+      "const": "gestao-orcamento-revisao/1"
+    },
+    "exercicio": {
+      "type": "integer",
+      "minimum": 2000,
+      "maximum": 2100
+    },
+    "moeda": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "revisao": {
+      "type": "object",
+      "required": [
+        "id",
+        "em",
+        "ferramenta",
+        "totais"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "grupo": {
+          "type": "string"
+        },
+        "por": {
+          "type": "string"
+        },
+        "em": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ferramenta": {
+          "type": "string"
+        },
+        "orcamentoDisponivel": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "total": {
+              "type": "number"
+            },
+            "opex": {
+              "type": "number"
+            },
+            "capex": {
+              "type": "number"
+            }
+          }
+        },
+        "objetivos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "nome"
+            ],
+            "properties": {
+              "nome": {
+                "type": "string"
+              },
+              "meta": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "solicitado": {
+                "type": "number"
+              },
+              "revisado": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "totais": {
+          "type": "object",
+          "required": [
+            "solicitado",
+            "revisado",
+            "diferenca",
+            "emEspera"
+          ],
+          "properties": {
+            "solicitado": {
+              "type": "number"
+            },
+            "revisado": {
+              "type": "number"
+            },
+            "diferenca": {
+              "type": "number"
+            },
+            "emEspera": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "decisaoFinal": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "total",
+        "distribuidoNasLinhas",
+        "opex",
+        "capex",
+        "porTime"
+      ],
+      "properties": {
+        "registradaEm": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "observacao": {
+          "type": "string"
+        },
+        "totalInformado": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "total": {
+          "type": "number"
+        },
+        "distribuidoNasLinhas": {
+          "type": "number"
+        },
+        "opex": {
+          "type": "number"
+        },
+        "capex": {
+          "type": "number"
+        },
+        "porTime": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "time",
+              "revisado",
+              "final"
+            ],
+            "properties": {
+              "time": {
+                "type": "string"
+              },
+              "timeId": {
+                "type": "string"
+              },
+              "revisado": {
+                "type": "number"
+              },
+              "final": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "pedidos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "arquivo",
+          "conteudo"
+        ],
+        "properties": {
+          "arquivo": {
+            "type": "string"
+          },
+          "importadoEm": {
+            "type": "string"
+          },
+          "conteudo": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "linhas": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/linhaRevisada"
+                }
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/linhaRevisada"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "linhaRevisada": {
+      "type": "object",
+      "required": [
+        "_revisao"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "_revisao": {
+          "type": "object",
+          "required": [
+            "decisao",
+            "valorRevisado",
+            "diferenca"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "decisao": {
+              "enum": [
+                "aprovado",
+                "ajustado",
+                "reprovado",
+                "em-espera"
+              ]
+            },
+            "valorRevisado": {
+              "type": "number",
+              "minimum": 0
+            },
+            "diferenca": {
+              "type": "number"
+            },
+            "prioridade": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "comentario": {
+              "type": "string"
+            },
+            "objetivo": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "valorFinal": {
+              "type": "number",
+              "minimum": 0
+            },
+            "semDecisaoExplicita": {
+              "const": true
+            },
+            "idGerado": {
+              "type": "string"
+            },
+            "avisos": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "mesesRevisados": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              "additionalProperties": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

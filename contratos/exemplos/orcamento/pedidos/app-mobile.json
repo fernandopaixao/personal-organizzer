@@ -1,0 +1,80 @@
+{
+  "schema": "gestao-orcamento-pedido/1",
+  "exercicio": 2027,
+  "moeda": "BRL",
+  "origem": {
+    "time": "App Mobile",
+    "timeId": "app-mobile",
+    "grupo": "Tecnologia de Canais",
+    "responsavel": "Carla Souza",
+    "enviadoEm": "2026-12-10T14:00:00-03:00"
+  },
+  "sistemaOrigem": "Planilha de orçamento 2027 v3",
+  "linhas": [
+    {
+      "id": "APP-L01",
+      "descricao": "Redesenho da área logada",
+      "valor": 690000,
+      "categoria": "Projetos",
+      "natureza": "CAPEX",
+      "tipo": "novo",
+      "prioridadeTime": 1,
+      "justificativa": "NPS do app caiu 9 pontos em 2026.",
+      "iniciativa": "APP-007",
+      "fornecedor": "Agência Z",
+      "objetivoEstrategico": "Experiência do cliente",
+      "centroCusto": "CC-1020",
+      "codigoSap": "SAP-4114",
+      "aprovadorOriginal": "Carla Souza",
+      "rateio": {
+        "matriz": 0.7,
+        "filial": 0.3
+      }
+    },
+    {
+      "id": "APP-L02",
+      "descricao": "Device farm para testes",
+      "valor": 72000,
+      "categoria": "Ferramentas e licenças",
+      "natureza": "OPEX",
+      "tipo": "recorrente",
+      "prioridadeTime": 3,
+      "valorAnoAnterior": 60000,
+      "justificativa": "Testes automáticos em 40 aparelhos.",
+      "fornecedor": "BrowserStack",
+      "objetivoEstrategico": "Experiência do cliente",
+      "centroCusto": "CC-1020",
+      "codigoSap": "SAP-4115",
+      "aprovadorOriginal": "Carla Souza"
+    },
+    {
+      "id": "APP-L03",
+      "descricao": "Dois especialistas em acessibilidade",
+      "valor": 312000,
+      "categoria": "Pessoas",
+      "natureza": "OPEX",
+      "tipo": "novo",
+      "prioridadeTime": 2,
+      "justificativa": "Adequação à lei de acessibilidade.",
+      "fornecedor": "Fornecedor A",
+      "objetivoEstrategico": "Experiência do cliente",
+      "centroCusto": "CC-1020",
+      "codigoSap": "SAP-4116",
+      "aprovadorOriginal": "Carla Souza"
+    },
+    {
+      "id": "APP-L04",
+      "descricao": "Eventos e conferências",
+      "valor": 48000,
+      "categoria": "Viagens e eventos",
+      "natureza": "OPEX",
+      "tipo": "recorrente",
+      "prioridadeTime": 6,
+      "valorAnoAnterior": 30000,
+      "objetivoEstrategico": "Pessoas e capacidades",
+      "centroCusto": "CC-1020",
+      "codigoSap": "SAP-4117",
+      "aprovadorOriginal": "Carla Souza"
+    }
+  ]
+}

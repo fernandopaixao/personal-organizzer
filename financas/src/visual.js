@@ -7,14 +7,14 @@
      mas só quando essa versão já abriu antes neste navegador (lista 'remessa-visual-vistas'). Nunca leva a um
      arquivo que não existe; se a pasta experimental/ sumir, basta abrir com ?visual=atual no fim do endereço.
    - O par de cada ferramenta: o mesmo nome na outra pasta; para as que o assistente gera com outro nome e sem
-     configuração embutida (Central, Hub, Finanças do Grupo, Início), o nome do pacote. Quadro e Finanças do Time
+     configuração embutida (Central, Hub, Finanças do Grupo, Revisão de Orçamento, Início), o nome do pacote. Quadro e Finanças do Time
      gerados para um time levam a configuração do time no próprio HTML: esses não trocam (a cópia genérica abriria sem ela).
    Os dados são os mesmos nas duas versões: nada aqui toca em arquivo de dados. */
 (() => {
   if (window.remessaVisual) return;
   const EXP = /*EXP*/false;
   const K = 'remessa-visual', KV = 'remessa-visual-vistas', KP = 'remessa-visual-par';
-  const PACOTE = { 'Central de Gestão': '{{CENTRAL}}', 'Hub da solução': 'hub.html', 'Início da solução': 'inicio.html', 'Finanças do Grupo': 'financas_grupo.html', 'Remessa': 'apresentacao.html' };
+  const PACOTE = { 'Central de Gestão': '{{CENTRAL}}', 'Hub da solução': 'hub.html', 'Início da solução': 'inicio.html', 'Finanças do Grupo': 'financas_grupo.html', 'Revisão de Orçamento': 'revisao_orcamento.html', 'Remessa': 'apresentacao.html' };
   const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch { return padrao; } };
   const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   let embutido = false; try { embutido = window.top !== window; } catch { embutido = true; }

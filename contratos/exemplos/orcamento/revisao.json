@@ -1,0 +1,723 @@
+{
+  "schema": "gestao-orcamento-revisao/1",
+  "exercicio": 2027,
+  "moeda": "BRL",
+  "revisao": {
+    "id": "rev-exemplo",
+    "grupo": "Tecnologia de Canais",
+    "por": "",
+    "em": "2026-12-15T09:00:00-03:00",
+    "ferramenta": "revisao-orcamento 1.0.0",
+    "orcamentoDisponivel": null,
+    "objetivos": [
+      {
+        "nome": "Experiência do cliente",
+        "meta": null,
+        "solicitado": 1218000,
+        "revisado": 891600
+      },
+      {
+        "nome": "Pessoas e capacidades",
+        "meta": null,
+        "solicitado": 84000,
+        "revisado": 36000
+      },
+      {
+        "nome": "Eficiência operacional",
+        "meta": null,
+        "solicitado": 4486000,
+        "revisado": 4486000
+      },
+      {
+        "nome": "Crescimento de receita",
+        "meta": null,
+        "solicitado": 1500000,
+        "revisado": 1500000
+      },
+      {
+        "nome": "Risco e conformidade",
+        "meta": null,
+        "solicitado": 942000,
+        "revisado": 942000
+      }
+    ],
+    "totais": {
+      "solicitado": 8490000,
+      "revisado": 8115600,
+      "diferenca": -374400,
+      "emEspera": 312000
+    }
+  },
+  "decisaoFinal": {
+    "registradaEm": "2026-12-15T09:30:00-03:00",
+    "observacao": "",
+    "totalInformado": null,
+    "total": 5320858,
+    "distribuidoNasLinhas": 5320858,
+    "opex": 3320858,
+    "capex": 2000000,
+    "porTime": [
+      {
+        "time": "App Mobile",
+        "timeId": "app-mobile",
+        "revisado": 747600,
+        "final": 464771
+      },
+      {
+        "time": "Cartões",
+        "timeId": "cartoes",
+        "revisado": 2384000,
+        "final": 1375260
+      },
+      {
+        "time": "Dados",
+        "timeId": "dados",
+        "revisado": 1760000,
+        "final": 1232372
+      },
+      {
+        "time": "Pagamentos",
+        "timeId": "pagamentos",
+        "revisado": 1234000,
+        "final": 858785
+      },
+      {
+        "time": "Plataforma",
+        "timeId": "plataforma",
+        "revisado": 1990000,
+        "final": 1389670
+      }
+    ]
+  },
+  "pedidos": [
+    {
+      "arquivo": "app-mobile.json",
+      "importadoEm": "2026-12-15T08:00:00.000Z",
+      "conteudo": {
+        "schema": "gestao-orcamento-pedido/1",
+        "exercicio": 2027,
+        "moeda": "BRL",
+        "origem": {
+          "time": "App Mobile",
+          "timeId": "app-mobile",
+          "grupo": "Tecnologia de Canais",
+          "responsavel": "Carla Souza",
+          "enviadoEm": "2026-12-10T14:00:00-03:00"
+        },
+        "sistemaOrigem": "Planilha de orçamento 2027 v3",
+        "linhas": [
+          {
+            "id": "APP-L01",
+            "descricao": "Redesenho da área logada",
+            "valor": 690000,
+            "categoria": "Projetos",
+            "natureza": "CAPEX",
+            "tipo": "novo",
+            "prioridadeTime": 1,
+            "justificativa": "NPS do app caiu 9 pontos em 2026.",
+            "iniciativa": "APP-007",
+            "fornecedor": "Agência Z",
+            "objetivoEstrategico": "Experiência do cliente",
+            "centroCusto": "CC-1020",
+            "codigoSap": "SAP-4114",
+            "aprovadorOriginal": "Carla Souza",
+            "rateio": {
+              "matriz": 0.7,
+              "filial": 0.3
+            },
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 690000,
+              "diferenca": 0,
+              "prioridade": 7,
+              "comentario": "",
+              "objetivo": "Experiência do cliente",
+              "valorFinal": 422186
+            }
+          },
+          {
+            "id": "APP-L02",
+            "descricao": "Device farm para testes",
+            "valor": 72000,
+            "categoria": "Ferramentas e licenças",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 3,
+            "valorAnoAnterior": 60000,
+            "justificativa": "Testes automáticos em 40 aparelhos.",
+            "fornecedor": "BrowserStack",
+            "objetivoEstrategico": "Experiência do cliente",
+            "centroCusto": "CC-1020",
+            "codigoSap": "SAP-4115",
+            "aprovadorOriginal": "Carla Souza",
+            "_revisao": {
+              "decisao": "ajustado",
+              "valorRevisado": 57600,
+              "diferenca": -14400,
+              "prioridade": 15,
+              "comentario": "",
+              "objetivo": "Experiência do cliente",
+              "valorFinal": 42585
+            }
+          },
+          {
+            "id": "APP-L03",
+            "descricao": "Dois especialistas em acessibilidade",
+            "valor": 312000,
+            "categoria": "Pessoas",
+            "natureza": "OPEX",
+            "tipo": "novo",
+            "prioridadeTime": 2,
+            "justificativa": "Adequação à lei de acessibilidade.",
+            "fornecedor": "Fornecedor A",
+            "objetivoEstrategico": "Experiência do cliente",
+            "centroCusto": "CC-1020",
+            "codigoSap": "SAP-4116",
+            "aprovadorOriginal": "Carla Souza",
+            "_revisao": {
+              "decisao": "em-espera",
+              "valorRevisado": 0,
+              "diferenca": -312000,
+              "prioridade": null,
+              "comentario": "",
+              "objetivo": "Experiência do cliente",
+              "valorFinal": 0
+            }
+          },
+          {
+            "id": "APP-L04",
+            "descricao": "Eventos e conferências",
+            "valor": 48000,
+            "categoria": "Viagens e eventos",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 6,
+            "valorAnoAnterior": 30000,
+            "objetivoEstrategico": "Pessoas e capacidades",
+            "centroCusto": "CC-1020",
+            "codigoSap": "SAP-4117",
+            "aprovadorOriginal": "Carla Souza",
+            "_revisao": {
+              "decisao": "reprovado",
+              "valorRevisado": 0,
+              "diferenca": -48000,
+              "prioridade": null,
+              "comentario": "Rever no 2º semestre",
+              "objetivo": "Pessoas e capacidades",
+              "valorFinal": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "arquivo": "cartoes.json",
+      "importadoEm": "2026-12-15T08:00:00.000Z",
+      "conteudo": {
+        "schema": "gestao-orcamento-pedido/1",
+        "exercicio": 2027,
+        "moeda": "BRL",
+        "origem": {
+          "time": "Cartões",
+          "timeId": "cartoes",
+          "grupo": "Tecnologia de Canais",
+          "responsavel": "Bruno Reis",
+          "enviadoEm": "2026-12-10T14:00:00-03:00"
+        },
+        "sistemaOrigem": "Planilha de orçamento 2027 v3",
+        "linhas": [
+          {
+            "id": "CAR-L01",
+            "descricao": "Time de sustentação do emissor",
+            "valor": 880000,
+            "categoria": "Pessoas",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 1,
+            "valorAnoAnterior": 820000,
+            "justificativa": "Contrato vigente até 2028.",
+            "iniciativa": "CAR-010",
+            "fornecedor": "Fornecedor C",
+            "obrigatorio": true,
+            "objetivoEstrategico": "Eficiência operacional",
+            "centroCusto": "CC-1010",
+            "codigoSap": "SAP-4107",
+            "aprovadorOriginal": "Bruno Reis",
+            "rateio": {
+              "matriz": 0.7,
+              "filial": 0.3
+            },
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 880000,
+              "diferenca": 0,
+              "prioridade": 3,
+              "comentario": "",
+              "objetivo": "Eficiência operacional",
+              "valorFinal": 553691,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "CAR-L02",
+            "descricao": "Migração do autorizador para nuvem",
+            "valor": 1150000,
+            "categoria": "Projetos",
+            "natureza": "CAPEX",
+            "tipo": "novo",
+            "prioridadeTime": 2,
+            "justificativa": "Fim do suporte do hardware atual em out/2027.",
+            "iniciativa": "CAR-031",
+            "fornecedor": "Fornecedor D",
+            "objetivoEstrategico": "Eficiência operacional",
+            "centroCusto": "CC-1010",
+            "codigoSap": "SAP-4108",
+            "aprovadorOriginal": "Bruno Reis",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 1150000,
+              "diferenca": 0,
+              "prioridade": 8,
+              "comentario": "",
+              "objetivo": "Eficiência operacional",
+              "valorFinal": 598834,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "CAR-L03",
+            "descricao": "Ferramenta de disputa de chargeback",
+            "valor": 144000,
+            "categoria": "Ferramentas e licenças",
+            "natureza": "OPEX",
+            "tipo": "novo",
+            "prioridadeTime": 4,
+            "justificativa": "Hoje o processo é manual em planilha.",
+            "fornecedor": "Vendor Y",
+            "objetivoEstrategico": "Experiência do cliente",
+            "centroCusto": "CC-1010",
+            "codigoSap": "SAP-4109",
+            "aprovadorOriginal": "Bruno Reis",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 144000,
+              "diferenca": 0,
+              "prioridade": 17,
+              "comentario": "",
+              "objetivo": "Experiência do cliente",
+              "valorFinal": 90604,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "CAR-L04",
+            "descricao": "Infra de homologação dedicada",
+            "valor": 210000,
+            "categoria": "Infraestrutura",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 3,
+            "valorAnoAnterior": 150000,
+            "justificativa": "Ambiente compartilhado gera fila de testes.",
+            "fornecedor": "Nuvem",
+            "objetivoEstrategico": "Eficiência operacional",
+            "centroCusto": "CC-1010",
+            "codigoSap": "SAP-4110",
+            "aprovadorOriginal": "Bruno Reis",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 210000,
+              "diferenca": 0,
+              "prioridade": 13,
+              "comentario": "",
+              "objetivo": "Eficiência operacional",
+              "valorFinal": 132131,
+              "semDecisaoExplicita": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "arquivo": "dados.json",
+      "importadoEm": "2026-12-15T08:00:00.000Z",
+      "conteudo": {
+        "schema": "gestao-orcamento-pedido/1",
+        "exercicio": 2027,
+        "moeda": "BRL",
+        "origem": {
+          "time": "Dados",
+          "timeId": "dados",
+          "grupo": "Tecnologia de Canais",
+          "responsavel": "Diego Martins",
+          "enviadoEm": "2026-12-10T14:00:00-03:00"
+        },
+        "sistemaOrigem": "Planilha de orçamento 2027 v3",
+        "linhas": [
+          {
+            "id": "DAD-L01",
+            "descricao": "Plataforma de dados (consumo)",
+            "valor": 960000,
+            "categoria": "Infraestrutura",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 1,
+            "valorAnoAnterior": 710000,
+            "justificativa": "Crescimento de 35% no volume de dados.",
+            "iniciativa": "DAD-002",
+            "fornecedor": "Nuvem",
+            "obrigatorio": true,
+            "objetivoEstrategico": "Crescimento de receita",
+            "centroCusto": "CC-1030",
+            "codigoSap": "SAP-4121",
+            "aprovadorOriginal": "Diego Martins",
+            "rateio": {
+              "matriz": 0.7,
+              "filial": 0.3
+            },
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 960000,
+              "diferenca": 0,
+              "prioridade": 2,
+              "comentario": "",
+              "objetivo": "Crescimento de receita",
+              "valorFinal": 709744,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "DAD-L02",
+            "descricao": "Catálogo de dados corporativo",
+            "valor": 260000,
+            "categoria": "Ferramentas e licenças",
+            "natureza": "OPEX",
+            "tipo": "novo",
+            "prioridadeTime": 3,
+            "justificativa": "Pedido da auditoria interna.",
+            "fornecedor": "Vendor W",
+            "objetivoEstrategico": "Risco e conformidade",
+            "centroCusto": "CC-1030",
+            "codigoSap": "SAP-4122",
+            "aprovadorOriginal": "Diego Martins",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 260000,
+              "diferenca": 0,
+              "prioridade": 12,
+              "comentario": "",
+              "objetivo": "Risco e conformidade",
+              "valorFinal": 192222,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "DAD-L03",
+            "descricao": "Modelos de crédito com IA",
+            "valor": 540000,
+            "categoria": "Projetos",
+            "natureza": "CAPEX",
+            "tipo": "novo",
+            "prioridadeTime": 2,
+            "justificativa": "Ganho estimado de 4% na aprovação.",
+            "iniciativa": "DAD-015",
+            "fornecedor": "Fornecedor B",
+            "objetivoEstrategico": "Crescimento de receita",
+            "centroCusto": "CC-1030",
+            "codigoSap": "SAP-4123",
+            "aprovadorOriginal": "Diego Martins",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 540000,
+              "diferenca": 0,
+              "prioridade": 9,
+              "comentario": "",
+              "objetivo": "Crescimento de receita",
+              "valorFinal": 330406,
+              "semDecisaoExplicita": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "arquivo": "pagamentos.json",
+      "importadoEm": "2026-12-15T08:00:00.000Z",
+      "conteudo": {
+        "schema": "gestao-orcamento-pedido/1",
+        "exercicio": 2027,
+        "moeda": "BRL",
+        "origem": {
+          "time": "Pagamentos",
+          "timeId": "pagamentos",
+          "grupo": "Tecnologia de Canais",
+          "responsavel": "Ana Lima",
+          "enviadoEm": "2026-12-10T14:00:00-03:00"
+        },
+        "sistemaOrigem": "Planilha de orçamento 2027 v3",
+        "linhas": [
+          {
+            "id": "PAG-L01",
+            "descricao": "Squad terceirizada de antifraude",
+            "valor": 624000,
+            "categoria": "Pessoas",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 1,
+            "valorAnoAnterior": 576000,
+            "justificativa": "Sem a squad, o antifraude volta para o time interno e atrasa o PIX automático.",
+            "iniciativa": "PAG-042",
+            "fornecedor": "Fornecedor A",
+            "obrigatorio": true,
+            "objetivoEstrategico": "Risco e conformidade",
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4100",
+            "aprovadorOriginal": "Ana Lima",
+            "rateio": {
+              "matriz": 0.7,
+              "filial": 0.3
+            },
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 624000,
+              "diferenca": 0,
+              "prioridade": 4,
+              "comentario": "",
+              "objetivo": "Risco e conformidade",
+              "valorFinal": 461334,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "PAG-L02",
+            "descricao": "Licenças de observabilidade",
+            "valor": 96000,
+            "categoria": "Ferramentas e licenças",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 3,
+            "valorAnoAnterior": 84000,
+            "justificativa": "Monitoração do checkout 24x7.",
+            "fornecedor": "Datadog",
+            "objetivoEstrategico": "Eficiência operacional",
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4101",
+            "aprovadorOriginal": "Ana Lima",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 96000,
+              "diferenca": 0,
+              "prioridade": 14,
+              "comentario": "",
+              "objetivo": "Eficiência operacional",
+              "valorFinal": 70974,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "PAG-L03",
+            "descricao": "Nova esteira de conciliação",
+            "valor": 420000,
+            "categoria": "Projetos",
+            "natureza": "CAPEX",
+            "tipo": "novo",
+            "prioridadeTime": 2,
+            "justificativa": "Reduz 3 dias de fechamento contábil por mês.",
+            "iniciativa": "PAG-051",
+            "fornecedor": "Fornecedor B",
+            "objetivoEstrategico": "Eficiência operacional",
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4102",
+            "aprovadorOriginal": "Ana Lima",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 420000,
+              "diferenca": 0,
+              "prioridade": 10,
+              "comentario": "",
+              "objetivo": "Eficiência operacional",
+              "valorFinal": 256982,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "PAG-L04",
+            "descricao": "Certificação PCI anual",
+            "valor": 58000,
+            "categoria": "Compliance",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 1,
+            "valorAnoAnterior": 52000,
+            "justificativa": "Exigência regulatória; sem ela não processamos cartão.",
+            "fornecedor": "Auditoria X",
+            "obrigatorio": true,
+            "objetivoEstrategico": "Risco e conformidade",
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4103",
+            "aprovadorOriginal": "Ana Lima",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 58000,
+              "diferenca": 0,
+              "prioridade": 5,
+              "comentario": "",
+              "objetivo": "Risco e conformidade",
+              "valorFinal": 42880,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "PAG-L05",
+            "descricao": "Treinamento em arquitetura de eventos",
+            "valor": 36000,
+            "categoria": "Pessoas",
+            "natureza": "OPEX",
+            "tipo": "novo",
+            "prioridadeTime": 5,
+            "objetivoEstrategico": "Pessoas e capacidades",
+            "centroCusto": "CC-1000",
+            "codigoSap": "SAP-4104",
+            "aprovadorOriginal": "Ana Lima",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 36000,
+              "diferenca": 0,
+              "prioridade": 18,
+              "comentario": "",
+              "objetivo": "Pessoas e capacidades",
+              "valorFinal": 26615,
+              "semDecisaoExplicita": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "arquivo": "plataforma.json",
+      "importadoEm": "2026-12-15T08:00:00.000Z",
+      "conteudo": {
+        "schema": "gestao-orcamento-pedido/1",
+        "exercicio": 2027,
+        "moeda": "BRL",
+        "origem": {
+          "time": "Plataforma",
+          "timeId": "plataforma",
+          "grupo": "Tecnologia de Canais",
+          "responsavel": "Elisa Prado",
+          "enviadoEm": "2026-12-10T14:00:00-03:00"
+        },
+        "sistemaOrigem": "Planilha de orçamento 2027 v3",
+        "linhas": [
+          {
+            "id": "PLT-L01",
+            "descricao": "Times de SRE (sustentação 24x7)",
+            "valor": 1020000,
+            "categoria": "Pessoas",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 1,
+            "valorAnoAnterior": 960000,
+            "justificativa": "Plantão de toda a área.",
+            "fornecedor": "Fornecedor C",
+            "obrigatorio": true,
+            "objetivoEstrategico": "Eficiência operacional",
+            "centroCusto": "CC-1040",
+            "codigoSap": "SAP-4128",
+            "aprovadorOriginal": "Elisa Prado",
+            "rateio": {
+              "matriz": 0.7,
+              "filial": 0.3
+            },
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 1020000,
+              "diferenca": 0,
+              "prioridade": 1,
+              "comentario": "",
+              "objetivo": "Eficiência operacional",
+              "valorFinal": 754103,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "PLT-L02",
+            "descricao": "Renovação do gateway de APIs",
+            "valor": 330000,
+            "categoria": "Ferramentas e licenças",
+            "natureza": "OPEX",
+            "tipo": "recorrente",
+            "prioridadeTime": 2,
+            "valorAnoAnterior": 300000,
+            "justificativa": "Contrato vence em fev/2027.",
+            "fornecedor": "Vendor K",
+            "obrigatorio": true,
+            "objetivoEstrategico": "Eficiência operacional",
+            "centroCusto": "CC-1040",
+            "codigoSap": "SAP-4129",
+            "aprovadorOriginal": "Elisa Prado",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 330000,
+              "diferenca": 0,
+              "prioridade": 6,
+              "comentario": "",
+              "objetivo": "Eficiência operacional",
+              "valorFinal": 243975,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "PLT-L03",
+            "descricao": "Projeto de redução de custo de nuvem",
+            "valor": 380000,
+            "categoria": "Projetos",
+            "natureza": "CAPEX",
+            "tipo": "novo",
+            "prioridadeTime": 3,
+            "justificativa": "Retorno estimado de R$ 600 mil por ano.",
+            "iniciativa": "PLT-020",
+            "fornecedor": "Fornecedor D",
+            "objetivoEstrategico": "Eficiência operacional",
+            "centroCusto": "CC-1040",
+            "codigoSap": "SAP-4130",
+            "aprovadorOriginal": "Elisa Prado",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 380000,
+              "diferenca": 0,
+              "prioridade": 11,
+              "comentario": "",
+              "objetivo": "Eficiência operacional",
+              "valorFinal": 232508,
+              "semDecisaoExplicita": true
+            }
+          },
+          {
+            "id": "PLT-L04",
+            "descricao": "Ferramenta interna de portal do desenvolvedor",
+            "valor": 260000,
+            "categoria": "Projetos",
+            "natureza": "CAPEX",
+            "tipo": "novo",
+            "prioridadeTime": 4,
+            "fornecedor": "Fornecedor B",
+            "centroCusto": "CC-1040",
+            "codigoSap": "SAP-4131",
+            "aprovadorOriginal": "Elisa Prado",
+            "_revisao": {
+              "decisao": "aprovado",
+              "valorRevisado": 260000,
+              "diferenca": 0,
+              "prioridade": 16,
+              "comentario": "",
+              "objetivo": null,
+              "valorFinal": 159084,
+              "semDecisaoExplicita": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

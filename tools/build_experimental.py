@@ -41,6 +41,7 @@ def saidas(raiz):
         'quadro_do_time_v1.html': raiz / 'ferramenta-time' / 'quadro_do_time_v1.html',
         'financas_grupo.html': raiz / 'financas' / 'financas_grupo.html',
         'financas_time.html': raiz / 'financas' / 'financas_time.html',
+        'revisao_orcamento.html': raiz / 'financas' / 'revisao_orcamento.html',
     }
 
 
