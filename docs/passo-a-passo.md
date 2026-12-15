@@ -1,6 +1,6 @@
 # Passo a passo · como lidar com a solução
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.0.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.1.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4 · visual experimental em `experimental/`*
 
 Guia prático, na ordem em que as coisas costumam acontecer. Cada seção é independente. Antes de começar: use **Edge ou Chrome** no computador, abrindo o arquivo com dois cliques (não pela pré-visualização do Outlook, Teams ou OneDrive, nem de dentro do .zip), e tenha à mão um **cofre de senhas** (o gerenciador de senhas da empresa).
 
@@ -296,7 +296,7 @@ Achou algo estranho só na versão experimental (uma cor fora do lugar, um texto
 
 ## 16. Revisar os pedidos de orçamento dos times
 
-Ferramenta: **Revisão de Orçamento** (`revisao_orcamento.html`, no pacote). Detalhes em [funcionalidades, seção 12](funcionalidades.md#12-revisão-de-orçamento-revisao_orcamentohtml-10).
+Ferramenta: **Revisão de Orçamento** (`revisao_orcamento.html`, no pacote). Detalhes em [funcionalidades, seção 12](funcionalidades.md#12-revisão-de-orçamento-revisao_orcamentohtml-11).
 
 **Antes:** peça a cada time o pedido em JSON. Se o sistema do time gera outro formato, entregue à IA do de-para o [dicionário](../contratos/06-pedido-de-orcamento.md): ele traz o texto pronto de instrução. Para conferir um arquivo: `node contratos/validar.js conteudo pedido.json`.
 
