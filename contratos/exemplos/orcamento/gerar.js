@@ -60,3 +60,22 @@ for(const [id,nome,resp,ls] of T){
 }
 fs.writeFileSync(path.join(RAIZ, 'financas', 'src', 'revisao-exemplo.json'), JSON.stringify(all, null, 1) + '\n');
 let tot = 0; all.forEach(d => d.linhas.forEach(l => tot += l.valor)); console.log(`${all.length} pedidos, total R$ ${tot.toLocaleString('pt-BR')}`);
+
+// Modelo do time de finanças ({ v, rows }, contratos/07-modelo-de-financas.md): o arquivo que a planilha de finanças
+// baixa, com linhas do modelo (T…), algumas vazias, e linhas novas (N…). Cenário fictício: área de Pessoas e Cultura.
+const mes = (v, dez = v) => [v, v, v, v, v, v, v, v, v, v, v, dez];
+const FIN = [
+ ['T1', 'Luís Prado', 'Consultorias', 'Experiência do colaborador', 'Agência Aurora', mes(30000, 60000), 'Prioridade 1', 'Clima', 'Pesquisa de clima e plano de ação', false],
+ ['T2', 'Luís Prado', 'Consultorias', 'Experiência do colaborador', 'Estúdio Norte', mes(12000), 'Prioridade 2', 'Eventos', 'Festa de fim de ano e integração', false],
+ ['T3', 'Sofia Mendes', 'Consultorias', 'Comunicação interna', 'Fornecedor Ômega', mes(8000), 'Comprometido', 'Canais', 'Contrato da intranet (vigente até 2028)', false],
+ ['T4', 'Sofia Mendes', 'Consultorias', 'Comunicação interna', '', mes(null), '', '', '', false],
+ ['T5', 'Sofia Mendes', 'Treinamento', 'Desenvolvimento de líderes', 'Escola Atlas', [0, 0, 45000, 45000, 0, 0, 45000, 45000, 0, 0, 0, 0], 'Prioridade 1', 'Liderança', 'Programa de líderes de primeira viagem', false],
+ ['T6', 'Rui Teles', 'Treinamento', 'Trilhas técnicas', 'Plataforma Saber', mes(15000), 'Comprometido', 'Plataforma', 'Licenças da plataforma de cursos', false],
+ ['T7', 'Rui Teles', 'Treinamento', 'Trilhas técnicas', '', mes(null), '', '', '', false],
+ ['T8', 'Rui Teles', 'Treinamento', 'Idiomas', 'Instituto Ponte', mes(9000), 'Prioridade 3', 'Idiomas', 'Bolsas de inglês', false],
+ ['T9', '', '', '', '', mes(null), '', '', '', false],
+ ['N1702001', 'Luís Prado', 'Consultorias', 'Experiência do colaborador', 'Consultoria Vértice', [0, 0, 0, 0, 0, 80000, 0, 0, 0, 0, 0, 80000], 'Prioridade 2', 'Benefícios', 'Revisão da política de benefícios', true],
+ ['N1702002', 'Rui Teles', 'Treinamento', 'Trilhas técnicas', 'Escola Atlas', mes(6000), '', 'Dados', 'Formação em dados para o RH', true]];
+const fin = { v: 1, rows: FIN.map(([id, resp, grupo, classe, forn, m, tipo, tema, desc, novo]) => ({ id, lider: 'Paula Ramos', resp, grupo, classe, forn, m, tipo, tema, desc, novo, ...(/^T/.test(id) ? { _id: id } : {}) })) };
+fs.mkdirSync(path.join(AQUI, 'modelo-financas'), { recursive: true });
+fs.writeFileSync(path.join(AQUI, 'modelo-financas', 'pessoas-e-cultura.json'), `{"v":1,"rows":[\n${fin.rows.map(r => JSON.stringify(r)).join(',\n')}\n]}\n`);

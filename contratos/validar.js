@@ -51,6 +51,7 @@ function validarSchema(v, s, raiz, onde = '$', erros = []) {
   }
   if (Array.isArray(v)) {
     if (s.maxItems != null && v.length > s.maxItems) erros.push(`${onde}: mais de ${s.maxItems} itens`);
+    if (s.minItems != null && v.length < s.minItems) erros.push(`${onde}: menos de ${s.minItems} itens`);
     if (s.items) v.forEach((x, i) => validarSchema(x, s.items, raiz, `${onde}[${i}]`, erros));
   }
   if (tipoDe(v) === 'object') {
@@ -66,6 +67,9 @@ function validarSchema(v, s, raiz, onde = '$', erros = []) {
   if (s.not && !validarSchema(v, s.not, raiz, onde).length) erros.push(`${onde}: forma não permitida (not)`);
   return erros;
 }
+// O modelo do time de finanças ({ v, rows }) não tem campo schema: é reconhecido pela forma (contratos/07-modelo-de-financas.md)
+const ehModeloFinancas = o => !!o && typeof o === 'object' && !Array.isArray(o) && !o.schema && Array.isArray(o.rows) && ('v' in o || o.rows.some(r => r && ('m' in r || 'forn' in r || 'resp' in r)));
+const schemaDe = o => o?.schema || (ehModeloFinancas(o) ? 'modelo-financas/1' : undefined);
 const porSchema = (v, id) => { const s = schemas[id]; return s ? validarSchema(v, s, s) : [`schema ${id} não existe em contratos/schemas/`]; };
 
 /* ------------------------------ mapa da pasta ------------------------------ */
@@ -105,6 +109,20 @@ function papelDoCaminho(rel) {
 function regrasOrcamento(p) {
   const E = [], A = [], P = (c, m) => { if (!c) E.push(m); }, W = (c, m) => { if (!c) A.push(m); };
   const perto = (a, b, tol = 0.011) => Math.abs(a - b) <= tol;
+  const soma12 = r => (Array.isArray(r?.m) ? r.m : []).reduce((s, v) => s + (typeof v === 'number' ? v : 0), 0);
+  if (ehModeloFinancas(p)) {
+    const rs = p.rows.filter(r => r && typeof r === 'object'), cheias = rs.filter(r => soma12(r) !== 0 || r.tipo || r.tema || r.desc);
+    P(cheias.length > 0, 'rows: nenhuma linha com valor ou descrição');
+    const ids = rs.map(r => r.id).filter(x => x != null);
+    W(new Set(ids.map(String)).size === ids.length, 'rows[].id repetido: na consolidação de finanças a última linha de mesmo id prevalece');
+    rs.forEach((r, i) => {
+      if (typeof r.novo === 'boolean' && typeof r.id === 'string') P(r.novo ? /^N/.test(r.id) : /^T/.test(r.id), `rows[${i}]: novo=${r.novo} pede id começando com ${r.novo ? 'N' : 'T'}`);
+      P(soma12(r) >= 0, `rows[${i}]: total do ano negativo`);
+    });
+    W(cheias.every(r => !soma12(r) || r.tipo), `${cheias.filter(r => soma12(r) && !r.tipo).length} linha(s) com valor sem a régua (Comprometido ou Prioridade)`);
+    W(cheias.every(r => r.grupo), 'linha com conteúdo sem grupo de conta');
+    return { erros: E, avisos: A };
+  }
   if (p.schema === 'gestao-orcamento-pedido/1') {
     const ls = Array.isArray(p.linhas) ? p.linhas : [];
     P(ls.length > 0, 'linhas: o pedido precisa de pelo menos uma linha');
@@ -121,7 +139,7 @@ function regrasOrcamento(p) {
     });
     W(ls.some(l => l?.justificativa), 'nenhuma linha tem justificativa');
   } else if (p.schema === 'gestao-orcamento-revisao/1') {
-    const lin = (p.pedidos || []).flatMap(x => x?.conteudo?.linhas || x?.conteudo?.lines || []);
+    const lin = (p.pedidos || []).flatMap(x => x?.conteudo?.linhas || x?.conteudo?.lines || x?.conteudo?.rows || []);
     let rev = 0, fin = 0, temFin = false;
     lin.forEach((l, i) => {
       const r = l?._revisao; if (!r) return;
@@ -142,7 +160,7 @@ const YMD = /^\d{4}-\d{2}-\d{2}$/, YM = /^\d{4}-\d{2}$/;
 const INIT_RE = /^[A-Z]{2,5}-[0-9]{3,}$/, FEAT_RE = /^[A-Z]{2,5}-[0-9]{3,}\.F[0-9]+$/;
 function regrasDoConteudo(p, papel) {
   const E = [], A = [], P = (c, m) => { if (!c) E.push(m); }, W = (c, m) => { if (!c) A.push(m); };
-  if (/^gestao-orcamento-/.test(p?.schema || '')) return regrasOrcamento(p);
+  if (/^gestao-orcamento-/.test(p?.schema || '') || ehModeloFinancas(p)) return regrasOrcamento(p);
   P(ISO_FUSO.test(p.generatedAt || ''), 'generatedAt precisa ser ISO 8601 com fuso (ex.: 2026-11-24T16:05:00-03:00)');
   P(Number.isInteger(p.revision) && p.revision >= 1, 'revision precisa ser inteiro ≥ 1');
   const cat = p.schema === 'gestao-catalogo/1', timeDoConteudo = cat ? p.teams?.[0]?.slug : p.source?.team;
@@ -307,7 +325,7 @@ async function main() {
   else if (cmd === 'arquivo') { const f = posicional(), como = opt('--como'); relatorio(f, await checarCifrado(lerJson(f), papelDoCaminho(como || f.replace(/^.*?(?=(central|times|grupos?)\/)/, '')), chaves)); }
   else if (cmd === 'conteudo') {
     const f = posicional(), p = lerJson(f), como = opt('--como'), papel = como ? papelDoCaminho(como) : null;
-    const c = regrasDoConteudo(p, papel); relatorio(f, { erros: [...porSchema(p, p.schema), ...c.erros], avisos: c.avisos, info: p.schema });
+    const c = regrasDoConteudo(p, papel); relatorio(f, { erros: [...porSchema(p, schemaDe(p)), ...c.erros], avisos: c.avisos, info: schemaDe(p) });
   }
   else if (cmd === 'cifrar') {
     const f = posicional(), p = lerJson(f), [texto] = opts('--chave');
@@ -332,7 +350,7 @@ async function main() {
     const dorc = path.join(AQUI, 'exemplos', 'orcamento');
     for (const f of fs.readdirSync(dorc, { recursive: true }).filter(f => f.endsWith('.json')).sort()) {
       const p = lerJson(path.join(dorc, f)), c = regrasDoConteudo(p, null);
-      relatorio('orcamento/' + f, { erros: [...porSchema(p, p.schema), ...c.erros], avisos: c.avisos, info: p.schema });
+      relatorio('orcamento/' + f, { erros: [...porSchema(p, schemaDe(p)), ...c.erros], avisos: c.avisos, info: schemaDe(p) });
     }
   }
   else { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 19).join('\n').replace(/^ {3}/gm, '')); process.exit(cmd ? 1 : 0); }
@@ -360,4 +378,4 @@ async function cmdVetores() {
   }
 }
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = { validarSchema, porSchema, papelDoCaminho, regrasDoConteudo, regrasDoEnvelope, checarCifrado, schemas };
+module.exports = { validarSchema, porSchema, schemaDe, ehModeloFinancas, papelDoCaminho, regrasDoConteudo, regrasDoEnvelope, checarCifrado, schemas };

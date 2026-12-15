@@ -116,6 +116,11 @@ def sessao(html):
     i = html.index('</head>')
     return html[:i] + tag + '\n' + html[i:]
 
+def modelos(html):
+    '''Injeta os conversores entre o dicionário da Remessa e o modelo de finanças (src/orcamento-modelos.js, ADR-0049).'''
+    assert '/*ORCAMENTO-MODELOS*/' in html
+    return html.replace('/*ORCAMENTO-MODELOS*/', (SRC / 'orcamento-modelos.js').read_text(encoding='utf-8'), 1)
+
 def nucleo(html):
     css = (SRC / 'nucleo.css').read_text(encoding='utf-8')
     js = (SRC / 'nucleo.js').read_text(encoding='utf-8')
@@ -163,12 +168,12 @@ def main():
     rev = (SRC / 'revisao.html').read_text(encoding='utf-8')
     exemplo = json.dumps(json.loads((SRC / 'revisao-exemplo.json').read_text(encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
     assert '/*EXEMPLO*/[]/*FIM-EXEMPLO*/' in rev and '</' not in exemplo
-    rev = nucleo(rev.replace('/*EXEMPLO*/[]/*FIM-EXEMPLO*/', '/*EXEMPLO*/' + exemplo + '/*FIM-EXEMPLO*/', 1))
+    rev = nucleo(modelos(rev.replace('/*EXEMPLO*/[]/*FIM-EXEMPLO*/', '/*EXEMPLO*/' + exemplo + '/*FIM-EXEMPLO*/', 1)))
     (RAIZ / 'financas' / 'revisao_orcamento.html').write_text(rev, encoding='utf-8')
     ped = (SRC / 'pedido.html').read_text(encoding='utf-8')
     ex_ped = json.dumps(json.loads((RAIZ / 'contratos' / 'exemplos' / 'orcamento' / 'pedidos' / 'pagamentos.json').read_text(encoding='utf-8')), ensure_ascii=False, separators=(',', ':'))
     assert '/*EXEMPLO*/null/*FIM-EXEMPLO*/' in ped and '</' not in ex_ped
-    ped = nucleo(ped.replace('/*EXEMPLO*/null/*FIM-EXEMPLO*/', '/*EXEMPLO*/' + ex_ped + '/*FIM-EXEMPLO*/', 1))
+    ped = nucleo(modelos(ped.replace('/*EXEMPLO*/null/*FIM-EXEMPLO*/', '/*EXEMPLO*/' + ex_ped + '/*FIM-EXEMPLO*/', 1)))
     (RAIZ / 'financas' / 'pedido_orcamento.html').write_text(ped, encoding='utf-8')
     hub = nucleo((SRC / 'hub.html').read_text(encoding='utf-8'))
     (RAIZ / 'hub.html').write_text(hub, encoding='utf-8')

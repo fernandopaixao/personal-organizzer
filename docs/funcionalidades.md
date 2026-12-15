@@ -1,6 +1,6 @@
 # Funcionalidades, usos e objetivos
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.3.0, Pedido de Orçamento 1.1.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.6 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.4.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.7 · visual experimental em `experimental/`*
 
 Este documento descreve **o que cada ferramenta faz, para quê e quando usar**. Para as regras técnicas por trás, veja as [decisões de arquitetura](adr/README.md). Para o caminho de quem usa, veja a [jornada do usuário](jornada-do-usuario.md) e o [passo a passo](passo-a-passo.md).
 
@@ -362,7 +362,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 ---
 
-## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.3)
+## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.4)
 
 **Para quê:** montar o orçamento do ano seguinte com os times. Cada time manda um pedido em JSON, a executiva decide linha a linha olhando o total, envia a revisão e, quando a empresa decide, registra o que foi aprovado de fato. É diferente do Finanças do Grupo, que controla o ano corrente ([ADR-0046](adr/0046-revisao-de-orcamento.md)).
 
@@ -394,11 +394,15 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 **Exportar consolidado ou por time (1.3):** em **Fechar a rodada**, a **base consolidada** (.json e .csv, todos os times) e, no cartão **Um arquivo por time**, o .json e o .csv de cada time, só com o pedido dele e as decisões. **Baixar um arquivo por time** grava todos de uma vez na pasta que você escolher (Chrome ou Edge) ou baixa um a um. O arquivo do time não leva o orçamento disponível do grupo.
 
+**Dois modelos de arquivo: Remessa e finanças (1.4):** a importação reconhece sozinha o modelo de cada arquivo e diz qual é: o **dicionário da Remessa** (`gestao-orcamento-pedido/1`), o **plano do time** ou o **modelo de finanças** (`{ v, rows }`, o arquivo que a ferramenta do time de finanças baixa). No modelo de finanças, o líder vira o time; grupo, responsável, classe, fornecedor, os 12 meses e a régua (Comprometido = compromisso, Prioridade 1 a 3 = prioridade do time) entram no dicionário; as linhas vazias do modelo ficam guardadas e voltam no exportado. Dois arquivos do mesmo líder se juntam pelo id da linha (a linha preenchida atualiza, a vazia não apaga, a nova entra). Em **Fechar a rodada › Modelo do JSON**, escolha **Remessa** (com as decisões e os comentários em cada linha) ou **Modelo de finanças** (o arquivo de preenchimento de finanças com o valor revisado nos 12 meses, reprovadas zeradas e os pedidos da Remessa como linhas novas). Vale para o consolidado, o arquivo de cada time e o e-mail ([ADR-0049](adr/0049-dois-modelos-de-orcamento.md), [contrato 07](../contratos/07-modelo-de-financas.md)).
+
+**Régua, fornecedores e líder › responsável (1.4):** quando os pedidos trazem esses dados (o modelo de finanças sempre traz), a Visão geral ganha três cartões: **Régua do time** (quanto é Comprometido e quanto é Prioridade 1, 2 e 3, e o que está sem classificação), **Fornecedores** (os maiores e quanto os 5 primeiros concentram) e **Líder › responsável** (quanto cada responsável pede, dentro de cada time). Cada cartão leva ao Decidir agrupado por aquela dimensão; Decidir e Comparar A-B também agrupam por classificação, fornecedor e responsável.
+
 **Recuperação e segurança:** cada mudança fica guardada neste navegador e, se você escolher, num arquivo de trabalho no disco. Se a aba fechar, ao abrir de novo aparece **Continuar de onde parei**. A senha é **opcional** (Ajustes › Proteger com senha): ligada, o rascunho e o arquivo de trabalho ficam cifrados e a ferramenta pede a senha ao abrir. Os arquivos exportados para envio não são cifrados. A ferramenta começa no modo claro.
 
 ---
 
-## 13. Pedido de Orçamento (`pedido_orcamento.html`, 1.1)
+## 13. Pedido de Orçamento (`pedido_orcamento.html`, 1.2)
 
 **Para quê:** o outro lado da Revisão de Orçamento. O time monta o pedido de orçamento do ano seguinte, despesa por despesa, e a ferramenta gera o JSON no formato que a Revisão lê (`gestao-orcamento-pedido/1`), sem de-para e sem precisar conhecer o [dicionário](../contratos/06-pedido-de-orcamento.md) ([ADR-0047](adr/0047-pedido-de-orcamento.md)).
 
@@ -416,6 +420,9 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 - **Colar de uma planilha:** copie do Excel com o cabeçalho. As colunas são reconhecidas pelo nome (Grupo, Responsável, Descrição, Valor, Categoria, OPEX/CAPEX, Objetivo, Compromisso…) e colunas de meses ("jan/27", "01/2027") viram o valor por mês. Dá para trocar o destino de cada coluna. As que não são do dicionário podem ir como **campo extra** e saem no JSON como vieram.
 - **Trazer do plano de finanças do time:** o `plano.json` do Finanças do Time, aberto ou o cifrado da pasta compartilhada (pede a chave de finanças do time, que não fica guardada). Cada linha do plano vira uma despesa com o valor de cada mês do ano escolhido, do **orçado** ou da **previsão**.
 - **Abrir um pedido já gerado:** para continuar ou reaproveitar o do ano anterior. Campos de outros sistemas são preservados.
+- **Abrir o arquivo do modelo de finanças (1.2):** o `{ v, rows }` baixado da ferramenta do time de finanças. A ferramenta reconhece o modelo, traz as linhas preenchidas (grupo, responsável, classe, fornecedor, 12 meses, Comprometido/Prioridade) e guarda as vazias.
+
+**Gerar nos dois modelos (1.2):** em **Gerar o JSON › Modelo do arquivo**, escolha **Remessa (dicionário)** ou **Modelo de finanças**. Quem abriu um arquivo de finanças já começa nele, e gerar sem mexer devolve o arquivo idêntico, com as linhas vazias. Despesa nova sai como linha nova (`N…`) com os 12 meses e a régua. Campos que o modelo de finanças não tem (natureza, justificativa, objetivo) só vão no modelo da Remessa ([ADR-0049](adr/0049-dois-modelos-de-orcamento.md)).
 
 **Várias linhas por grupo (1.1):** dê o mesmo **Grupo** a cada despesa do grupo, ou duplique (⧉) uma linha: a cópia fica no mesmo grupo. Cada linha mantém o próprio id; ao colar uma planilha em que o código do grupo se repete, cada despesa ganha um id novo e o código pode ir para a coluna Grupo ([ADR-0048](adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)).
 

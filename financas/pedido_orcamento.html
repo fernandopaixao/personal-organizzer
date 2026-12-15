@@ -1512,6 +1512,104 @@ function curvaAcumulada(ms, series, fmt, hojeIdx = -1) {
 }
 const pctTxt = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
 
+/* Modelos de arquivo do orçamento (ADR-0049): o dicionário da Remessa (gestao-orcamento-pedido/1) e o modelo de
+   finanças, o arquivo de preenchimento que a planilha HTML do time de finanças exporta: { "v": 1, "rows": [ ... ] },
+   uma linha por responsável + classe de valor + fornecedor, com os 12 meses em "m".
+   Funções puras, usadas pelo Pedido e pela Revisão de Orçamento. Contrato do modelo de finanças em
+   contratos/07-modelo-de-financas.md. Valores em reais. */
+const MODELO_FIN = 'modelo-financas/1';
+const FIN_CAMPOS = ['id', '_id', 'lider', 'resp', 'grupo', 'classe', 'forn', 'm', 'tipo', 'tema', 'desc', 'novo'];
+const FIN_TIPOS = ['Comprometido', 'Prioridade 1', 'Prioridade 2', 'Prioridade 3'];
+// Reconhece o modelo de finanças: objeto com "rows" (lista) e sem "schema"; "v" ou linhas com "m" confirmam.
+function ehModeloFinancas(o) {
+  return !!o && typeof o === 'object' && !Array.isArray(o) && !o.schema && Array.isArray(o.rows)
+    && (o.v != null || o.rows.some(r => r && typeof r === 'object' && (Array.isArray(r.m) || 'forn' in r || 'resp' in r)));
+}
+// Qual dos dois modelos chegou: 'remessa' (dicionário), 'financas' ou '' (nenhum dos dois)
+function modeloDoArquivo(o) {
+  if (ehModeloFinancas(o)) return 'financas';
+  if (o && typeof o === 'object' && Array.isArray(o.linhas) && (!o.schema || o.schema === 'gestao-orcamento-pedido/1')) return 'remessa';
+  return '';
+}
+const finNum = v => typeof v === 'number' && isFinite(v) ? v : 0;
+const finTotal = r => (Array.isArray(r?.m) ? r.m : []).reduce((s, v) => s + finNum(v), 0);
+// Linha "vazia" do modelo (sem valor, sem classificação, tema nem descrição): o arquivo de finanças traz todas as
+// linhas do modelo, preenchidas ou não. As vazias ficam guardadas e voltam no exportado, mas não entram na revisão.
+const finTemConteudo = r => !!r && (finTotal(r) !== 0 || !!(r.tipo || r.tema || r.desc));
+const r2 = v => Math.round(v * 100) / 100;
+// mesesDoAno(ano) vem do núcleo: ['AAAA-01', …, 'AAAA-12']
+
+// Uma linha do modelo de finanças lida como linha do dicionário. Não altera a original.
+// grupo → grupoOrcamento · classe → categoria · forn → fornecedor · resp → responsavel · m → meses + valor ·
+// tipo: Comprometido → obrigatorio, Prioridade n → prioridadeTime n · novo → tipo novo/recorrente · desc → descricao
+// (sem desc: tema, senão classe · fornecedor) · natureza: OPEX (o modelo não traz). tema, lider e _id seguem como vieram.
+function linhaDeFinancas(r, ano) {
+  const meses = {}; mesesDoAno(ano).forEach((k, i) => { const v = r.m?.[i]; if (typeof v === 'number' && isFinite(v)) meses[k] = v; });
+  const desc = String(r.desc || '').trim() || String(r.tema || '').trim() || [r.classe, r.forn].filter(Boolean).join(' · ') || 'Sem descrição';
+  const l = { id: r.id != null ? String(r.id) : undefined, descricao: desc.slice(0, 160), valor: r2(finTotal(r)), meses, natureza: 'OPEX', tipo: r.novo ? 'novo' : 'recorrente' };
+  if (r.grupo) l.grupoOrcamento = String(r.grupo).slice(0, 80);
+  if (r.resp) l.responsavel = String(r.resp).slice(0, 80);
+  if (r.classe) l.categoria = String(r.classe);
+  if (r.forn) l.fornecedor = String(r.forn);
+  if (r.tipo === 'Comprometido') l.obrigatorio = true;
+  const pr = /^Prioridade (\d+)$/.exec(r.tipo || ''); if (pr) l.prioridadeTime = +pr[1];
+  for (const k of Object.keys(r)) if (!['id', 'grupo', 'resp', 'classe', 'forn', 'm', 'tipo', 'desc', 'novo'].includes(k)) l[k] = r[k];
+  if (l.id === undefined) delete l.id;
+  return l;
+}
+// Quem lidera o arquivo de finanças: o líder mais frequente nas linhas
+function finLider(o) {
+  const c = new Map(); for (const r of o.rows || []) if (r?.lider) c.set(r.lider, (c.get(r.lider) || 0) + 1);
+  return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+}
+// O arquivo de finanças inteiro como pedido do dicionário. vazias = as linhas do modelo sem conteúdo, guardadas à parte.
+function pedidoDeFinancas(o, { ano, nome = '' } = {}) {
+  const lider = finLider(o), rows = (o.rows || []).filter(r => r && typeof r === 'object');
+  const time = lider || String(nome).replace(/\.json$/i, '') || 'Modelo de finanças';
+  return {
+    pedido: { schema: 'gestao-orcamento-pedido/1', exercicio: ano, moeda: 'BRL', origem: { time, responsavel: lider }, linhas: rows.filter(finTemConteudo).map(r => linhaDeFinancas(r, ano)) },
+    vazias: rows.filter(r => !finTemConteudo(r)), lider
+  };
+}
+// id estável no padrão do modelo de finanças ("N" + números) para linhas que não vieram de lá
+function finIdNovo(chave) {
+  let h = 0; for (const ch of String(chave)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return 'N' + String(h).padStart(10, '0');
+}
+// Valores mensais na ordem do modelo (12 posições). Com meses, usa os do ano; sem meses, reparte o valor em 12 partes.
+function finMeses(l, ano, total) {
+  const ks = mesesDoAno(ano), temM = l.meses && typeof l.meses === 'object' && Object.keys(l.meses).length;
+  if (temM) {
+    const base = ks.map(k => (typeof l.meses[k] === 'number' ? l.meses[k] : l.meses[k] == null ? null : Number(String(l.meses[k]).replace(/\./g, '').replace(',', '.')) || 0));
+    if (total == null) return base;
+    const soma = base.reduce((s, v) => s + finNum(v), 0); if (!soma) return ks.map((_, i) => i === 11 ? r2(total) : 0);
+    const out = base.map(v => v == null ? null : r2(v * total / soma)); const dif = r2(total - out.reduce((s, v) => s + finNum(v), 0));
+    if (dif) { const i = out.map((v, j) => [v, j]).filter(([v]) => v != null).sort((a, b) => b[0] - a[0])[0]?.[1] ?? 11; out[i] = r2(finNum(out[i]) + dif); }
+    return out;
+  }
+  const v = total != null ? total : finNum(typeof l.valor === 'number' ? l.valor : Number(l.valor) || 0);
+  if (!v) return ks.map(() => null);
+  const parte = Math.floor(v / 12 * 100) / 100, out = ks.map(() => parte); out[11] = r2(v - parte * 11);
+  return out;
+}
+// Uma linha do dicionário escrita como linha do modelo de finanças. total: o valor a gravar (ex.: o revisado).
+function linhaParaFinancas(l, { ano, origem = {}, chave = '', total = null } = {}) {
+  const id = /^[TN]\d+$/.test(String(l.id || '')) ? String(l.id) : finIdNovo(chave || l.id || l.descricao);
+  const p = l.prioridadeTime, pr = typeof p === 'number' ? Math.min(3, Math.max(1, p)) : { alta: 1, media: 2, baixa: 3 }[p];
+  const r = { id, lider: l.lider || origem.responsavel || '', resp: l.responsavel || origem.responsavel || '', grupo: l.grupoOrcamento || '', classe: l.categoria || '', forn: l.fornecedor || '',
+    m: finMeses(l, ano, total), tipo: l.obrigatorio === true ? 'Comprometido' : pr ? `Prioridade ${pr}` : '', tema: l.tema != null ? String(l.tema) : (l.iniciativa || ''), desc: l.descricao || '', novo: !/^T\d+$/.test(id) };
+  if (l._id != null) r._id = l._id;
+  // nenhum outro campo: o schema do modelo de finanças é fechado (additionalProperties: false)
+  return r;
+}
+
+// JSON do modelo de finanças com uma linha do arquivo por linha de orçamento (fácil de comparar e de ler)
+function finJson(o) {
+  const { rows = [], ...raiz } = o;
+  const cab = JSON.stringify(raiz).slice(0, -1);
+  return `${cab}${cab.length > 1 ? ',' : ''}"rows":[\n${rows.map(r => JSON.stringify(r)).join(',\n')}\n]}\n`;
+}
+
 </script>
 <script>
 /* =====================================================================
@@ -1521,7 +1619,7 @@ const pctTxt = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
    - Campos que a ferramenta não conhece (de um pedido aberto ou de colunas extras da planilha) são preservados.
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, no próprio arquivo do pedido.
    ===================================================================== */
-const TOOL = 'pedido-orcamento', TOOL_NOME = 'Pedido de Orçamento', TOOL_VERSION = '1.1.0';
+const TOOL = 'pedido-orcamento', TOOL_NOME = 'Pedido de Orçamento', TOOL_VERSION = '1.2.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', MONTAGEM = 'gestao-orcamento-montagem/1', PLANO = 'gestao-financas-plano/1', REVISAO = 'gestao-orcamento-revisao/1';
 const RASCUNHO = 'pedido-orcamento.rascunho', ARQ_KV = 'pedido-orcamento.arquivo';
 const EXEMPLO = /*EXEMPLO*/{"schema":"gestao-orcamento-pedido/1","exercicio":2027,"moeda":"BRL","origem":{"time":"Pagamentos","timeId":"pagamentos","grupo":"Tecnologia de Canais","responsavel":"Ana Lima","enviadoEm":"2026-12-10T14:00:00-03:00"},"orcadoAnoAnterior":1100000,"sistemaOrigem":"Planilha de orçamento 2027 v3","linhas":[{"id":"PAG-L01","grupoOrcamento":"Antifraude","responsavel":"Rafael Costa","descricao":"Squad terceirizada de antifraude","valor":624000,"categoria":"Pessoas","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":576000,"justificativa":"Sem a squad, o antifraude volta para o time interno e atrasa o PIX automático.","iniciativa":"PAG-042","fornecedor":"Fornecedor A","obrigatorio":true,"objetivoEstrategico":"Risco e conformidade","centroCusto":"CC-1000","codigoSap":"SAP-4100","aprovadorOriginal":"Ana Lima","rateio":{"matriz":0.7,"filial":0.3}},{"id":"PAG-L02","grupoOrcamento":"Operação do checkout","descricao":"Licenças de observabilidade","valor":96000,"categoria":"Ferramentas e licenças","natureza":"OPEX","tipo":"recorrente","prioridadeTime":3,"valorAnoAnterior":84000,"justificativa":"Monitoração do checkout 24x7.","fornecedor":"Datadog","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1000","codigoSap":"SAP-4101","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L03","descricao":"Nova esteira de conciliação","valor":420000,"categoria":"Projetos","natureza":"CAPEX","tipo":"novo","prioridadeTime":2,"justificativa":"Reduz 3 dias de fechamento contábil por mês.","iniciativa":"PAG-051","fornecedor":"Fornecedor B","objetivoEstrategico":"Eficiência operacional","centroCusto":"CC-1000","codigoSap":"SAP-4102","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L04","grupoOrcamento":"Operação do checkout","descricao":"Certificação PCI anual","valor":58000,"categoria":"Compliance","natureza":"OPEX","tipo":"recorrente","prioridadeTime":1,"valorAnoAnterior":52000,"justificativa":"Exigência regulatória; sem ela não processamos cartão.","fornecedor":"Auditoria X","obrigatorio":true,"objetivoEstrategico":"Risco e conformidade","centroCusto":"CC-1000","codigoSap":"SAP-4103","aprovadorOriginal":"Ana Lima"},{"id":"PAG-L05","grupoOrcamento":"Antifraude","responsavel":"Rafael Costa","descricao":"Treinamento em arquitetura de eventos","valor":36000,"categoria":"Pessoas","natureza":"OPEX","tipo":"novo","prioridadeTime":5,"objetivoEstrategico":"Pessoas e capacidades","centroCusto":"CC-1000","codigoSap":"SAP-4104","aprovadorOriginal":"Ana Lima"}]}/*FIM-EXEMPLO*/;
@@ -1657,8 +1755,18 @@ function montarPedido(envio = true) {
   });
   return o;
 }
-const textoPedido = (envio = true) => JSON.stringify(montarPedido(envio), null, 2);
-function nomeArquivo() { const o = P().origem || {}; const t = o.timeId || slugify(o.time || '') || 'time'; return `pedido-orcamento-${P().exercicio}-${t}.json`; }
+// Mesmo pedido no modelo do time de finanças ({ v, rows }): linhas com id T/N, 12 meses, régua Comprometido/Prioridade.
+// As linhas vazias que vieram no arquivo voltam como vieram; a ordem segue os ids do modelo (T antes de N).
+function montarFinancas() {
+  const ano = +P().exercicio, org = P().origem || {};
+  const rows = LS().map(l => { const c = {}; for (const [k, v] of Object.entries(l)) if (!vazio(v)) c[k] = v; if (!temMeses(l)) c.valor = reais(valorDe(l)); return linhaParaFinancas(c, { ano, origem: org, chave: (org.timeId || org.time || '') + '|' + (l.id || l._k) }); });
+  const ord = r => { const m = /^([TN])(\d+)$/.exec(r.id || ''); return m ? [m[1] === 'T' ? 0 : 1, +m[2]] : [2, 0]; };
+  const todas = [...rows, ...clone(db.finVazias || [])].map((r, i) => [ord(r), i, r]).sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[1] - b[1]).map(x => x[2]);
+  return { ...(db.finRaiz || {}), v: db.finRaiz?.v ?? 1, rows: todas };
+}
+const formatoSaida = () => db.formatoSaida === 'financas' ? 'financas' : 'remessa';
+const textoPedido = (envio = true) => formatoSaida() === 'financas' ? finJson(montarFinancas()) : JSON.stringify(montarPedido(envio), null, 2);
+function nomeArquivo() { const o = P().origem || {}; const t = o.timeId || slugify(o.time || '') || 'time'; return `pedido-orcamento-${P().exercicio}-${t}${formatoSaida() === 'financas' ? '-modelo-financas' : ''}.json`; }
 
 /* ------------------------- mudanças, desfazer e salvar ------------------------- */
 function mudar(fn, { rend = true, msg = '' } = {}) {
@@ -1728,6 +1836,7 @@ async function abrirArquivo(f) {
     catch (e) { return toast(e.message, 6000); }
   }
   if (o?.schema === PLANO) return trazerDoPlano(o, f.name);
+  if (ehModeloFinancas(o)) { const ano = db?.pedido?.exercicio || new Date().getFullYear() + 1, r = pedidoDeFinancas(o, { ano, nome: f.name }); const raiz = clone(o); delete raiz.rows; return abrirPedido(r.pedido, f.name, { vazias: r.vazias, raiz, total: o.rows.length }); }
   if (o?.schema === REVISAO) return toast('Este é o arquivo exportado pela Revisão de Orçamento (vários times). Abra aqui o pedido de um time só.', 7000);
   if (o?.schema === MONTAGEM) return toast('Arquivo interno de rascunho: use “Continuar de onde parei”.', 6000);
   if (!o || !Array.isArray(o.linhas)) return toast('Não achei a lista "linhas" na raiz: este arquivo não é um pedido de orçamento.', 7000);
@@ -1738,7 +1847,7 @@ async function pedirChave(time) {
     <div class="field"><span>Chave do time</span><input class="sin" id="chT" autocomplete="off" placeholder="GK1.…"></div>`, [['no', 'Cancelar'], ['ok', 'Ler o plano', 'pri']]);
   return r === 'ok' ? ($('#chT')?.value || '').trim() || null : null;
 }
-function abrirPedido(o, nome) {
+function abrirPedido(o, nome, fin = null) {
   const avisos = [], extras = new Set();
   extrasDe(o, RAIZ_OK).forEach(k => extras.add(k)); extrasDe(o.origem, ORIGEM_OK).forEach(k => extras.add('origem.' + k));
   const ls = o.linhas.filter(l => l && typeof l === 'object').map(l => { const c = clone(l); if ('_revisao' in c) { delete c._revisao; avisos.push(`Linha ${c.id || c.descricao || ''}: tirei _revisao (decisão de uma revisão anterior).`); } extrasDe(c, CAMPOS).forEach(k => extras.add(k)); return { ...c, _k: uid('l-') }; });
@@ -1747,11 +1856,14 @@ function abrirPedido(o, nome) {
     const org = { time: '', timeId: '', grupo: '', responsavel: '', ...(o.origem || {}) }; delete org.enviadoEm;
     db.pedido = { ...clone(o), schema: PEDIDO, exercicio: +o.exercicio || db.pedido.exercicio, moeda: o.moeda || 'BRL', origem: org, linhas: ls };
     db.arquivoOrigem = nome;
+    // Veio no modelo de finanças: guarda as linhas vazias e a raiz do arquivo para devolver no mesmo modelo
+    if (fin) { db.finVazias = clone(fin.vazias); db.finRaiz = fin.raiz; db.formatoSaida = 'financas'; } else { delete db.finVazias; delete db.finRaiz; db.formatoSaida = db.formatoSaida || 'remessa'; }
   };
   const temAtual = db && LS().length;
   hist = hist || []; if (temAtual) mudar(aplicar, { rend: false }); else { aplicar(); salvar(); }
   view = 'linhas'; render();
-  perguntar('Pedido aberto', `<p style="margin-top:0"><b>${esc(o.origem?.time || nome)}</b> · ${plural(ls.length, 'linha')} · ${fm(totais().total)}</p>
+  perguntar('Pedido aberto', `<p style="margin-top:0">${fin ? '<span class="chip">Modelo de finanças</span> ' : ''}<b>${esc(o.origem?.time || nome)}</b> · ${plural(ls.length, 'linha')} · ${fm(totais().total)}</p>
+    ${fin ? `<p class="small">Arquivo no modelo do time de finanças (<span class="code">{ v, rows }</span>). Li grupo, responsável, classe, fornecedor, os 12 meses e a régua (Comprometido vira obrigatório, Prioridade n vira prioridade do time). ${fin.vazias.length ? `As ${fin.vazias.length} linhas vazias do modelo ficam guardadas e voltam no arquivo gerado.` : ''} O ano lido é ${esc(P().exercicio)}: confira em Sobre o pedido. Em Gerar o JSON, escolha devolver no modelo de finanças ou no da Remessa.</p>` : ''}
     ${extras.size ? `<p class="small"><span class="muted">Campos fora do dicionário, preservados como vieram no JSON gerado:</span> ${[...extras].map(k => `<span class="chip code">${esc(k)}</span>`).join(' ')}</p>` : ''}
     ${avisos.length ? `<ul class="small muted">${avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}`, [['ok', 'Continuar', 'pri']]);
 }
@@ -2130,7 +2242,7 @@ function montarEml() {
     <p>Segue o pedido de orçamento ${P().exercicio}${o.time ? ` do time <b>${esc(o.time)}</b>` : ''}${o.responsavel ? `, por ${esc(o.responsavel)}` : ''}.</p>
     <p>Total: <b>${fm(t.total)}</b> em ${plural(t.n, 'despesa')}<br>OPEX: ${fm(t.opex)} · CAPEX: ${fm(t.capex)}${t.comp ? `<br>Compromissos já assumidos: ${fm(t.comp)}` : ''}${t.novo ? `<br>Gastos novos: ${fm(t.novo)}` : ''}</p>
     <table style="border-collapse:collapse;font-size:13px">${cats}</table>
-    <p style="color:#6f7689;font-size:12px">Anexo: ${esc(nome)}, no formato ${PEDIDO}. Importe na Revisão de Orçamento (Importar pedidos).</p></div>`;
+    <p style="color:#6f7689;font-size:12px">Anexo: ${esc(nome)}, no formato ${formatoSaida() === 'financas' ? 'do modelo de finanças ({ v, rows })' : PEDIDO}. Importe na Revisão de Orçamento (Importar pedidos).</p></div>`;
   const B = 'ped-' + Math.random().toString(36).slice(2), enc = s => `=?UTF-8?B?${b64.enc(te.encode(s))}?=`;
   return [`To: ${db.emailPara.trim()}`, `Subject: ${enc(assunto)}`, 'X-Unsent: 1', 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${B}"`, '',
     `--${B}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64utf8(corpo)}\r\n`
@@ -2144,21 +2256,23 @@ function vGerar(el, c) {
   const txt = textoPedido(false), nome = nomeArquivo(), nL = txt.split('\n').length, kb = Math.max(1, Math.round(new Blob([txt]).size / 1024));
   const marcar = () => { db.geradoEm = new Date().toISOString(); salvar(); };
   el.innerHTML = `<div class="g21">
-    <div class="card" style="min-width:0"><div class="row"><h2>O JSON</h2><span class="grow"></span><span class="chip ${c.ok ? 'ok' : 'late'}">${c.ok ? '✓ confere com ' + PEDIDO : plural(c.erros.length, 'problema') + ' a corrigir'}</span></div>
-      <p class="small muted" style="margin:2px 0 10px">Exatamente o que vai no arquivo. A hora de envio (<span class="code">origem.enviadoEm</span>) entra quando você baixa ou gera o e-mail.</p>
+    <div class="card" style="min-width:0"><div class="row"><h2>O JSON</h2><span class="grow"></span><span class="chip ${c.ok ? 'ok' : 'late'}">${c.ok ? '✓ confere com ' + (formatoSaida() === 'financas' ? 'o modelo de finanças' : PEDIDO) : plural(c.erros.length, 'problema') + ' a corrigir'}</span></div>
+      <div class="row" style="margin:8px 0 4px"><span class="small muted">Modelo do arquivo</span><div class="sg">${[['remessa', 'Remessa (dicionário)'], ['financas', 'Modelo de finanças · { v, rows }']].map(([k, n]) => `<button class="${formatoSaida() === k ? 'on' : ''}" data-fmt="${k}">${n}</button>`).join('')}</div></div>
+      <p class="small muted" style="margin:2px 0 10px">${formatoSaida() === 'financas' ? `O arquivo de preenchimento do time de finanças: uma linha por despesa, com os 12 meses de ${esc(P().exercicio)}, a régua (Comprometido ou Prioridade 1 a 3) e ids T/N.${(db.finVazias || []).length ? ` As ${db.finVazias.length} linhas vazias do modelo voltam como vieram.` : ''} Campos que o modelo não tem (natureza, justificativa, objetivo) não vão: use o modelo da Remessa para levar tudo.` : 'Exatamente o que vai no arquivo. A hora de envio (<span class="code">origem.enviadoEm</span>) entra quando você baixa ou gera o e-mail.'}</p>
       <pre class="json" id="gJson">${realcar(txt)}</pre></div>
     <div>
       ${c.ok ? '' : `<div class="pronto er" style="margin-bottom:16px"><span class="ic">!</span><div><b>Ainda há o que corrigir</b><span>${c.erros.map(x => esc(x.t)).join(' · ')}</span></div><button class="btn sm" data-ir2="conferir">Conferir</button></div>`}
       <div class="card"><h2>Baixar</h2>
         <div class="arq"><span class="ic">JSON</span><div class="grow" style="min-width:0"><b class="code" style="word-break:break-all">${esc(nome)}</b><span>${plural(LS().length, 'despesa')} · ${fm(totais().total)} · ${kb} KB · ${nL} linhas</span></div></div>
         <div class="row"><button class="btn pri" id="gBaixar">Baixar o JSON</button><button class="btn" id="gCopiar">Copiar</button><button class="btn ghost" id="gArq">${arqH ? 'Gravando em ' + esc(arqH.name) : 'Gravar direto num arquivo'}</button></div>
-        <p class="small muted" style="margin:10px 0 0">Na Revisão de Orçamento: <b>Importar pedidos</b> e escolha este arquivo. Se mandar de novo depois de mudar, o time é atualizado e as decisões nas linhas de mesmo id continuam.</p></div>
+        <p class="small muted" style="margin:10px 0 0">Na Revisão de Orçamento: <b>Importar pedidos</b> e escolha este arquivo (ela reconhece os dois modelos). Se mandar de novo depois de mudar, o time é atualizado e as decisões nas linhas de mesmo id continuam.</p></div>
       <div class="card"><h2>Mandar para quem revisa</h2>
         <p class="small muted" style="margin-top:2px">Gera um e-mail pronto com o JSON anexo e o resumo no corpo. Dê dois cliques no arquivo: ele abre no Outlook como mensagem nova; confira e clique em Enviar.</p>
         <div class="field"><span>Para</span><input class="sin" id="gPara" type="email" value="${esc(db.emailPara || '')}" placeholder="e-mail de quem revisa os pedidos"></div>
         <div class="row"><button class="btn" id="gEml">Gerar e-mail com o JSON (.eml)</button></div></div>
     </div></div>`;
   $$('[data-ir2]', el).forEach(b => b.onclick = () => irPara(b.dataset.ir2));
+  $$('[data-fmt]', el).forEach(b => b.onclick = () => mudar(() => { db.formatoSaida = b.dataset.fmt; }));
   $('#gBaixar').onclick = async () => { if (!await confirmarComErros(c)) return; baixar(nome, textoPedido(), 'application/json'); marcar(); render(); toast('JSON baixado. Leve o arquivo para a Revisão de Orçamento ou mande por e-mail.', 6000); };
   $('#gCopiar').onclick = async () => { try { await navigator.clipboard.writeText(textoPedido()); toast('JSON copiado.'); } catch { const r = document.createRange(); r.selectNodeContents($('#gJson')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Selecionado: tecle Ctrl+C para copiar.'); } };
   $('#gArq').onclick = () => arqH ? toast(`Cada mudança já é gravada em ${arqH.name}.`) : escolherArquivo();

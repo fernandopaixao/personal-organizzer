@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "modelo-financas/1",
+  "title": "Arquivo de preenchimento do orçamento no modelo do time de finanças ({ v, rows })",
+  "description": "Ver contratos/07-modelo-de-financas.md. É o arquivo que a ferramenta do time de finanças baixa e consolida; não tem campo schema: é reconhecido pela forma (v e rows, linhas com m, resp ou forn). O ano não vem no arquivo: as ferramentas usam o exercício da revisão ou do pedido. Linhas vazias do modelo (sem valor, tipo, tema nem descrição) fazem parte do arquivo. A régua tipo e o grupo podem ter listas fechadas na planilha de cada área: aqui ficam abertos.",
+  "type": "object",
+  "required": ["v", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "rows": { "type": "array", "items": { "$ref": "#/$defs/Linha" } }
+  },
+  "$defs": {
+    "Linha": {
+      "type": "object",
+      "required": ["id", "lider", "resp", "grupo", "classe", "forn", "m", "tipo", "tema", "desc", "novo"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^(T[0-9]+|N[0-9]+)$", "description": "T = linha do modelo (template), N = linha nova" },
+        "_id": { "type": "string", "pattern": "^T[0-9]+$", "description": "id da linha do modelo de onde veio" },
+        "lider": { "type": "string", "description": "líder da área (nível acima do responsável)" },
+        "resp": { "type": "string", "description": "responsável pela linha" },
+        "grupo": { "type": "string", "description": "grupo de conta (vira grupoOrcamento)" },
+        "classe": { "type": "string", "description": "classe de valor contábil (vira categoria)" },
+        "forn": { "type": "string", "description": "fornecedor" },
+        "m": { "type": "array", "minItems": 12, "maxItems": 12, "items": { "type": ["number", "null"] }, "description": "valores de janeiro a dezembro do exercício, em reais" },
+        "tipo": { "type": "string", "enum": ["", "Comprometido", "Prioridade 1", "Prioridade 2", "Prioridade 3"], "description": "régua: Comprometido (obrigatorio) ou Prioridade 1 a 3 (prioridadeTime)" },
+        "tema": { "type": "string" },
+        "desc": { "type": "string" },
+        "novo": { "type": "boolean", "description": "true = linha nova (id N…), false = linha do modelo (id T…)" }
+      }
+    }
+  }
+}
