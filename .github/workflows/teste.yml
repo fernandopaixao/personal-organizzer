@@ -62,6 +62,9 @@ jobs:
       - name: Teste da Revisão de Orçamento
         run: node financas/testes/teste-revisao.js
 
+      - name: Teste do Pedido de Orçamento
+        run: node financas/testes/teste-pedido.js
+
       - name: Teste do Mapa de Férias
         run: node financas/testes/teste-ferias.js
 

@@ -1,6 +1,6 @@
 # Funcionalidades, usos e objetivos
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.1.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.1.0, Pedido de Orçamento 1.0.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4 · visual experimental em `experimental/`*
 
 Este documento descreve **o que cada ferramenta faz, para quê e quando usar**. Para as regras técnicas por trás, veja as [decisões de arquitetura](adr/README.md). Para o caminho de quem usa, veja a [jornada do usuário](jornada-do-usuario.md) e o [passo a passo](passo-a-passo.md).
 
@@ -36,6 +36,7 @@ Dar a um gestor de vários times, e aos próprios times, **um lugar organizado p
 | **Finanças do Grupo** | `financas_grupo.html` | Gestor | Consolidar os planos financeiros dos times contra o orçamento |
 | **Finanças do Time** | `financas_time.html` (gerado por time) | Responsável financeiro do time | Registrar gastos, planejar o ano e publicar o plano |
 | **Revisão de Orçamento** | `revisao_orcamento.html` | Gestor de grupo e executiva | Revisar os pedidos de orçamento dos times para o ano seguinte, fechar a rodada e registrar a decisão final da empresa ([seção 12](#12-revisão-de-orçamento-revisao_orcamentohtml-11)) |
+| **Pedido de Orçamento** | `pedido_orcamento.html` | Responsável pelo pedido de cada time | Montar o pedido de orçamento do time despesa por despesa (ou colar do Excel) e gerar o JSON que a Revisão lê ([seção 13](#13-pedido-de-orçamento-pedido_orcamentohtml-10)) |
 | **Cartão "Onde fica cada coisa"** | `onde-fica-cada-coisa.html` | Todos | Mapa em claro (sem dados) de arquivos e pastas |
 | **Contratos de integração** | pasta `contratos/` | Quem constrói outra solução (time, gestor par, agente) | Gravar arquivos que o hub, a Central, as Finanças e o Mapa de Férias leem e conciliam, até a visão da liderança ([seção 10](#10-contratos-para-outras-soluções)) |
 | **Visual experimental** | pasta `experimental/` do pacote | Quem quiser experimentar | As mesmas ferramentas, com os mesmos dados, no visual novo ([seção 11](#11-visual-experimental-pasta-experimental)) |
@@ -384,4 +385,29 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 **Decisão final:** os valores finais começam iguais ao revisado. Mudar o total, um time ou OPEX/CAPEX reparte o valor novo entre as linhas, na proporção atual. Também dá para ajustar uma linha só. Com o total em branco, vale a soma das linhas. O exportado ganha `decisaoFinal` e o `valorFinal` de cada linha.
 
 **Recuperação e segurança:** cada mudança fica guardada neste navegador e, se você escolher, num arquivo de trabalho no disco. Se a aba fechar, ao abrir de novo aparece **Continuar de onde parei**. A senha é **opcional** (Ajustes › Proteger com senha): ligada, o rascunho e o arquivo de trabalho ficam cifrados e a ferramenta pede a senha ao abrir. Os arquivos exportados para envio não são cifrados. A ferramenta começa no modo claro.
+
+---
+
+## 13. Pedido de Orçamento (`pedido_orcamento.html`, 1.0)
+
+**Para quê:** o outro lado da Revisão de Orçamento. O time monta o pedido de orçamento do ano seguinte, despesa por despesa, e a ferramenta gera o JSON no formato que a Revisão lê (`gestao-orcamento-pedido/1`), sem de-para e sem precisar conhecer o [dicionário](../contratos/06-pedido-de-orcamento.md) ([ADR-0047](adr/0047-pedido-de-orcamento.md)).
+
+**A jornada em quatro passos** (cada passo diz, no topo, para que serve):
+
+| Passo | Para que serve |
+|---|---|
+| 1 · Sobre o pedido | Dizer de quem é o pedido (time, grupo, responsável), de que ano e em que moeda, e escolher de onde vêm as despesas |
+| 2 · Despesas | Escrever cada despesa **na própria linha**: descrição, categoria, OPEX/CAPEX, novo ou recorrente, valor, valor do ano anterior, prioridade, objetivo estratégico e compromisso já assumido. O ▾ abre a justificativa, o **valor por mês**, a iniciativa, o fornecedor, o centro de custo e o id |
+| 3 · Conferir | Ver o que impede a Revisão de ler alguma linha (sem descrição, sem valor, valor negativo, id repetido) e o que ajuda quem revisa (sem justificativa, sem categoria, sem OPEX/CAPEX). Mostra o pedido por categoria e por objetivo, em OPEX e CAPEX, os gastos novos, os compromissos e a variação das recorrentes sobre o ano anterior. Clicar numa despesa abre a linha |
+| 4 · Gerar o JSON | Ver o arquivo exatamente como sai, **baixar**, **copiar**, **gravar direto num arquivo** e gerar um **e-mail `.eml`** com o JSON anexo e o resumo no corpo, pronto para o Outlook |
+
+**De onde vêm as despesas** (dá para combinar):
+- **Digitar:** uma linha por despesa. Valores como no Excel ("52.000", "52 mil", "1,2 mi"). Enter na última descrição abre uma linha nova.
+- **Colar de uma planilha:** copie do Excel com o cabeçalho. As colunas são reconhecidas pelo nome (Descrição, Valor, Categoria, OPEX/CAPEX, Objetivo, Compromisso…) e colunas de meses ("jan/27", "01/2027") viram o valor por mês. Dá para trocar o destino de cada coluna. As que não são do dicionário podem ir como **campo extra** e saem no JSON como vieram.
+- **Trazer do plano de finanças do time:** o `plano.json` do Finanças do Time, aberto ou o cifrado da pasta compartilhada (pede a chave de finanças do time, que não fica guardada). Cada linha do plano vira uma despesa com o valor de cada mês do ano escolhido, do **orçado** ou da **previsão**.
+- **Abrir um pedido já gerado:** para continuar ou reaproveitar o do ano anterior. Campos de outros sistemas são preservados.
+
+**Nada se perde:** abrir um pedido e gerar de novo devolve o mesmo arquivo (só muda a hora de envio). Cada linha ganha um **id** com o prefixo do time (ex.: `PAG-L01`), que mantém as decisões da Revisão ligadas à linha quando o time reenvia.
+
+**Recuperação e segurança:** cada mudança fica guardada neste navegador; se a aba fechar, aparece **Continuar de onde parei**. Se você escolher um arquivo (pílula do topo ou **Gravar direto num arquivo**), cada mudança é gravada nele, já como o JSON final. A senha é **opcional** e protege só o rascunho do navegador: o pedido não é cifrado, porque é o arquivo que vai para quem revisa. A ferramenta começa no modo claro.
 

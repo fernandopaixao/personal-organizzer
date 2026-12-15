@@ -53,6 +53,7 @@ Cada ADR registra **uma** decisão: o contexto, o que foi decidido, as consequê
 | [0043](0043-estilos-remessa-e-sereno.md) | Estilos Remessa e Sereno | Segundo eixo no seletor de tema: Remessa (trilho e topo marinhos, escuro azul-noite) ou Sereno (sem decoração, escuro grafite); só CSS na camada de tema |
 | [0045](0045-quadro-do-time-na-pasta-com-a-chave-do-time.md) | Quadro do time na pasta, com a chave do time | A Central (ou o assistente) cria a base `times/<time>/quadro/quadro-do-time.json`; cada pessoa grava só o próprio arquivo, cifrado com a chave de integração do time, sem senha pessoal |
 | [0046](0046-revisao-de-orcamento.md) | Revisão de Orçamento | Pedidos dos times em JSON (campos desconhecidos preservados), decisão na linha, rodada em 6 passos e decisão final da empresa no 7º, resumo de uma página, e-mail .eml, criptografia opcional |
+| [0047](0047-pedido-de-orcamento.md) | Pedido de Orçamento | O time monta o pedido em 4 passos (digitar, colar do Excel, trazer do plano do time ou abrir um pedido) e gera o JSON `gestao-orcamento-pedido/1` que a Revisão lê, com campos de outros sistemas preservados |
 | [0044](0044-preferencias-de-estilo-visual.md) | Preferências: escolher o estilo visual | Painel Preferências (botão do canto, topo da Central e Ajustes de cada ferramenta) com Modo e Estilo: Remessa, Sereno, Clássico (o de antes) e Experimental (troca de pasta) |
 
 ## Checklist para uma funcionalidade nova

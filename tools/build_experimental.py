@@ -42,6 +42,7 @@ def saidas(raiz):
         'financas_grupo.html': raiz / 'financas' / 'financas_grupo.html',
         'financas_time.html': raiz / 'financas' / 'financas_time.html',
         'revisao_orcamento.html': raiz / 'financas' / 'revisao_orcamento.html',
+        'pedido_orcamento.html': raiz / 'financas' / 'pedido_orcamento.html',
     }
 
 

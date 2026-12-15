@@ -1,6 +1,6 @@
 # Passo a passo · como lidar com a solução
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.1.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4 · visual experimental em `experimental/`*
+*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.1.0, Pedido de Orçamento 1.0.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.4 · visual experimental em `experimental/`*
 
 Guia prático, na ordem em que as coisas costumam acontecer. Cada seção é independente. Antes de começar: use **Edge ou Chrome** no computador, abrindo o arquivo com dois cliques (não pela pré-visualização do Outlook, Teams ou OneDrive, nem de dentro do .zip), e tenha à mão um **cofre de senhas** (o gerenciador de senhas da empresa).
 
@@ -298,7 +298,7 @@ Achou algo estranho só na versão experimental (uma cor fora do lugar, um texto
 
 Ferramenta: **Revisão de Orçamento** (`revisao_orcamento.html`, no pacote). Detalhes em [funcionalidades, seção 12](funcionalidades.md#12-revisão-de-orçamento-revisao_orcamentohtml-11).
 
-**Antes:** peça a cada time o pedido em JSON. Se o sistema do time gera outro formato, entregue à IA do de-para o [dicionário](../contratos/06-pedido-de-orcamento.md): ele traz o texto pronto de instrução. Para conferir um arquivo: `node contratos/validar.js conteudo pedido.json`.
+**Antes:** peça a cada time o pedido em JSON. O jeito mais simples para o time é o **Pedido de Orçamento** ([seção 17](#17-montar-o-pedido-de-orçamento-do-time)): ele gera o arquivo certo. Se o sistema do time gera outro formato, entregue à IA do de-para o [dicionário](../contratos/06-pedido-de-orcamento.md): ele traz o texto pronto de instrução. Para conferir um arquivo: `node contratos/validar.js conteudo pedido.json`.
 
 **A rodada (passos 1 a 6):**
 1. Abra `revisao_orcamento.html` e clique em **Importar os pedidos dos times** (ou arraste os arquivos para a janela). Confira o relatório: linhas lidas, avisos e campos preservados.
@@ -315,4 +315,24 @@ Ferramenta: **Revisão de Orçamento** (`revisao_orcamento.html`, no pacote). De
 4. Clique em **Registrar a decisão final**. Baixe o resumo executivo da decisão final e a base (JSON, CSV ou e-mail).
 
 **Guardar o trabalho:** tudo fica no navegador a cada mudança. Para ter no disco (e abrir em outro computador), clique na pílula do topo e escolha um **arquivo de trabalho** numa pasta só sua do OneDrive. Para proteger com senha: **Ajustes › Proteger com senha** (guarde a senha no cofre).
+
+---
+
+## 17. Montar o pedido de orçamento do time
+
+Ferramenta: **Pedido de Orçamento** (`pedido_orcamento.html`, no pacote). Detalhes em [funcionalidades, seção 13](funcionalidades.md#13-pedido-de-orçamento-pedido_orcamentohtml-10). Quem revisa envia o arquivo `pedido_orcamento.html` para o responsável de cada time (não leva chave nem dado).
+
+1. Abra `pedido_orcamento.html` no Edge ou no Chrome e clique em **Começar um pedido**.
+2. **Sobre o pedido:** preencha o time, o grupo, o seu nome e o ano do orçamento. Escolha de onde vêm as despesas:
+   - **Digitar as despesas**, uma por linha;
+   - **Colar de uma planilha:** no Excel, selecione as linhas com o cabeçalho, Ctrl+C, e cole na caixa. Confira o destino de cada coluna e clique em **Trazer as linhas**;
+   - **Trazer do plano de finanças do time:** escolha o `plano.json` (se for o cifrado da pasta, cole a chave de finanças do time), o ano e se quer o orçado ou a previsão;
+   - **Abrir um pedido já gerado**, para continuar ou reaproveitar o do ano anterior.
+3. **Despesas:** complete cada linha. Marque **Compr.** nas despesas que já são compromisso (contrato vigente ou obrigação legal). Use o ▾ da linha para escrever a justificativa e, se o gasto não for igual todo mês, ligue **Informar o valor por mês**.
+4. **Conferir:** corrija o que aparece em **Precisa corrigir**. As sugestões de **Ajuda quem revisa** são opcionais, mas a justificativa faz diferença na hora da decisão.
+5. **Gerar o JSON:** clique em **Baixar o JSON** e mande o arquivo para quem revisa, ou informe o e-mail e clique em **Gerar e-mail com o JSON (.eml)**. Dê dois cliques no `.eml`: ele abre no Outlook com o arquivo anexo; confira e clique em Enviar.
+
+**Mudou alguma coisa depois de enviar?** Abra o pedido de novo (ou clique em **Continuar de onde parei**), ajuste e gere outra vez. Não mude o **id** das linhas: é ele que mantém as decisões já tomadas na Revisão.
+
+**Guardar o trabalho:** tudo fica no navegador a cada mudança. Para ter o pedido no disco o tempo todo, clique na pílula do topo e escolha o arquivo (de preferência numa pasta só sua do OneDrive): cada mudança é gravada nele, já como o JSON final.
 
