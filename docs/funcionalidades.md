@@ -1,6 +1,6 @@
 # Funcionalidades, usos e objetivos
 
-*15/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.8.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
+*17/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.9.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
 
 Este documento descreve **o que cada ferramenta faz, para quê e quando usar**. Para as regras técnicas por trás, veja as [decisões de arquitetura](adr/README.md). Para o caminho de quem usa, veja a [jornada do usuário](jornada-do-usuario.md) e o [passo a passo](passo-a-passo.md).
 
@@ -362,7 +362,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 ---
 
-## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.8)
+## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.9)
 
 **Para quê:** montar o orçamento do ano seguinte com os times. Cada time manda um pedido em JSON, a executiva decide linha a linha olhando o total, envia a revisão e, quando a empresa decide, registra o que foi aprovado de fato. É diferente do Finanças do Grupo, que controla o ano corrente ([ADR-0046](adr/0046-revisao-de-orcamento.md)).
 
@@ -374,7 +374,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 |---|---|
 | 1 · Preparar | Conferir os pedidos recebidos e, se quiser, definir o orçamento disponível e os objetivos estratégicos |
 | 2 · Visão geral | Ver o tamanho do pedido e o que merece atenção primeiro (cartões de ação, OPEX/CAPEX, times, objetivos) |
-| 3 · Decidir | Aprovar, ajustar, pôr em espera ou reprovar cada despesa **na própria linha**, com comentário. As colunas da linha são configuráveis (botão **Colunas**), inclusive com campos do sistema de origem |
+| 3 · Decidir | Aprovar, ajustar, pôr em espera ou reprovar cada despesa **na própria linha**, com comentário. Na linha também se troca **OPEX/CAPEX** e a **prioridade do time** (Comprometido, Prioridade 1 a 3), com o que o time marcou indicado embaixo (1.9). As colunas da linha são configuráveis (botão **Colunas**), inclusive com campos do sistema de origem |
 | 4 · Priorizar | Ordenar as despesas e ver a linha d'água do orçamento, com sugestão do que reprovar. Em cada linha: ↑ subir, ↓ descer e **✕ despriorizar** (1.7), que leva a linha para baixo da linha d'água com o status **despriorizada** e tira o valor dela do revisado (no topo, nos totais e no exportado; 1.7.1). ↩ volta. Embaixo ficam só as reprovadas e em espera que o time pediu: as linhas sem pedido para o ano não aparecem |
 | 5 · Comparar A-B | Comparar o que os times pediram (A) com o revisado (B), em ponte por time, objetivo ou categoria |
 | 6 · Fechar a rodada | Enviar a revisão desta rodada: e-mail `.eml` para o Outlook com base JSON, planilha CSV e resumo executivo |
@@ -397,6 +397,12 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 **Despesas descontinuadas (1.5):** linhas que vieram no arquivo sem valor pedido para o exercício (comum no modelo de finanças, que traz as despesas do ano anterior zeradas) ficam **ocultas no Decidir** por padrão: a caixa **Ocultar N linhas sem pedido para 2027**, ao lado da busca, mostra ou esconde. A Visão geral ganha o cartão **Descontinuadas em 2027 · por time** (com o valor do ano anterior, quando o pedido informa, e **Ver no Decidir** para ver só elas), e o resumo executivo, a seção **Despesas descontinuadas em 2027**, agrupada por time.
 
 **Mesmo líder, responsáveis diferentes (1.8):** arquivos com o mesmo nome de time (por exemplo, vários arquivos de finanças do mesmo líder) e responsáveis diferentes entram como **times separados**, com o nome "Líder · Responsável"; a importação mostra "Time separado" enquanto você digita. Em toda a ferramenta (Decidir, Comparar A-B, Priorizar, resumo executivo e Decisão final), o time de cada despesa é o do arquivo importado: dois times que ficarem com o mesmo nome aparecem com o responsável ao lado e nunca se misturam. Exercício já importado com os times juntos: remova o time em **Ajustes › Pedidos importados** e importe os arquivos de novo.
+
+**Arquivos de finanças nunca se juntam sozinhos (1.9):** no modelo de finanças, o nome padrão do time é o líder e os ids (T1, T2…) se repetem de um time para outro; juntar dois arquivos pelo id trocava linhas de um time pelas de outro. Agora cada arquivo diferente entra como um time: os que viriam com o mesmo nome já chegam na importação como "Líder · responsável mais frequente nas linhas" (ou "Líder · nome do arquivo"). Para juntar de propósito, dê o mesmo nome na janela de importação. O mesmo arquivo importado de novo continua atualizando o seu time. O rótulo de cada time é sempre único (responsável, depois o arquivo), inclusive no resumo executivo, que agrupava pelo nome.
+
+**OPEX/CAPEX e prioridade na linha (1.9):** no Decidir, a coluna **OPEX/CAPEX · prioridade** traz duas listas na linha (uma embaixo da outra). Vem o que o time marcou; ao trocar, a linha fica destacada e mostra embaixo "time: …". A troca vale para os totais, o Priorizar (Comprometido não entra na sugestão de corte), a régua e o resumo executivo. No exportado da Remessa, sai em `_revisao.natureza` e `_revisao.classificacao`; no modelo de finanças, a prioridade revisada sai no `tipo` (o modelo não tem campo de OPEX/CAPEX). Escolher de novo o que o time marcou desfaz a troca.
+
+**Mais números na Visão geral (1.9):** abaixo dos quatro cartões principais, **Mais números da rodada**: quanto foi cortado (e quantas reprovadas e ajustadas), revisado contra o orçado do ano anterior, variação das mesmas despesas do ano anterior, quanto do revisado é compromisso, quanto é CAPEX, quanto ficou em espera ou despriorizado, concentração nos 3 maiores times, valor médio por linha, quantos times crescem sobre o ano anterior e quantas linhas foram reclassificadas. Só aparecem os que têm dado.
 
 **Salvar o exercício (1.8):** o botão **💾 Salvar o exercício**, no topo de todas as telas, gera o `revisao-orcamento-dados.js` com o exercício inteiro (pedidos, nomes, decisões, prioridades e decisão final). Envie junto com o `revisao_orcamento.html`: na mesma pasta, quem abrir o HTML vê o exercício como está. Com senha ligada, o arquivo sai cifrado.
 

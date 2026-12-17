@@ -271,7 +271,9 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   // segundo arquivo do mesmo líder: muda T2, traz T1 vazio (não apaga) e uma linha nova
   const fin2 = { v: 1, rows: [{ ...fin0.rows[1], m: fin0.rows[1].m.map(() => 20000) }, { ...fin0.rows[0], m: Array(12).fill(null), tipo: '', tema: '', desc: '' }, { id: 'N1702003', lider: 'Paula Ramos', resp: 'Sofia Mendes', grupo: 'Treinamento', classe: 'Idiomas', forn: 'Instituto Ponte', m: Array(12).fill(1000), tipo: 'Prioridade 3', tema: 'Idiomas', desc: 'Espanhol para o time de vendas', novo: true }] };
   await p6.setInputFiles('#arqs', [{ name: 'pessoas-e-cultura-v2.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fin2)) }]); await p6.waitForSelector('#dlg [data-r="ok"]');
-  ok(/Já existe o time Paula Ramos/.test(await p6.textContent('#dlg')), 'segundo arquivo do mesmo líder: a importação avisa que vai juntar com o time que já está');
+  ok(await p6.$eval('[data-nt="0"]', i => i.value) === 'Paula Ramos · Luís Prado' && !/Já existe/.test(await p6.textContent('#dlg')), 'outro arquivo do mesmo líder chega com nome próprio (Líder · responsável das linhas), sem juntar sozinho');
+  await p6.fill('[data-nt="0"]', 'Paula Ramos');
+  ok(/Já existe o time Paula Ramos/.test(await p6.textContent('#dlg')), 'com o mesmo nome dado na importação, avisa que vai juntar com o time que já está');
   await btn(p6, 'ok');
   const jn = await p6.evaluate(() => { const ls = linhas().filter(r => r.p.formato === 'financas'); return { n: ls.length, t1: ls.find(r => r.l.id === 'T1')?.A, t2: ls.find(r => r.l.id === 'T2')?.A, n3: !!ls.find(r => r.l.id === 'N1702003'), ped: db.pedidos.filter(p => p.formato === 'financas').length }; });
   ok(jn.ped === 1 && jn.n === 9 && jn.t1 === 39000000 && jn.t2 === 24000000 && jn.n3, 'a linha com conteúdo atualiza, a vazia não apaga, a nova entra');
@@ -365,7 +367,9 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   const finA = { v: 1, rows: fin0.rows.slice(0, 4) }, finB = { v: 1, rows: fin0.rows.slice(4) };
   await p9.setInputFiles('#arqs', [{ name: 'consultorias.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finA)) }, { name: 'treinamento.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finB)) }]);
   await p9.waitForSelector('[data-nt="1"]');
-  ok(/Mesmo time de/.test(await p9.textContent('#dlg')), 'dois arquivos do mesmo líder: a importação avisa que vão juntar');
+  ok(await p9.$eval('[data-nt="0"]', i => i.value) === 'Paula Ramos · Luís Prado' && await p9.$eval('[data-nt="1"]', i => i.value) === 'Paula Ramos · Rui Teles' && !/Mesmo time de/.test(await p9.textContent('#dlg')), 'dois arquivos do mesmo líder já chegam com nomes diferentes (Líder · responsável mais frequente nas linhas)');
+  await p9.fill('[data-nt="1"]', 'Paula Ramos · Luís Prado');
+  ok(/Mesmo time de/.test(await p9.textContent('#dlg')), 'dar o mesmo nome aos dois avisa que vão juntar');
   await p9.fill('[data-nt="0"]', 'Consultorias de RH'); await p9.fill('[data-nr="0"]', 'Luís Prado');
   await p9.fill('[data-nt="1"]', 'Treinamento');
   ok(!/Mesmo time de/.test(await p9.textContent('#dlg')), 'com nomes diferentes, o aviso some');
@@ -388,8 +392,9 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   await p10.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await p10.goto(url);
   await p10.setInputFiles('#arqs', [{ name: 'consultorias.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finA)) }, { name: 'treinamento.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finB)) }]);
   await p10.waitForSelector('[data-nr="1"]');
+  await p10.fill('[data-nt="0"]', 'Paula Ramos'); await p10.fill('[data-nt="1"]', 'Paula Ramos');
   await p10.fill('[data-nr="0"]', 'Luís Prado'); await p10.fill('[data-nr="1"]', 'Rui Teles');
-  ok(/Time separado/.test(await p10.textContent('#dlg')) && !/Mesmo time de/.test(await p10.textContent('#dlg')), 'importação: mesmo líder com responsáveis diferentes avisa que entram como times separados');
+  ok(/Time separado/.test(await p10.textContent('#dlg')) && !/Mesmo time de/.test(await p10.textContent('#dlg')), 'importação: mesmo nome com responsáveis diferentes avisa que entram como times separados');
   await btn(p10, 'ok'); await p10.waitForSelector('nav.rail');
   const ts = await p10.evaluate(() => db.pedidos.map(p => ({ t: p.time, id: p.timeId, n: linhas().filter(r => r.timeId === p.timeId).length, ids: linhas().filter(r => r.timeId === p.timeId).map(r => r.l.id).join() })));
   ok(ts.length === 2 && ts[0].t === 'Paula Ramos · Luís Prado' && ts[1].t === 'Paula Ramos · Rui Teles' && ts[0].ids === 'T1,T2,T3' && ts[1].n === 5, 'cada arquivo vira um time (Líder · Responsável), com as suas próprias linhas');
@@ -409,6 +414,38 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   await qE.goto('file://' + dE + '/revisao_orcamento.html'); await qE.waitForSelector('nav.rail');
   ok(await qE.evaluate(() => db.pedidos.length === 2 && agrupado(linhas(), 'time').length === 2), 'o arquivo salvo, na mesma pasta do HTML, abre o exercício como estava');
   await cE.close();
+
+  // mesmo nome e mesmo responsável: o rótulo continua único (entra o arquivo), e o resumo executivo não junta os times
+  await p10.evaluate(() => { db.timeResp = { [db.pedidos[0].timeId]: 'Paula Ramos', [db.pedidos[1].timeId]: 'Paula Ramos' }; salvar(); });
+  const rot = await p10.evaluate(() => [...new Set(linhas().map(r => r.time))]);
+  const apU = await p10.evaluate(() => montarApresentacao());
+  ok(rot.length === 2 && rot.every(n => apU.includes(n.replace(/&/g, '&amp;'))), 'mesmo nome e mesmo responsável: cada time segue com rótulo próprio, também no resumo executivo');
+
+  console.log('Decidir: OPEX/CAPEX e prioridade do time ajustáveis na linha; mais números na Visão geral');
+  await p10.click('.nv[data-v="revisao"]'); await p10.selectOption('#rAgr', 'time');
+  const kT1 = await p10.evaluate(() => linhas().find(r => r.l.id === 'T1').key);
+  ok(await p10.$eval(`[data-cls="${kT1}"]`, s => s.value) === 'Prioridade 1' && await p10.$eval(`[data-nat="${kT1}"]`, s => s.value) === 'OPEX', 'a linha mostra o OPEX/CAPEX e a prioridade que o time marcou');
+  const capA = await p10.evaluate(() => totais().capexB);
+  await p10.selectOption(`[data-nat="${kT1}"]`, 'CAPEX'); await p10.waitForTimeout(150);
+  await p10.selectOption(`[data-cls="${kT1}"]`, 'Prioridade 3'); await p10.waitForTimeout(150);
+  const rT1 = await p10.evaluate(k => { const r = linhas().find(x => x.key === k); return { nat: r.nat, natOrig: r.natOrig, pt: r.pt, cls: r.cls, clsOrig: r.clsOrig, B: efetivo(r), capex: totais().capexB }; }, kT1);
+  ok(rT1.nat === 'CAPEX' && rT1.natOrig === 'OPEX' && rT1.pt === 3 && rT1.clsOrig === 'Prioridade 1' && rT1.capex === capA + rT1.B, 'trocar OPEX/CAPEX e a prioridade vale para os totais, guardando o que o time marcou');
+  const rowT1 = await p10.textContent(`tr[data-row="${kT1}"]`);
+  ok(/time: OPEX/.test(rowT1) && /time: Prioridade 1/.test(rowT1), 'a linha mostra o que o time tinha marcado');
+  const exC = await p10.evaluate(k => { const s = montarSaida(); for (const p of s.pedidos) for (const l of p.conteudo.rows || []) if (l.id === 'T1') return l._revisao; }, kT1);
+  ok(exC.natureza === 'CAPEX' && exC.classificacao === 'Prioridade 3', 'Remessa: a troca sai em _revisao.natureza e _revisao.classificacao');
+  const arqC = path.join(os.tmpdir(), 'revisao-classe.json'); fs.writeFileSync(arqC, await p10.evaluate(() => JSON.stringify(montarSaida())));
+  const vC = spawnSync(process.execPath, [path.join(RAIZ, 'contratos', 'validar.js'), 'conteudo', arqC], { encoding: 'utf8' });
+  ok(vC.status === 0, 'a base com OPEX/CAPEX e prioridade trocados passa no validador' + (vC.status ? '\n' + vC.stdout : ''));
+  const fT1 = await p10.evaluate(() => montarFinancas().rows.find(r => r.id === 'T1'));
+  ok(fT1.tipo === 'Prioridade 3', 'modelo de finanças: a prioridade revisada sai no tipo');
+  await p10.selectOption(`[data-cls="${kT1}"]`, 'Comprometido'); await p10.waitForTimeout(150);
+  ok(await p10.evaluate(k => linhas().find(x => x.key === k).obrig, kT1), 'marcar Comprometido faz a linha contar como compromisso');
+  await p10.selectOption(`[data-cls="${kT1}"]`, 'Prioridade 1'); await p10.waitForTimeout(150);
+  ok(await p10.evaluate(k => !db.dec[k].cls, kT1), 'voltar ao que o time marcou desfaz a troca');
+  await p10.click('.nv[data-v="painel"]');
+  const pn = await p10.textContent('main');
+  ok(/Mais números da rodada/.test(pn) && /Cortado na revisão/.test(pn) && /Em compromissos/.test(pn) && /CAPEX no revisado/.test(pn) && /Valor médio por linha/.test(pn) && /Reclassificadas na revisão/.test(pn), 'Visão geral: mais números (cortado, compromissos, CAPEX, espera, média, reclassificadas)');
 
   console.log('Arquivo de dados na mesma pasta (revisao-orcamento-dados.js)');
   const HTML = fs.readFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'));

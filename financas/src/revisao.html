@@ -120,6 +120,8 @@ body.arrastando::after{content:'Solte os arquivos para importar';position:fixed;
 .prox{display:flex;align-items:center;gap:16px;margin:24px 0 8px;padding:16px 20px;border:1px solid var(--bv-line);background:var(--bv-soft);border-radius:16px}
 .prox-d{flex:1;text-align:right;display:flex;flex-direction:column}.prox-d span{font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.prox-d b{font-family:var(--title);font-size:15px}.prox-d small{color:var(--muted);font-size:12px}
 .objsel{font-size:11.5px;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:1px 6px;color:var(--muted);max-width:190px}
+.clsc{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.selr{font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 6px;color:var(--ink)}.selr.mud{border-color:var(--bv-mid);background:var(--bv-soft);font-weight:600}.selr:focus{outline:none;border-color:var(--bv)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px}.kpi .k{font-size:11.5px;color:var(--muted);font-weight:600}.kpi .v{font-size:19px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}.kpi .s{font-size:12px;color:var(--muted);margin-top:2px}.kpi.late .v{color:var(--late)}.kpi.ok .v{color:var(--ok)}@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .objsel.sem{border-style:dashed}.objsel:focus{outline:none;border-color:var(--bv)}
 .obj-l{display:grid;grid-template-columns:14px minmax(0,1fr) 130px 120px 30px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .obj-l .cor{width:12px;height:12px;border-radius:4px}
@@ -146,7 +148,7 @@ body.arrastando::after{content:'Solte os arquivos para importar';position:fixed;
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.8.0';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.9.0';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 // Arquivo de dados ao lado do HTML, lido sozinho ao abrir (ADR-0046, item 9), e a pasta onde ele é gravado.
@@ -218,8 +220,12 @@ function descontinuadasPorTime(ls) {
 const respOrigTime = p => p.ehPlano ? '' : p.formato === 'financas' ? finLider(p.conteudo) : p.conteudo.origem?.responsavel || '';
 // Nome do time nas telas: único por timeId. Dois times com o mesmo nome (ex.: o mesmo líder) aparecem com o responsável.
 function rotuloTime(p) {
-  const dup = db.pedidos.some(x => x !== p && x.timeId !== p.timeId && String(x.time).trim().toLowerCase() === String(p.time).trim().toLowerCase());
-  return dup ? `${p.time} · ${respDoTime(p) || p.arquivo}` : p.time;
+  const nm = x => String(x.time).trim().toLowerCase(), outros = db.pedidos.filter(x => x !== p && x.timeId !== p.timeId);
+  if (!outros.some(x => nm(x) === nm(p))) return p.time;
+  // mesmo nome: entra o responsável; se ainda empatar, o arquivo; por fim, a ordem de importação
+  const cand = [`${p.time} · ${respDoTime(p)}`, `${p.time} · ${p.arquivo}`], base = x => [`${x.time} · ${respDoTime(x)}`, `${x.time} · ${x.arquivo}`];
+  for (let k = 0; k < cand.length; k++) if ((k || respDoTime(p)) && !outros.some(x => nm(x) === nm(p) && base(x)[k].toLowerCase() === cand[k].toLowerCase())) return cand[k];
+  return `${p.time} (${db.pedidos.indexOf(p) + 1})`;
 }
 const respDoTime = p => (db.timeResp || {})[p.timeId] ?? respOrigTime(p);
 // Nome do time como veio no arquivo (p.time pode ter sido renomeado no Preparar; db.timeNome guarda a troca por timeId)
@@ -262,6 +268,11 @@ function linhas() {
         : { grpOrig: String(l.grupoOrcamento ?? '').trim(), respOrig: String(l.responsavel ?? '').trim(), desc: l.descricao, cat: (l.categoria || 'Sem categoria').trim(), nat: natureza(l.natureza), tipo: l.tipo || '', ant: l.valorAnoAnterior != null ? cent(l.valorAnoAnterior) : null, pt: prioNum(l.prioridadeTime), just: (l.justificativa || '').trim(), ini: l.iniciativa || '', forn: l.fornecedor || '', cc: l.centroCusto || '', obrig: !!l.obrigatorio };
       if (!p.ehPlano && !l.natureza) avisos.push('natureza assumida como OPEX');
       const d = db.dec[key] || (db.dec[key] = { B: A, on: true, st: '', pr: 0, com: '', tocado: false });
+      // O que o time marcou fica em natOrig/clsOrig; quem revisa pode trocar OPEX/CAPEX (d.nat) e a prioridade (d.cls)
+      r.natOrig = r.nat; r.clsOrig = regua(r);
+      if (d.nat === 'OPEX' || d.nat === 'CAPEX') r.nat = d.nat;
+      if (d.cls) { r.obrig = d.cls === 'Comprometido'; const m = /^Prioridade (\d+)$/.exec(d.cls); r.pt = m ? +m[1] : 99; }
+      r.cls = regua(r);
       if (d.obj === undefined) d.obj = objPorNome(!p.ehPlano && l.objetivoEstrategico);
       const grpOrig = r.grpOrig || '', ed = grpOrig ? (db.grupoEd || {})[grpOrig] : null;
       out.push({ key, i, p, l, time: rotuloTime(p), timeId: p.timeId, A, avisos, d, ...r, grpOrig, grp: ed?.nome || grpOrig, resp: (ed?.resp ?? '') || r.respOrig || '', respTime: respDoTime(p), extras: p.ehPlano ? [] : extrasDe(l, LINHA_OK) });
@@ -576,6 +587,7 @@ async function importarArquivos(files) {
   const ok = res.filter(r => r.ped);
   // Nome dado a um arquivo numa importação anterior volta preenchido (o mesmo arquivo reimportado cai no mesmo time)
   for (const { ped } of ok) { const m = (db.nomesImport || {})[ped.arquivo]; if (m?.time && m.time !== ped.time) nomearPedido(ped, m.time); }
+  separarArquivosDeFinancas(ok.map(r => r.ped));
   const nomes = await relatorioImportacao(res);
   if (!nomes) return;
   ok.forEach(({ ped }, k) => { const n = nomes[k]; if (n) nomearPedido(ped, n.time); });
@@ -621,6 +633,35 @@ function separarPorResponsavel(peds, nomes) {
     ks.forEach(k => { const p = peds[k], r = respDe(p, k); if (!r || (ja && r === respDoTime(ja).trim() && ks.length === 1)) return; nomearPedido(p, `${p.time} · ${r}`); });
   }
 }
+// Modelo de finanças: o nome padrão do time é o líder, igual em todos os arquivos dele, e os ids (T1, T2…) se repetem
+// de um time para outro. Por isso dois arquivos diferentes nunca caem no mesmo time sozinhos: o que colidiria com
+// outro arquivo da importação, ou com um time de outro arquivo já na revisão, já chega com nome próprio
+// ("Líder · responsável mais frequente nas linhas", ou "Líder · nome do arquivo"). Juntar continua possível,
+// dando o mesmo nome na janela de importação. O mesmo arquivo importado de novo atualiza o seu time.
+function respPredominante(p) {
+  const c = new Map(); for (const r of p.conteudo.rows || []) if (r && finTemConteudo(r) && r.resp) c.set(String(r.resp).trim(), (c.get(String(r.resp).trim()) || 0) + 1);
+  return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+}
+function separarArquivosDeFinancas(peds) {
+  const livres = peds.filter(p => p.formato === 'financas' && !(db.nomesImport || {})[p.arquivo]);
+  const usados = new Set([...db.pedidos.map(p => p.timeId), ...peds.filter(p => !livres.includes(p)).map(p => p.timeId)]);
+  const porId = new Map(); for (const p of livres) { if (!porId.has(p.timeId)) porId.set(p.timeId, []); porId.get(p.timeId).push(p); }
+  const renomear = [];
+  for (const [id, ps] of porId) {
+    const ja = db.pedidos.find(x => x.timeId === id);
+    if (ps.length > 1) renomear.push(...ps.filter(p => !(ja && ja.arquivo === p.arquivo)));
+    else if (ja && ja.arquivo !== ps[0].arquivo) renomear.push(ps[0]);
+    else usados.add(id);
+  }
+  for (const p of livres) if (!renomear.includes(p)) usados.add(p.timeId);
+  for (const p of renomear) {
+    const base = p.timeOrig || p.time, rp = respPredominante(p), arq = String(p.arquivo).replace(/\.json$/i, '');
+    const livre = n => !usados.has(slugify(n)) && !renomear.some(q => q !== p && q.time === n);
+    let nome = [rp && rp !== base ? `${base} · ${rp}` : '', `${base} · ${arq}`].find(n => n && livre(n));
+    for (let k = 2; !nome; k++) if (livre(`${base} (${k})`)) nome = `${base} (${k})`;
+    nomearPedido(p, nome); usados.add(p.timeId);
+  }
+}
 // Dá a um pedido o nome de time escolhido na importação. O timeId sai do nome: nomes diferentes = times separados.
 function nomearPedido(ped, nome) {
   if (ped.timeOrig == null) { ped.timeOrig = ped.time; ped.timeIdOrig = ped.timeId; }
@@ -635,14 +676,14 @@ function relatorioImportacao(res) {
   const html = res.map(({ rel, ped }) => { if (ped) k++; return `<div class="rel">
     <div class="row"><b>${esc(ped ? ped.timeOrig || ped.time : rel.time || rel.arquivo)}</b><span class="code faint">${esc(rel.arquivo)}</span><span class="grow"></span>
       ${ped ? `<span class="chip ok" data-st="${k}">Importar</span>` : '<span class="chip late">Não importado</span>'}</div>
-    ${ped ? `<div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap"><label class="small muted" style="display:flex;flex-direction:column;gap:3px">Time<input class="sin" data-nt="${k}" value="${esc(ped.time)}" maxlength="80" style="min-width:220px;font-weight:600"></label><label class="small muted" style="display:flex;flex-direction:column;gap:3px">Responsável<input class="sin" data-nr="${k}" value="${esc((db.nomesImport || {})[ped.arquivo]?.resp ?? (db.timeResp || {})[ped.timeId] ?? respOrigTime(ped))}" maxlength="80" style="min-width:200px"></label><span class="small" data-dj="${k}" style="align-self:flex-end;padding-bottom:6px"></span></div>` : ''}
+    ${ped ? `<div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap"><label class="small muted" style="display:flex;flex-direction:column;gap:3px">Time<input class="sin" data-nt="${k}" value="${esc(ped.time)}" maxlength="80" style="min-width:220px;font-weight:600"></label><label class="small muted" style="display:flex;flex-direction:column;gap:3px">Responsável<input class="sin" data-nr="${k}" value="${esc((db.nomesImport || {})[ped.arquivo]?.resp ?? (db.pedidos.some(p => p.timeId === ped.timeId && p.arquivo === ped.arquivo) ? (db.timeResp || {})[ped.timeId] : null) ?? respOrigTime(ped))}" maxlength="80" style="min-width:200px"></label><span class="small" data-dj="${k}" style="align-self:flex-end;padding-bottom:6px"></span></div>` : ''}
     ${ped ? `<div class="small muted" style="margin-top:4px"><span class="chip">${rel.modelo === 'financas' ? 'Modelo de finanças' : rel.ehPlano ? 'Plano do time' : 'Dicionário da Remessa'}</span> ${rel.linhas} linha${rel.linhas === 1 ? '' : 's'} · ${fm(rel.total)} pedidos${rel.ehPlano ? ' · lido do plano.json do time (orçado do ano)' : ''}${rel.vazias ? ` · ${rel.vazias} linha${rel.vazias === 1 ? "" : "s"} vazia${rel.vazias === 1 ? "" : "s"} do modelo guardada${rel.vazias === 1 ? "" : "s"} (voltam no exportado)` : ''}${ped.juntou ? ' · juntado ao arquivo anterior do mesmo líder, pelo id da linha' : ''}${ped.substituiu ? ' · as decisões já tomadas nas linhas de mesmo id foram mantidas' : ''}</div>` : ''}
     ${rel.erros.length ? `<ul class="latec">${rel.erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
     ${rel.avisos.length ? `<details style="margin-top:6px"><summary class="small">${rel.avisos.length} aviso${rel.avisos.length === 1 ? '' : 's'}</summary><ul class="small muted">${rel.avisos.map(e => `<li>${esc(e)}</li>`).join('')}</ul></details>` : ''}
     ${rel.extras.size ? `<div class="small" style="margin-top:6px"><span class="muted">Campos não interpretados, preservados no exportado:</span> ${[...rel.extras].map(k => `<span class="chip code">${esc(k)}</span>`).join(' ')}</div>` : ''}
   </div>`; }).join('');
   const peds = res.filter(r => r.ped).map(r => r.ped);
-  const resp = perguntar('Importação dos pedidos', `<p class="small muted" style="margin:0">Confira o que foi lido e o <b>nome de cada time</b>. Arquivos com o mesmo nome de time são juntados (finanças do mesmo líder, pelo id da linha) ou atualizam o time que já está na revisão: para mantê-los separados, dê nomes diferentes agora. Campos com nome fora do dicionário não são usados nas telas, mas voltam idênticos no arquivo exportado.</p>${html}`, peds.length ? [['no', 'Não importar'], ['ok', 'Importar', 'pri']] : [['ok', 'Fechar', 'pri']], 'wide');
+  const resp = perguntar('Importação dos pedidos', `<p class="small muted" style="margin:0">Confira o que foi lido e o <b>nome de cada time</b>. Cada arquivo entra como um time: arquivos de finanças do mesmo líder já chegam com nomes diferentes. Só juntam (pelo id da linha) ou atualizam um time que já está na revisão se você der o mesmo nome a eles. Campos com nome fora do dicionário não são usados nas telas, mas voltam idênticos no arquivo exportado.</p>${html}`, peds.length ? [['no', 'Não importar'], ['ok', 'Importar', 'pri']] : [['ok', 'Fechar', 'pri']], 'wide');
   if (!peds.length) return resp.then(() => null);
   // Mostra, enquanto a pessoa digita, quais arquivos vão para o mesmo time
   const d = $('#dlg'), vals = () => peds.map((p, i) => ({ time: clamp(($(`[data-nt="${i}"]`, d)?.value || '').trim(), 80) || p.timeOrig || p.time, resp: clamp(($(`[data-nr="${i}"]`, d)?.value || '').trim(), 80) }));
@@ -693,6 +734,8 @@ const clone = o => JSON.parse(JSON.stringify(o));
 // ou o modelo de finanças ({ v: 1, rows }), com os valores revisados nos meses, para voltar à planilha de finanças.
 const formatoSaida = () => db.formatoSaida || (db.pedidos.length && db.pedidos.every(p => p.formato === 'financas') ? 'financas' : 'remessa');
 const extJson = () => formatoSaida() === 'financas' ? '-modelo-financas.json' : '.json';
+// OPEX/CAPEX e prioridade trocados na revisão (o original continua no pedido do time)
+const mudouClasse = r => ({ ...(r.nat !== r.natOrig ? { natureza: r.nat } : {}), ...(r.cls !== r.clsOrig ? { classificacao: r.cls === 'Sem classificação' ? null : r.cls } : {}) });
 const saidaJson = (soTime, fmt = formatoSaida()) => fmt === 'financas' ? finJson(montarFinancas(soTime)) : JSON.stringify(montarSaida(soTime), null, 1);
 function montarFinancas(soTime) {
   const porKey = new Map(linhas().map(r => [r.key, r])), ano = db.exercicio, rows = [];
@@ -702,12 +745,13 @@ function montarFinancas(soTime) {
       const r = porKey.get(chave[i]);
       if (p.formato === 'financas') {
         const c = clone(l0); delete c._revisao; { const rt = (db.timeResp || {})[p.timeId], ro = respOrigTime(p); if (rt != null && rt !== ro && c.lider === ro) c.lider = rt; }
-        if (r) { const B = efetivo(r); if (B !== r.A) c.m = finMeses(linhaDeFinancas(l0, ano), ano, reais(B)); if (r.grp && r.grp !== r.grpOrig) c.grupo = r.grp; if ((db.grupoEd || {})[r.grpOrig] && r.resp && r.resp !== r.respOrig) c.resp = r.resp; }
+        if (r) { const B = efetivo(r); if (B !== r.A) c.m = finMeses(linhaDeFinancas(l0, ano), ano, reais(B)); if (r.grp && r.grp !== r.grpOrig) c.grupo = r.grp; if ((db.grupoEd || {})[r.grpOrig] && r.resp && r.resp !== r.respOrig) c.resp = r.resp; if (r.cls !== r.clsOrig) c.tipo = r.cls === 'Sem classificação' ? '' : r.cls; }
         rows.push(c); return;
       }
       if (!r) return;
       const base = p.ehPlano ? { id: l0.id, descricao: r.desc, categoria: r.cat, fornecedor: r.forn, iniciativa: r.ini } : { ...r.l };
       if (r.grp) base.grupoOrcamento = r.grp; if (r.resp) base.responsavel = r.resp;
+      if (r.cls !== r.clsOrig) { base.obrigatorio = r.obrig; if (r.pt < 99) base.prioridadeTime = r.pt; else delete base.prioridadeTime; }
       rows.push(linhaParaFinancas(base, { ano, origem: { responsavel: r.respTime }, chave: r.key, total: reais(efetivo(r)) }));
     });
   }
@@ -733,12 +777,12 @@ function montarSaida(soTime) {
       const c = clone(p.conteudo), ls2 = linhasOriginais({ ...p, conteudo: c }), chave = chaves(p, ls2);
       ls2.forEach((l, i) => {
         const id = l.id != null ? String(l.id) : `#${i + 1}`, r = porKey.get(chave[i]); if (!r) return;
-        if (p.formato === 'financas') { const B = efetivo(r); l._revisao = { decisao: DEC_SAIDA[situacao(r)], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, ...(r.d.desp ? { despriorizado: true } : {}), comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
+        if (p.formato === 'financas') { const B = efetivo(r); l._revisao = { ...mudouClasse(r), decisao: DEC_SAIDA[situacao(r)], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, ...(r.d.desp ? { despriorizado: true } : {}), comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
           ...(r.grp !== r.grpOrig ? { grupoOrcamento: r.grp } : {}), ...((db.grupoEd || {})[r.grpOrig] && r.resp !== r.respOrig ? { responsavel: r.resp } : {}), ...(temFinal() ? { valorFinal: reais(valFinal(r)) } : {}), ...(situacao(r) === 'pendente' ? { semDecisaoExplicita: true } : {}), ...(r.avisos.length ? { avisos: r.avisos } : {}),
           ...(B !== r.A ? { mesesRevisados: Object.fromEntries(finMeses(linhaDeFinancas(l, db.exercicio), db.exercicio, reais(B)).map((v, j) => [mesesDoAno(db.exercicio)[j], v ?? 0])) } : {}) }; return; }
         const st = situacao(r), B = efetivo(r);
         const mudouGrp = r.grpOrig && r.grp !== r.grpOrig, mudouResp = r.grpOrig && (db.grupoEd || {})[r.grpOrig] && r.resp !== r.respOrig;
-        l._revisao = { ...(mudouGrp ? { grupoOrcamento: r.grp } : {}), ...(mudouResp ? { responsavel: r.resp } : {}), decisao: DEC_SAIDA[st], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, ...(r.d.desp ? { despriorizado: true } : {}), comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
+        l._revisao = { ...mudouClasse(r), ...(mudouGrp ? { grupoOrcamento: r.grp } : {}), ...(mudouResp ? { responsavel: r.resp } : {}), decisao: DEC_SAIDA[st], valorRevisado: reais(B), diferenca: reais(B - r.A), prioridade: prio.get(r.key) || null, ...(r.d.desp ? { despriorizado: true } : {}), comentario: r.d.com || '', objetivo: r.d.obj ? nomeObj(r.d.obj) : null,
           ...(temFinal() ? { valorFinal: reais(valFinal(r)) } : {}), ...(st === 'pendente' ? { semDecisaoExplicita: true } : {}), ...(l.id == null ? { idGerado: id } : {}), ...(r.avisos.length ? { avisos: r.avisos } : {}) };
         if (!p.ehPlano && l.meses && r.A) { const f = B / r.A; l._revisao.mesesRevisados = Object.fromEntries(Object.entries(l.meses).map(([m, v]) => [m, Math.round((cent(v) || 0) * f) / 100])); }
       });
@@ -1174,6 +1218,30 @@ function leiturasExtras(ls) {
   }
   return cards.length ? `<div class="ex-c">${cards.join('')}</div>` : '';
 }
+// Visão geral: mais números da rodada, em blocos pequenos. Só entram os que têm dado.
+function maisNumeros(ls, t) {
+  const ks = [], pct = (v, d) => d ? Math.round(v / d * 100) + '%' : '—', ano0 = db.exercicio - 1;
+  const corte = t.A - t.B, aj = ls.filter(r => situacao(r) === 'ajustado'), rep = ls.filter(r => situacao(r) === 'cortado' && r.A > 0);
+  ks.push({ k: 'Cortado na revisão', v: fc(Math.max(0, corte)), s: `${pct(Math.max(0, corte), t.A)} do pedido · ${rep.length} reprovada${rep.length === 1 ? '' : 's'}, ${aj.length} ajustada${aj.length === 1 ? '' : 's'}`, c: corte > 0 ? 'ok' : '' });
+  const pt = partidaTotal();
+  if (pt) ks.push({ k: `Revisado ${db.exercicio} x orçado ${ano0}`, v: varAnt(t.B, pt).replace(/ sobre.*/, ''), s: `${fc(t.B)} contra ${fc(pt)} · pedido ${varAnt(t.A, pt).replace(/ sobre.*/, '')}`, c: t.B > pt ? 'late' : 'ok' });
+  const ex = ls.filter(r => r.ant > 0 && r.A > 0), exAnt = ex.reduce((s, r) => s + r.ant, 0), exB = ex.reduce((s, r) => s + efetivo(r), 0);
+  if (exAnt) ks.push({ k: `Mesmas despesas de ${ano0}`, v: varAnt(exB, exAnt).replace(/ sobre.*/, ''), s: `${ex.length} linha${ex.length === 1 ? '' : 's'} que já existiam: ${fc(exB)} contra ${fc(exAnt)}`, c: exB > exAnt ? 'late' : 'ok' });
+  const comp = ls.filter(r => r.obrig).reduce((s, r) => s + efetivo(r), 0);
+  ks.push({ k: 'Em compromissos', v: pct(comp, t.B), s: `${fc(comp)} do revisado já assumido (Comprometido)` });
+  ks.push({ k: 'CAPEX no revisado', v: pct(t.capexB, t.B), s: `${fc(t.capexB)} CAPEX · ${fc(t.opexB)} OPEX` });
+  const desp = ls.filter(r => r.d.desp), fora = t.espera + desp.reduce((s, r) => s + valorDesp(r), 0);
+  ks.push({ k: 'Em espera ou despriorizado', v: fc(fora), s: `${ls.filter(r => r.d.st === 'espera' && r.d.on).length} em espera · ${desp.length} despriorizada${desp.length === 1 ? '' : 's'}, fora do revisado` });
+  const tms = agrupado(ls, 'time').sort((a, b) => b.B - a.B), top3 = tms.slice(0, 3).reduce((s, g) => s + g.B, 0);
+  if (tms.length > 3) ks.push({ k: 'Concentração nos 3 maiores times', v: pct(top3, t.B), s: tms.slice(0, 3).map(g => esc(g.nome)).join(', ') });
+  const cv = ls.filter(r => efetivo(r) > 0);
+  ks.push({ k: 'Valor médio por linha', v: cv.length ? fc(Math.round(t.B / cv.length)) : '—', s: `${cv.length} linha${cv.length === 1 ? '' : 's'} com valor no revisado` });
+  const sobe = tms.filter(g => { const p = partidaTime(g.ls[0].p); return p && g.B > p; });
+  if (pt) ks.push({ k: `Times acima de ${ano0}`, v: `${sobe.length} de ${tms.length}`, s: sobe.length ? sobe.slice(0, 3).map(g => esc(g.nome)).join(', ') + (sobe.length > 3 ? '…' : '') : 'nenhum time cresce no revisado', c: sobe.length ? 'late' : 'ok' });
+  const mudNat = ls.filter(r => r.nat !== r.natOrig).length, mudCls = ls.filter(r => r.cls !== r.clsOrig).length;
+  if (mudNat || mudCls) ks.push({ k: 'Reclassificadas na revisão', v: String(mudNat + mudCls), s: `${mudNat} em OPEX/CAPEX · ${mudCls} em prioridade` });
+  return `<p class="lbl" style="margin:2px 0 8px">Mais números da rodada</p><div class="kpis">${ks.map(x => `<div class="kpi ${x.c || ''}"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="s">${x.s}</div></div>`).join('')}</div>`;
+}
 function pares(itens) {
   const max = Math.max(1, ...itens.map(x => Math.max(x.A, x.B, x.ref || 0))), pc = v => (v / max * 100).toFixed(2) + '%';
   return `<div class="pb">${itens.map(x => `<div class="nm" title="${esc(x.nome)}">${x.rot || esc(x.nome)}</div><div class="tr" title="Solicitado ${fm(x.A)} · revisado ${fm(x.B)}"><div class="a" style="width:${pc(x.A)}"></div><div class="b" style="width:${pc(x.B)}${x.cor ? ';background:' + x.cor : ''}"></div>${x.ref ? `<em style="left:${pc(x.ref)}" title="Meta ${fm(x.ref)}"></em>` : ''}</div><div class="vl"><b>${fc(x.B)}</b><small>de ${fc(x.A)} · ${x.A === x.B ? 'igual' : pctTxtD(x.B, x.A)}</small></div>`).join('')}</div>
@@ -1252,6 +1320,7 @@ function vPainel(el, ls) {
       ${cardLeitura({ k: 'Linhas decididas', v: `${t.decididas}<span class="faint" style="font-size:15px"> / ${t.n}</span>`, pct: t.n ? t.decididas / t.n : 0, s: t.decididas === t.n ? 'Todas decididas' : `${t.n - t.decididas} a decidir` })}
       ${cardLeitura({ k: 'Novo x recorrente', v: t.A ? Math.round(t.novoA / t.A * 100) + '% novo' : '—', pct: t.A ? t.novoA / t.A : 0, s: `Gasto novo: <b>${fc(t.novoB)}</b> de ${fc(t.novoA)} pedidos` })}
     </div>
+    ${maisNumeros(ls, t)}
     <div class="g21">
       <div class="card"><p class="lbl">O que fazer agora</p>${acoes.map(([ic, c, b, s, btn]) => `<div class="acao"><div class="ic ${c}">${ic}</div><div><b>${b}</b><span>${s}</span></div><div class="row" style="flex-wrap:nowrap">${btn}</div></div>`).join('') || '<div class="empty">Tudo em ordem.</div>'}</div>
       <div class="card"><p class="lbl">OPEX e CAPEX</p>${meter('OPEX', t.opexA, t.opexB, db.teto.opex)}${meter('CAPEX', t.capexA, t.capexB, db.teto.capex)}
@@ -1294,12 +1363,11 @@ function colunasDisponiveis(ls) {
     ...(db.objetivos?.length ? [{ id: 'objetivo', nome: 'Objetivo estratégico', pad: true, cel: r => selObj(r) }] : []),
     ...(ls.some(r => r.grp) ? [{ id: 'grupo', nome: 'Grupo de orçamento', pad: true, cel: r => r.grp ? esc(r.grp) : '<span class="faint">—</span>' }] : []),
     { id: 'categoria', nome: 'Categoria', cel: r => `<span class="muted">${esc(r.cat)}</span>` },
-    { id: 'natureza', nome: 'OPEX/CAPEX', pad: true, cel: r => `<span class="muted">${r.nat}</span>` },
+    { id: 'natureza', nome: 'OPEX/CAPEX · prioridade', pad: true, cel: r => `<div class="clsc">${selNat(r)}${selCls(r)}</div>` },
     { id: 'tipo', nome: 'Novo ou recorrente', cel: r => esc(r.tipo) },
     { id: 'fornecedor', nome: 'Fornecedor', cel: r => esc(r.forn) },
     { id: 'iniciativa', nome: 'Iniciativa', cel: r => r.ini ? `<span class="code">${esc(r.ini)}</span>` : '' },
     { id: 'cc', nome: 'Centro de custo', cel: r => esc(r.cc) },
-    { id: 'prio', nome: 'Prioridade do time', n: true, cel: r => r.pt === 99 ? '' : r.pt + 'º' },
     { id: 'just', nome: 'Justificativa do time', cel: r => r.just ? `<span class="trunc" title="${esc(r.just)}">${esc(r.just)}</span>` : '<span class="faint">—</span>' },
     { id: 'ano', nome: 'Ano anterior', n: true, depoisDeA: true, cel: r => r.ant ? `${fc(r.ant)}<div class="small ${pctD(r.A, r.ant) > 20 ? 'latec' : 'faint'}">${pctTxtD(r.A, r.ant)}</div>` : '<span class="faint">—</span>' },
     { id: 'rapido', nome: 'Ajuste rápido (−10% / +10%)', fim: true, cel: r => r.d.on && r.d.st !== 'espera' ? `<span class="qb"><button data-q="-10" data-k="${esc(r.key)}" title="Reduzir 10%">−10%</button><button data-q="10" data-k="${esc(r.key)}" title="Aumentar 10%">+10%</button></span>` : '' },
@@ -1309,6 +1377,7 @@ function colunasDisponiveis(ls) {
   return [...base, ...ex];
 }
 function colunasVisiveis(cols) {
+  if (db.colunas && !db.colunas19) { db.colunas = [...new Set([...db.colunas, 'natureza'])]; db.colunas19 = true; }
   const lig = db.colunas || cols.filter(c => c.pad).map(c => c.id);
   return cols.filter(c => lig.includes(c.id) && !(c.id === 'time' && agrupar === 'time') && !(c.id === 'objetivo' && agrupar === 'objetivo') && !(c.id === 'grupo' && agrupar === 'grupo'));
 }
@@ -1403,12 +1472,26 @@ function vRevisao(el, ls) {
   $$('[data-com]', el).forEach(x => { x.onchange = () => { const r = porKey.get(x.dataset.com); mudar(() => { r.d.com = clamp(x.value.trim(), 400); }, { rend: false }); }; x.onkeydown = e => { if (e.key === 'Enter') x.blur(); }; });
   $$('[data-det]', el).forEach(x => x.onclick = () => detalhe(x.dataset.det));
   $$('[data-obj]', el).forEach(x => x.onchange = () => { const r = porKey.get(x.dataset.obj); mudar(() => { r.d.obj = x.value; }, { msg: `“${r.desc}” agora em ${nomeObj(x.value)}.` }); });
+  $$('[data-nat]', el).forEach(x => x.onchange = () => { const r = porKey.get(x.dataset.nat), v = x.value; mudar(() => { if (v === r.natOrig) delete r.d.nat; else r.d.nat = v; }, { msg: v === r.natOrig ? `“${r.desc}” voltou a ${v}, como o time marcou.` : `“${r.desc}” agora é ${v} (o time marcou ${r.natOrig}).` }); });
+  $$('[data-cls]', el).forEach(x => x.onchange = () => { const r = porKey.get(x.dataset.cls), v = x.value; mudar(() => { if (v === r.clsOrig) delete r.d.cls; else r.d.cls = v; }, { msg: v === r.clsOrig ? `“${r.desc}” voltou à prioridade do time.` : `“${r.desc}”: ${NOME_CLS(v)} (o time marcou ${NOME_CLS(r.clsOrig)}).` }); });
 }
 function interpretarB(txt, r) {
   const s = String(txt).trim().replace(/\s/g, '');
   const p = /^([+-]?\d+(?:[.,]\d+)?)%$/.exec(s);
   if (p) return Math.max(0, Math.round(r.A * (1 + parseFloat(p[1].replace(',', '.')) / 100) / 100) * 100);
   const v = parseValor(txt); return v == null || v < 0 ? null : v;
+}
+// OPEX/CAPEX e prioridade (Comprometido · Prioridade 1 a 3) na linha: vem o que o time marcou; trocar fica salvo
+// na decisão e sai no exportado. Embaixo, o que o time tinha marcado, quando mudou.
+const CLASSES = ['Comprometido', 'Prioridade 1', 'Prioridade 2', 'Prioridade 3', 'Sem classificação'];
+const NOME_CLS = c => c === 'Comprometido' ? 'Comprometido' : c === 'Sem classificação' ? 'Sem prioridade' : c;
+function selNat(r) {
+  const m = r.nat !== r.natOrig;
+  return `<select class="selr ${m ? 'mud' : ''}" data-nat="${esc(r.key)}" aria-label="OPEX ou CAPEX de ${esc(r.desc)}">${['OPEX', 'CAPEX'].map(n => `<option ${n === r.nat ? 'selected' : ''}>${n}</option>`).join('')}</select>${m ? `<div class="small muted">time: ${r.natOrig}</div>` : ''}`;
+}
+function selCls(r) {
+  const m = r.cls !== r.clsOrig, ops = CLASSES.includes(r.clsOrig) ? CLASSES : [...CLASSES, r.clsOrig];
+  return `<select class="selr ${m ? 'mud' : ''}" data-cls="${esc(r.key)}" aria-label="Prioridade de ${esc(r.desc)}">${ops.map(n => `<option value="${esc(n)}" ${n === r.cls ? 'selected' : ''}>${esc(NOME_CLS(n))}</option>`).join('')}</select>${m ? `<div class="small muted">time: ${esc(NOME_CLS(r.clsOrig))}</div>` : ''}`;
 }
 function selObj(r) {
   return `<select class="objsel ${r.d.obj ? '' : 'sem'}" data-obj="${esc(r.key)}" title="Objetivo estratégico desta despesa" aria-label="Objetivo estratégico de ${esc(r.desc)}"${r.d.obj ? ` style="color:${corObj(r.d.obj)};border-color:${corObj(r.d.obj)}"` : ''}><option value="">sem objetivo</option>${db.objetivos.map(o => `<option value="${o.id}" ${o.id === r.d.obj ? 'selected' : ''}>◆ ${esc(o.nome)}</option>`).join('')}</select>`;

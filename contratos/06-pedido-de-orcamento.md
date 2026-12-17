@@ -1,6 +1,6 @@
 # 06 · Pedido de orçamento: dicionário do JSON de entrada e do exportado
 
-Formatos: `gestao-orcamento-pedido/1` (entrada) e `gestao-orcamento-revisao/1` (saída) · 15/12/2026 · ferramentas: Revisão de Orçamento 1.8 ([ADR-0046](../docs/adr/0046-revisao-de-orcamento.md)) e Pedido de Orçamento 1.2 ([ADR-0047](../docs/adr/0047-pedido-de-orcamento.md)) · grupos de orçamento e arquivo por time: [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)
+Formatos: `gestao-orcamento-pedido/1` (entrada) e `gestao-orcamento-revisao/1` (saída) · 15/12/2026 · ferramentas: Revisão de Orçamento 1.9 ([ADR-0046](../docs/adr/0046-revisao-de-orcamento.md)) e Pedido de Orçamento 1.2 ([ADR-0047](../docs/adr/0047-pedido-de-orcamento.md)) · grupos de orçamento e arquivo por time: [ADR-0048](../docs/adr/0048-grupo-de-orcamento-e-arquivo-por-time.md)
 
 Diferente dos outros contratos desta pasta, o pedido de orçamento **não passa pela pasta compartilhada nem é cifrado**: cada time (ou uma IA que faz o de-para do sistema de origem) entrega um JSON, e quem revisa importa na ferramenta. Schemas: [`schemas/gestao-orcamento-pedido-1.schema.json`](schemas/gestao-orcamento-pedido-1.schema.json) e [`schemas/gestao-orcamento-revisao-1.schema.json`](schemas/gestao-orcamento-revisao-1.schema.json). Confira um arquivo com `node contratos/validar.js conteudo pedido.json`.
 
@@ -110,6 +110,8 @@ Ver [`exemplos/orcamento/pedidos/`](exemplos/orcamento/pedidos/) (um arquivo por
 | `mesesRevisados` | Só quando a linha tinha `meses`: os meses revisados, proporcionais |
 | `diferenca` | `valorRevisado − valor` (negativo = corte) |
 | `prioridade` | Ordem da executiva (1 = primeira) |
+| `natureza` | Só quando quem revisa trocou OPEX/CAPEX da linha (Revisão 1.9): `OPEX` ou `CAPEX`. O `natureza` original continua na linha |
+| `classificacao` | Só quando quem revisa trocou a prioridade que o time marcou (Revisão 1.9): `Comprometido`, `Prioridade 1` a `Prioridade 3`, ou `null` para sem classificação. O original continua na linha (`obrigatorio`/`prioridadeTime`, ou `tipo` no modelo de finanças) |
 | `despriorizado` | `true` quando a executiva despriorizou a linha no passo Priorizar (fica abaixo da linha d'água, no fim da ordem). Desde a Revisão 1.7.1, a linha despriorizada tem `valorRevisado` zero e não entra no total revisado. Só aparece quando é verdadeiro |
 | `objetivo` | Objetivo estratégico em que a executiva deixou a despesa (pode ser diferente do `objetivoEstrategico` que veio) |
 | `semDecisaoExplicita` | `true` quando a linha seguiu pelo valor pedido sem a executiva decidir |
@@ -166,4 +168,5 @@ window.REVISAO_ORCAMENTO_DADOS = [ { "schema": "gestao-orcamento-pedido/1", "exe
 - 15/12/2026, Revisão de Orçamento 1.6: o nome do time pode ser dado na importação; quando muda, `origem.timeId` sai com o novo e o original em `pedidos[].origemOriginal.timeId`. Contrato sem mudança de versão.
 - 15/12/2026, Revisão de Orçamento 1.7: `_revisao.despriorizado` (aditivo, opcional).
 - 15/12/2026, Revisão de Orçamento 1.7.1: linha despriorizada sai do revisado (`valorRevisado: 0`).
+- 17/12/2026, contratos 1.9 (Revisão de Orçamento 1.9): `_revisao.natureza` e `_revisao.classificacao` (aditivos, opcionais); no modelo de finanças exportado, o `tipo` sai com a prioridade revisada.
 - 15/12/2026, Revisão de Orçamento 1.8: botão Salvar o exercício gera o `revisao-orcamento-dados.js` (mesmo formato de sempre); times de mesmo nome e responsáveis diferentes ficam separados. Contrato sem mudança.
