@@ -450,6 +450,121 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   const pn = await p10.textContent('main');
   ok(/Mais números da rodada/.test(pn) && /Cortado na revisão/.test(pn) && /Em compromissos/.test(pn) && /CAPEX no revisado/.test(pn) && /Valor médio por linha/.test(pn) && /Reclassificadas na revisão/.test(pn), 'Visão geral: mais números (cortado, compromissos, CAPEX, espera, média, reclassificadas)');
 
+  console.log('Planilha do líder: linhas sem valor de outros responsáveis não são descontinuadas deste time');
+  const p11 = await ctxB.newPage(); p11.on('pageerror', e => erros.push(e.message));
+  await p11.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await p11.goto(url);
+  const finL = { v: 1, rows: fin0.rows.map(r => r.resp === 'Luís Prado' ? r : { ...r, m: Array(12).fill(null) }) };
+  await p11.setInputFiles('#arqs', [{ name: 'luis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finL)) }]); await p11.waitForSelector('#dlg [data-r="ok"]');
+  ok(/5 linhas sem valor de outros responsáveis/.test(await p11.textContent('#dlg')), 'a importação avisa das linhas de outros responsáveis do mesmo líder');
+  await btn(p11, 'ok'); await p11.waitForSelector('nav.rail');
+  const l11 = await p11.evaluate(() => ({ n: linhas().length, desc: descontinuadasPorTime(linhas()).length, resp: [...new Set(linhas().map(r => r.resp))].join(), rows: montarFinancas().rows.length }));
+  ok(l11.n === 3 && l11.desc === 0 && l11.resp === 'Luís Prado' && l11.rows === 11, 'só as linhas do time entram; as dos outros não viram descontinuadas e voltam no exportado');
+  await p11.close();
+
+  console.log('Auditoria: toda despesa no time do arquivo de origem, em todas as visões');
+  {
+    // Planilha inteira do líder em cada arquivo: cada time preenche só as linhas do seu responsável; as dos outros vêm zeradas.
+    // Mesmos ids (T1, T2…) e mesmo líder em todos os arquivos. No time do Luís, T2 vem zerada: é descontinuada dele.
+    const zera = r => ({ ...r, m: Array(12).fill(null) });
+    const planilha = resp => ({ v: 1, rows: fin0.rows.map(r => r.resp === resp && !(resp === 'Luís Prado' && r.id === 'T2') ? r : zera(r)) });
+    const ARQS = { 'orcamento-luis.json': 'Luís Prado', 'orcamento-sofia.json': 'Sofia Mendes', 'orcamento-rui.json': 'Rui Teles' };
+    const buf = n => ({ name: n, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(planilha(ARQS[n]))) });
+    // Confere, numa página aberta, que cada despesa aparece só no time do arquivo de onde veio
+    const auditar = async (pg, cena) => {
+      await pg.waitForSelector('nav.rail');
+      const r = await pg.evaluate(arqs => {
+        const fal = [], esp = id => arqs[db.pedidos.find(p => p.timeId === id)?.arquivo];
+        const rot = new Map(db.pedidos.map(p => [p.timeId, rotuloTime(p)]));
+        const respDaDesc = new Map(); for (const p of db.pedidos) for (const x of p.conteudo.rows || []) if (x.desc) respDaDesc.set(x.desc, x.resp);
+        const certo = (desc, timeId) => respDaDesc.get(desc) === esp(timeId);
+        const ls = linhas();
+        if (new Set(rot.values()).size !== rot.size) fal.push('rótulos de time repetidos');
+        if (db.pedidos.length !== Object.keys(arqs).length) fal.push(`${db.pedidos.length} times para ${Object.keys(arqs).length} arquivos`);
+        for (const x of ls) if (!certo(x.desc, x.timeId) || x.time !== rot.get(x.timeId)) fal.push(`linhas: ${x.desc} em ${x.time}`);
+        for (const g of agrupado(ls, 'time')) for (const x of g.ls) if (x.timeId !== g.timeId || !certo(x.desc, g.timeId)) fal.push(`agrupado: ${x.desc} em ${g.nome}`);
+        for (const g of descontinuadasPorTime(ls)) for (const x of g.ls) if (!certo(x.desc, x.timeId) || g.nome !== rot.get(x.timeId)) fal.push(`descontinuada: ${x.desc} em ${g.nome}`);
+        const nDesc = descontinuadasPorTime(ls).reduce((s, g) => s + g.ls.length, 0); if (nDesc !== 1) fal.push(`${nDesc} descontinuadas (esperada 1: a T2 do Luís)`);
+        const timeDoRot = new Map([...rot].map(([id, n]) => [n, id]));
+        for (const fonte of ['revisado', 'final']) {
+          const html = montarApresentacao(fonte), dom = new DOMParser().parseFromString(html, 'text/html');
+          const D = JSON.parse(dom.getElementById('dados').textContent);
+          for (const x of D.l.concat(D.x || [])) if (!certo(x.d, timeDoRot.get(x.t))) fal.push(`resumo ${fonte}: ${x.d} em ${x.t}`);
+          // seção de descontinuadas do resumo: cada título de time e as despesas embaixo dele
+          const sec = [...dom.querySelectorAll('section')].find(s => /Despesas descontinuadas/.test(s.textContent));
+          for (const h of sec ? sec.querySelectorAll('h3') : []) { const nome = h.textContent.replace(/ · \d+.*$/, ''); for (const b of h.parentElement.querySelectorAll('li b')) if (!certo(b.getAttribute('title'), timeDoRot.get(nome))) fal.push(`resumo descontinuadas: ${b.title} em ${nome}`); }
+          if (!sec) fal.push(`resumo ${fonte}: sem a seção de descontinuadas`);
+        }
+        const s = montarSaida();
+        for (const p of s.pedidos) for (const x of p.conteudo.rows || []) if (x._revisao && x.resp !== esp(db.pedidos.find(q => q.arquivo === p.arquivo).timeId)) fal.push(`exportado: ${x.desc} em ${p.time}`);
+        for (const p of db.pedidos) {
+          const so = montarSaida(p.timeId); for (const q of so.pedidos) for (const x of q.conteudo.rows || []) if (x._revisao && x.resp !== esp(p.timeId)) fal.push(`arquivo do time ${p.time}: ${x.desc}`);
+          for (const x of montarFinancas(p.timeId).rows) if (finTotal(x) > 0 && x.resp !== esp(p.timeId)) fal.push(`finanças do time ${p.time}: ${x.desc}`);
+          for (const lin of montarCsv(p.timeId).split('\n').slice(1).filter(Boolean)) { const c = lin.split(';'); if (c[2] && c[2] !== rot.get(p.timeId)) fal.push(`CSV do time ${p.time}: ${c[7]} em ${c[2]}`); }
+        }
+        for (const lin of montarCsv().split('\n').slice(1).filter(Boolean)) { const c = lin.split(';'), id = timeDoRot.get(c[2]); if (!id || !certo(c[7], id)) fal.push(`CSV: ${c[7]} em ${c[2]}`); }
+        const dec = temFinal() ? decisaoFinalSaida(ls) : null; if (dec?.porTime) for (const t of dec.porTime) if (!rot.has(t.timeId)) fal.push(`decisão final: time ${t.time}`);
+        return fal;
+      }, ARQS);
+      // Telas: Decidir agrupado por time, Priorizar e Decisão final
+      await pg.click('.nv[data-v="revisao"]'); await pg.selectOption('#rAgr', 'time');
+      if (await pg.$('#rZero:checked')) await pg.click('#rZero');
+      const dec = await pg.evaluate(() => { const fal = []; let g = null; for (const tr of document.querySelectorAll('table.rv tbody tr')) { if (tr.classList.contains('gh')) { const n = tr.querySelector('[data-tg]')?.dataset.tg; if (n) g = db.pedidos.find(p => rotuloTime(p) === n)?.timeId; } else if (tr.dataset.row && !tr.dataset.row.startsWith(g + '|')) fal.push(`Decidir: ${tr.querySelector('b')?.textContent} no grupo errado`); } return fal; });
+      await pg.click('.nv[data-v="prioridades"]');
+      const pri = await pg.evaluate(() => { const fal = [], m = new Map(linhas().map(r => [r.desc, r])); for (const li of document.querySelectorAll('ol.pl li')) { const d = li.querySelector('b')?.textContent, sp = li.querySelector('.t span')?.textContent || ''; const r = m.get(d); if (r && !sp.startsWith(r.time)) fal.push(`Priorizar: ${d} mostra ${sp}`); } return fal; });
+      await pg.click('.nv[data-v="final"]');
+      const fin = await pg.textContent('main');
+      const finF = (await pg.evaluate(() => db.pedidos.map(rotuloTime))).filter(n => !fin.includes(n)).map(n => `Decisão final sem o time ${n}`);
+      const tudo = [...r, ...dec, ...pri, ...finF];
+      ok(!tudo.length, `${cena}: cada despesa só no time do seu arquivo (linhas, Decidir, Priorizar, A-B, descontinuadas, resumo, decisão final, exportados, CSV)` + (tudo.length ? '\n      ' + tudo.slice(0, 8).join('\n      ') : ''));
+    };
+    const nova = async () => { const pg = await ctxB.newPage(); pg.on('pageerror', e => erros.push('auditoria: ' + e.message)); await pg.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await pg.goto(url); return pg; };
+    const decidirAlgumas = pg => pg.evaluate(() => { const ls = linhas().filter(r => r.A > 0); ls[0].d.tocado = true; ls[0].d.B = Math.round(ls[0].A / 2); ls[1].d.on = false; ls[1].d.tocado = true; ls[2].d.desp = true; salvar(); render(); });
+
+    // 1. os três arquivos de uma vez, sem mexer em nada na importação
+    const a1 = await nova();
+    await a1.setInputFiles('#arqs', Object.keys(ARQS).map(buf)); await a1.waitForSelector('#dlg [data-r="ok"]');
+    const nomes1 = await a1.$$eval('[data-nt]', is => is.map(i => i.value));
+    ok(nomes1.join() === 'Paula Ramos · Luís Prado,Paula Ramos · Sofia Mendes,Paula Ramos · Rui Teles', 'planilhas do mesmo líder chegam com o responsável que preencheu cada uma: ' + nomes1.join(' | '));
+    await btn(a1, 'ok'); await decidirAlgumas(a1);
+    await auditar(a1, 'todos de uma vez');
+
+    // 2. um arquivo por vez, sem mexer em nada
+    const a2 = await nova();
+    for (const n of Object.keys(ARQS)) { await a2.setInputFiles('#arqs', [buf(n)]); await a2.waitForSelector('#dlg [data-r="ok"]'); await btn(a2, 'ok'); await a2.waitForTimeout(150); }
+    await decidirAlgumas(a2);
+    await auditar(a2, 'um arquivo por vez');
+    // 3. renomear depois (dois times com o mesmo nome e o mesmo responsável) e reabrir o exercício salvo
+    await a2.evaluate(() => { for (const p of db.pedidos) { renomearTime(p.timeId, 'Pessoas'); db.timeResp = db.timeResp || {}; db.timeResp[p.timeId] = 'Paula Ramos'; } salvar(); render(); });
+    await auditar(a2, 'renomeados para o mesmo nome e responsável');
+    const dadosJs = await a2.evaluate(() => textoDados());
+    const dA = fs.mkdtempSync(path.join(os.tmpdir(), 'revisao-auditoria-')); fs.copyFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'), path.join(dA, 'revisao_orcamento.html')); fs.writeFileSync(path.join(dA, 'revisao-orcamento-dados.js'), dadosJs);
+    const cA = await browser.newContext({ viewport: { width: 1440, height: 900 } }), qA = await cA.newPage(); qA.on('pageerror', e => erros.push('auditoria reaberta: ' + e.message));
+    await qA.goto('file://' + dA + '/revisao_orcamento.html');
+    await auditar(qA, 'exercício salvo e reaberto');
+    await cA.close();
+
+    // 4. exercício antigo, que lembrava o mesmo nome (o do líder) para os três arquivos
+    const a4 = await nova();
+    await a4.evaluate(arqs => { db = novoDb(); db.nomesImport = Object.fromEntries(Object.keys(arqs).map(n => [n, { time: 'Paula Ramos' }])); salvar(); }, ARQS);
+    await a4.setInputFiles('#arqs', Object.keys(ARQS).map(buf)); await a4.waitForSelector('#dlg [data-r="ok"]'); await btn(a4, 'ok');
+    await auditar(a4, 'nomes lembrados iguais de uma importação antiga');
+
+    // 5. remover um time e importar outro arquivo: as decisões do time removido não passam para ninguém
+    const id5 = await a4.evaluate(() => db.pedidos[0].timeId);
+    await a4.click('.nv[data-v="ajustes"]'); await a4.click('[data-rm="0"]');
+    ok(await a4.evaluate(id => !Object.keys(db.dec).some(k => k.startsWith(id + '|')) && !db.ordem.some(k => k.startsWith(id + '|')), id5), 'remover um time apaga as decisões e a ordem dele');
+    await a4.setInputFiles('#arqs', [buf('orcamento-luis.json')]); await a4.waitForSelector('#dlg [data-r="ok"]'); await btn(a4, 'ok');
+    await auditar(a4, 'time removido e reimportado');
+
+    // 6. juntar de propósito dois arquivos da planilha do líder: as linhas zeradas de um não apagam as do outro
+    const a6 = await nova();
+    await a6.setInputFiles('#arqs', [buf('orcamento-luis.json'), buf('orcamento-sofia.json')]); await a6.waitForSelector('[data-nt="1"]');
+    await a6.fill('[data-nt="0"]', 'Pessoas'); await a6.fill('[data-nt="1"]', 'Pessoas'); await btn(a6, 'ok'); await a6.waitForSelector('nav.rail');
+    const j6 = await a6.evaluate(() => ({ n: db.pedidos.length, descs: linhas().filter(r => r.A > 0).map(r => r.desc).sort().join('|') }));
+    ok(j6.n === 1 && j6.descs.split('|').length === 4, 'juntar de propósito duas planilhas do mesmo líder mantém as linhas com valor de cada uma: ' + j6.descs);
+    for (const pg of [a1, a2, a4, a6]) await pg.close();
+  }
+
   console.log('Arquivo de dados na mesma pasta (revisao-orcamento-dados.js)');
   const HTML = fs.readFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'));
   const pasta = (nome, dados) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'revisao-' + nome + '-')); fs.writeFileSync(path.join(d, 'revisao_orcamento.html'), HTML); if (dados) fs.writeFileSync(path.join(d, 'revisao-orcamento-dados.js'), dados); return d; };

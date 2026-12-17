@@ -76,9 +76,12 @@ const semEnvio = o => { const c = JSON.parse(JSON.stringify(o)); if (c.origem) d
   await p.click('#sDig');
   await p.fill('input.ds', 'Licenças de observabilidade'); await p.press('input.ds', 'Tab');
   await p.fill('tr.ln >> nth=0 >> [data-f="valor"]', '96 mil'); await p.press('tr.ln >> nth=0 >> [data-f="valor"]', 'Tab');
+  // cada Tab grava e redesenha a linha: espera gravar antes de preencher o próximo campo (senão o campo some no redesenho)
+  await p.waitForFunction(() => LS()[0]?.valor === 96000);
   await p.selectOption('tr.ln >> nth=0 >> select[data-f="natureza"]', 'OPEX');
   await p.selectOption('tr.ln >> nth=0 >> select[data-f="tipo"]', 'recorrente');
   await p.fill('tr.ln >> nth=0 >> [data-f="valorAnoAnterior"]', '84.000'); await p.press('tr.ln >> nth=0 >> [data-f="valorAnoAnterior"]', 'Tab');
+  await p.waitForFunction(() => LS()[0]?.valorAnoAnterior === 84000);
   await p.fill('tr.ln >> nth=0 >> [data-f="categoria"]', 'Ferramentas e licenças'); await p.press('tr.ln >> nth=0 >> [data-f="categoria"]', 'Tab');
   let l0 = await p.evaluate(() => LS()[0]);
   ok(l0.valor === 96000 && l0.valorAnoAnterior === 84000 && l0.natureza === 'OPEX' && l0.tipo === 'recorrente', '“96 mil” vira 96000 e “84.000” vira 84000');

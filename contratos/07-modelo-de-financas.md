@@ -36,6 +36,8 @@ O arquivo não tem campo `schema`. É do modelo de finanças quando a raiz é um
 
 **Linhas vazias:** o modelo traz as linhas do template mesmo sem conteúdo (sem valor, `tipo`, `tema` nem `desc`). As ferramentas não as mostram na revisão, mas guardam e devolvem como vieram.
 
+**Linhas de outros times do mesmo líder (Revisão 1.9.2):** o arquivo de um time pode ser a planilha inteira do líder. Linha sem valor no ano, de um `resp` que não tem nenhuma linha com valor no arquivo, é tratada como de outro time: fica fora da revisão (não conta como descontinuada) e volta como veio, como as linhas vazias.
+
 ## 3. Ler (Revisão de Orçamento)
 
 - Cada arquivo vira o pedido do líder. O relatório de importação mostra **Modelo de finanças**, **Plano do time** ou **Dicionário da Remessa** em cada arquivo.
