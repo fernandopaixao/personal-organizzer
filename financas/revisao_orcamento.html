@@ -1651,7 +1651,7 @@ function finJson(o) {
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.9.2';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.9.3';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 // Arquivo de dados ao lado do HTML, lido sozinho ao abrir (ADR-0046, item 9), e a pasta onde ele é gravado.
@@ -2112,12 +2112,13 @@ async function importarArquivos(files) {
       // Dois arquivos de finanças do mesmo líder: junta pelo id da linha, como a planilha de finanças consolida
       // (linha com conteúdo atualiza; linha vazia não apaga; linha nova entra).
       if (i >= 0 && ped.formato === 'financas' && db.pedidos[i].formato === 'financas') {
+        const deOutro = deOutroResponsavel(ped); // linha zerada de outro time (planilha do líder) não apaga a linha de quem preencheu
         const base = JSON.parse(JSON.stringify(db.pedidos[i].conteudo)), pos = new Map(base.rows.map((r, j) => [String(r?.id), j]));
-        for (const r of ped.conteudo.rows) { if (!r || r.id == null) continue; const j = pos.get(String(r.id)); if (j == null) { pos.set(String(r.id), base.rows.length); base.rows.push(r); } else if (finTemConteudo(r)) base.rows[j] = r; }
+        for (const r of ped.conteudo.rows) { if (!r || r.id == null) continue; const j = pos.get(String(r.id)); if (j == null) { pos.set(String(r.id), base.rows.length); base.rows.push(r); } else if (finTemConteudo(r) && !(deOutro && deOutro(r))) base.rows[j] = r; }
         ped.conteudo = base; ped.juntou = true;
       }
       const nt = (db.timeNome || {})[ped.timeId]; if (nt && nt !== ped.time) { ped.timeOrig = ped.timeOrig || ped.time; ped.time = nt; }
-      if (i >= 0) { ped.substituiu = db.pedidos[i].importadoEm; db.pedidos[i] = ped; } else db.pedidos.push(ped);
+      if (i >= 0) { ped.substituiu = db.pedidos[i].importadoEm; db.pedidos[i] = ped; } else { limparDecisoesDoTime(ped.timeId); db.pedidos.push(ped); }
     }
     objetivosDosPedidos();
   }, { rend: false });
@@ -2146,11 +2147,13 @@ function separarPorResponsavel(peds, nomes) {
 // ("Líder · responsável mais frequente nas linhas", ou "Líder · nome do arquivo"). Juntar continua possível,
 // dando o mesmo nome na janela de importação. O mesmo arquivo importado de novo atualiza o seu time.
 function respPredominante(p) {
-  const c = new Map(); for (const r of p.conteudo.rows || []) if (r && finTemConteudo(r) && r.resp) c.set(String(r.resp).trim(), (c.get(String(r.resp).trim()) || 0) + 1);
-  return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  const conta = f => { const c = new Map(); for (const r of p.conteudo.rows || []) if (r && f(r) && String(r.resp || '').trim()) c.set(String(r.resp).trim(), (c.get(String(r.resp).trim()) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
+  // primeiro, só as linhas com valor: a planilha do líder traz zeradas as linhas dos outros times
+  return conta(r => finTotal(r) > 0) || conta(finTemConteudo);
 }
 function separarArquivosDeFinancas(peds) {
-  const livres = peds.filter(p => p.formato === 'financas' && !(db.nomesImport || {})[p.arquivo]);
+  // vale também para nomes lembrados de importações anteriores: dois arquivos diferentes nunca caem juntos sem a pessoa pedir
+  const livres = peds.filter(p => p.formato === 'financas');
   const usados = new Set([...db.pedidos.map(p => p.timeId), ...peds.filter(p => !livres.includes(p)).map(p => p.timeId)]);
   const porId = new Map(); for (const p of livres) { if (!porId.has(p.timeId)) porId.set(p.timeId, []); porId.get(p.timeId).push(p); }
   const renomear = [];
@@ -2177,6 +2180,15 @@ function deOutroResponsavel(p) {
   const comValor = new Set(rows.filter(r => finTotal(r) > 0).map(r => String(r.resp || '').trim()).filter(Boolean));
   if (!comValor.size) return null;
   return r => !!r && finTotal(r) === 0 && !!String(r.resp || '').trim() && !comValor.has(String(r.resp).trim());
+}
+// Decisões, ordem e nomes guardados de um time que não está mais na revisão: saem, para não irem parar
+// nas linhas de outro time que venha a ter o mesmo timeId (os ids T1, T2… se repetem entre times)
+function limparDecisoesDoTime(timeId, nomes = false) {
+  const pre = timeId + '|';
+  for (const k of Object.keys(db.dec || {})) if (k.startsWith(pre)) delete db.dec[k];
+  db.ordem = (db.ordem || []).filter(k => !k.startsWith(pre));
+  if (db.partidaTime) delete db.partidaTime[timeId];
+  if (nomes) for (const m of ['timeResp', 'timeNome']) if (db[m]) delete db[m][timeId];
 }
 // Dá a um pedido o nome de time escolhido na importação. O timeId sai do nome: nomes diferentes = times separados.
 function nomearPedido(ped, nome) {
@@ -3211,7 +3223,7 @@ function vAjustes(el) {
       <div class="field"><span>E-mail de destino da base</span><input class="sin" id="aTo" type="email" value="${esc(db.emailDestino)}"></div>
       <div class="row"><button class="btn" id="aTeto">Orçamento disponível…</button></div></div>
     <div class="card"><h2>Pedidos importados</h2><table class="t"><tr><th>Time</th><th>Arquivo</th><th>Importado em</th><th class="n">Linhas</th><th></th></tr>
-      ${db.pedidos.map((p, i) => `<tr><td>${esc(p.time)}</td><td class="code small">${esc(p.arquivo)}</td><td class="small">${fmtDataHora(p.importadoEm)}</td><td class="n">${(p.ehPlano ? p.conteudo.lines : p.conteudo.linhas).length}</td><td class="n"><button class="btn sm ghost danger" data-rm="${i}">Remover</button></td></tr>`).join('')}</table>
+      ${db.pedidos.map((p, i) => `<tr><td>${esc(p.time)}</td><td class="code small">${esc(p.arquivo)}</td><td class="small">${fmtDataHora(p.importadoEm)}</td><td class="n">${linhas().filter(r => r.timeId === p.timeId).length}</td><td class="n"><button class="btn sm ghost danger" data-rm="${i}">Remover</button></td></tr>`).join('')}</table>
       <div class="row" style="margin-top:10px"><button class="btn" id="aImp">Importar pedidos</button></div></div>
   </div><div>
     <div class="card"><h2>Onde fica o trabalho</h2>
@@ -3243,7 +3255,7 @@ function vAjustes(el) {
   $('#aTeto').onclick = editarTeto; $('#aImp').onclick = abrirImportar; $('#aArq').onclick = escolherArquivoTrabalho;
   $('#aPasta').onclick = () => pastaPend && !pastaH ? religarPasta(true).then(render) : escolherPasta();
   $('#aDados').onclick = async () => { baixar(DADOS_JS, await textoDados(), 'text/javascript'); toast(`Ponha o ${DADOS_JS} na mesma pasta do revisao_orcamento.html.`, 7000); };
-  $$('[data-rm]', el).forEach(b => b.onclick = () => { const p = db.pedidos[+b.dataset.rm]; mudar(() => { db.pedidos.splice(+b.dataset.rm, 1); }, { msg: `Pedido de ${p.time} removido.` }); });
+  $$('[data-rm]', el).forEach(b => b.onclick = () => { const p = db.pedidos[+b.dataset.rm]; mudar(() => { db.pedidos.splice(+b.dataset.rm, 1); if (!db.pedidos.some(x => x.timeId === p.timeId)) limparDecisoesDoTime(p.timeId, true); if (db.nomesImport) delete db.nomesImport[p.arquivo]; }, { msg: `Pedido de ${p.time} removido.` }); });
   $('#aNovo').onclick = async () => { if (await perguntar('Começar do zero?', '<p>O rascunho deste exercício será apagado deste navegador. O arquivo de trabalho no disco, se houver, não é apagado.</p>', [['no', 'Cancelar'], ['ok', 'Apagar e começar', 'danger']]) !== 'ok') return; localStorage.removeItem(RASCUNHO); kv.del(ARQ_KV); kv.del(PASTA_KV); db = null; ctx = null; arqH = null; pastaH = null; pastaPend = null; hist = []; render(); };
 }
 
