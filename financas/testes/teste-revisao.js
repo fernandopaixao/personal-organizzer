@@ -565,6 +565,30 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
     for (const pg of [a1, a2, a4, a6]) await pg.close();
   }
 
+  console.log('Versão de leitura do exercício (HTML só de leitura, por time)');
+  {
+    const pl = await ctxB.newPage(); pl.on('pageerror', e => erros.push('leitura: ' + e.message));
+    await pl.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await pl.goto(url);
+    await pl.click('#wEx'); await pl.waitForSelector('nav.rail');
+    const info = await pl.evaluate(() => { const ls = linhas().filter(r => r.A > 0); ls[0].d.tocado = true; ls[0].d.B = Math.round(ls[0].A / 2); ls[0].d.com = 'Metade no primeiro semestre'; ls[1].d.on = false; ls[1].d.tocado = true; ls[2].d.nat = ls[2].nat === 'OPEX' ? 'CAPEX' : 'OPEX'; salvar(); return { id: ls[0].timeId, nome: ls[0].time, d0: ls[0].desc, d1: ls[1].desc, t1: ls[1].time, outro: linhas().find(r => r.timeId !== ls[0].timeId).time, n: db.pedidos.length }; });
+    await pl.click('.nv[data-v="exportar"]');
+    const dlL = pl.waitForEvent('download'); await pl.click('#lBaixar'); const fL = await dlL;
+    ok(/-leitura\.html$/.test(fL.suggestedFilename()), 'Fechar a rodada baixa a versão de leitura (.html)');
+    const dL = fs.mkdtempSync(path.join(os.tmpdir(), 'revisao-leitura-')), aL = path.join(dL, 'leitura.html'); fs.copyFileSync(await fL.path(), aL);
+    const qL = await ctxB.newPage(); qL.on('pageerror', e => erros.push('leitura aberta: ' + e.message)); await qL.goto('file://' + aL);
+    const geral = await qL.textContent('main');
+    ok(await qL.$$eval('tr.tm', t => t.length) === info.n && /O que mudou em cada time/.test(geral) && !(await qL.$('input, select, textarea')), 'abre sozinha, sem a ferramenta: um time por linha e nada editável');
+    await qL.click(`tr.tm[data-v="${info.id}"]`);
+    const tm = await qL.textContent('main');
+    ok(new RegExp(info.d0).test(tm) && /Ajustada/.test(tm) && /Metade no primeiro semestre/.test(tm), 'no time: a despesa ajustada, com o comentário');
+    ok(!tm.includes(info.outro) || info.outro === info.nome, 'no time só aparecem as despesas dele');
+    const dlT = pl.waitForEvent('download'); await pl.click(`[data-tl="${info.id}"]`); const fT = await dlT;
+    const aT = path.join(dL, 'time.html'); fs.copyFileSync(await fT.path(), aT); await qL.goto('file://' + aT);
+    const so = await qL.evaluate(() => JSON.parse(document.getElementById('dados').textContent));
+    ok(so.so && so.times.length === 1 && so.l.every(x => x.t === info.id) && !(await qL.isVisible('nav')), 'a versão de um time leva só os dados daquele time');
+    await qL.close(); await pl.close();
+  }
+
   console.log('Arquivo de dados na mesma pasta (revisao-orcamento-dados.js)');
   const HTML = fs.readFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'));
   const pasta = (nome, dados) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'revisao-' + nome + '-')); fs.writeFileSync(path.join(d, 'revisao_orcamento.html'), HTML); if (dados) fs.writeFileSync(path.join(d, 'revisao-orcamento-dados.js'), dados); return d; };

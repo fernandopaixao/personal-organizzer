@@ -1,6 +1,6 @@
 # Funcionalidades, usos e objetivos
 
-*17/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.9.3, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
+*17/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.10.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
 
 Este documento descreve **o que cada ferramenta faz, para quê e quando usar**. Para as regras técnicas por trás, veja as [decisões de arquitetura](adr/README.md). Para o caminho de quem usa, veja a [jornada do usuário](jornada-do-usuario.md) e o [passo a passo](passo-a-passo.md).
 
@@ -362,7 +362,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 
 ---
 
-## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.9)
+## 12. Revisão de Orçamento (`revisao_orcamento.html`, 1.10)
 
 **Para quê:** montar o orçamento do ano seguinte com os times. Cada time manda um pedido em JSON, a executiva decide linha a linha olhando o total, envia a revisão e, quando a empresa decide, registra o que foi aprovado de fato. É diferente do Finanças do Grupo, que controla o ano corrente ([ADR-0046](adr/0046-revisao-de-orcamento.md)).
 
@@ -401,6 +401,8 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 **Arquivos de finanças nunca se juntam sozinhos (1.9):** no modelo de finanças, o nome padrão do time é o líder e os ids (T1, T2…) se repetem de um time para outro; juntar dois arquivos pelo id trocava linhas de um time pelas de outro. Agora cada arquivo diferente entra como um time: os que viriam com o mesmo nome já chegam na importação como "Líder · responsável mais frequente nas linhas" (ou "Líder · nome do arquivo"). Para juntar de propósito, dê o mesmo nome na janela de importação. O mesmo arquivo importado de novo continua atualizando o seu time. O rótulo de cada time é sempre único (responsável, depois o arquivo), inclusive no resumo executivo, que agrupava pelo nome.
 
 **Planilha do líder com linhas de outros times (1.9.2):** o arquivo de finanças de um time costuma ser a planilha inteira do líder, com as linhas de todos os responsáveis dele, e cada time preenche só as suas. As linhas sem valor no ano de um responsável que não tem nenhuma linha com valor no arquivo são de outro time: ficam fora da revisão (não aparecem no Decidir nem como descontinuadas deste time, no painel e no resumo executivo) e voltam intactas no exportado. A importação avisa quantas são e de quem.
+
+**Versão de leitura do exercício (1.10):** em **Fechar a rodada**, o cartão **Versão de leitura do exercício** gera um HTML só de leitura, com os dados embutidos, para quem não participou da revisão entender o que mudou: abre em qualquer navegador, sem a ferramenta e sem senha, e nada é editável. Na abertura, a tabela **O que mudou em cada time** (orçado do ano anterior, pedido, revisado, diferença, decisão final quando houver e quantas despesas mudaram); clicando num time, os totais dele, a contagem de aprovadas, ajustadas, reprovadas, em espera e despriorizadas, e a lista **O que mudou** despesa por despesa (pedido, revisado, diferença, decisão, comentário, reclassificação de OPEX/CAPEX ou de prioridade, posição na priorização e a decisão final), mais as que ficaram como o time pediu e as sem pedido para o ano. Em **Um arquivo por time**, o botão **leitura** gera a versão de um time só, com só os dados dele, para devolver ao time. Imprime em PDF.
 
 **Auditoria do time de cada despesa (1.9.3):** o responsável sugerido para o nome de um arquivo de finanças é o das linhas com valor (não o das linhas zeradas de outros times); nomes lembrados de importações antigas também não juntam arquivos diferentes; juntar de propósito duas planilhas do líder não deixa a linha zerada de um time apagar a linha preenchida do outro; remover um time em Ajustes apaga as decisões, a ordem e os nomes dele, para não passarem a outro time com o mesmo identificador (e Ajustes › Pedidos importados voltou a abrir com arquivos de finanças). Um teste automático monta exercícios com a planilha inteira do líder em cada arquivo (todos de uma vez, um por vez, renomeados para o mesmo nome, salvos e reabertos, com nomes antigos lembrados, time removido e reimportado) e confere o time de cada despesa nas linhas, no Decidir, no Priorizar, nos agrupamentos por time, nas descontinuadas, no resumo executivo (revisado e decisão final), nos exportados consolidado e por time, no modelo de finanças e no CSV.
 
