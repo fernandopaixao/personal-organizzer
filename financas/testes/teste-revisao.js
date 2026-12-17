@@ -577,11 +577,12 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
     const dL = fs.mkdtempSync(path.join(os.tmpdir(), 'revisao-leitura-')), aL = path.join(dL, 'leitura.html'); fs.copyFileSync(await fL.path(), aL);
     const qL = await ctxB.newPage(); qL.on('pageerror', e => erros.push('leitura aberta: ' + e.message)); await qL.goto('file://' + aL);
     const geral = await qL.textContent('main');
-    ok(await qL.$$eval('tr.tm', t => t.length) === info.n && /O que mudou em cada time/.test(geral) && !(await qL.$('input, select, textarea')), 'abre sozinha, sem a ferramenta: um time por linha e nada editável');
-    await qL.click(`tr.tm[data-v="${info.id}"]`);
+    ok(await qL.$$eval('table.ln tr.ck', t => t.length) === info.n && /Do pedido ao revisado/.test(geral) && /De onde saiu o corte/.test(geral) && !(await qL.$('input, select, textarea')), 'abre sozinha, sem a ferramenta: um time por linha e nada editável');
+    await qL.click(`table.ln tr.ck[data-v="${info.id}"]`);
     const tm = await qL.textContent('main');
     ok(new RegExp(info.d0).test(tm) && /Ajustada/.test(tm) && /Metade no primeiro semestre/.test(tm), 'no time: a despesa ajustada, com o comentário');
-    ok(!tm.includes(info.outro) || info.outro === info.nome, 'no time só aparecem as despesas dele');
+    const outrasDesc = await pl.evaluate(id => linhas().filter(r => r.timeId !== id).map(r => r.desc), info.id), tabs = await qL.$$eval('table.ln', ts => ts.map(t => t.textContent).join(' '));
+    ok(!outrasDesc.some(d => tabs.includes(d)) && /Do pedido ao revisado/.test(tm) && /Ano a ano/.test(tm), 'no time só aparecem as despesas dele, com a cascata do pedido ao revisado e o ano a ano');
     const dlT = pl.waitForEvent('download'); await pl.click(`[data-tl="${info.id}"]`); const fT = await dlT;
     const aT = path.join(dL, 'time.html'); fs.copyFileSync(await fT.path(), aT); await qL.goto('file://' + aT);
     const so = await qL.evaluate(() => JSON.parse(document.getElementById('dados').textContent));
