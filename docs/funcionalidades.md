@@ -1,6 +1,6 @@
 # Funcionalidades, usos e objetivos
 
-*17/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.9.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
+*17/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.9.1, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
 
 Este documento descreve **o que cada ferramenta faz, para quê e quando usar**. Para as regras técnicas por trás, veja as [decisões de arquitetura](adr/README.md). Para o caminho de quem usa, veja a [jornada do usuário](jornada-do-usuario.md) e o [passo a passo](passo-a-passo.md).
 
@@ -374,7 +374,7 @@ O pacote traz, numa pasta `experimental/`, **as mesmas seis ferramentas com um v
 |---|---|
 | 1 · Preparar | Conferir os pedidos recebidos e, se quiser, definir o orçamento disponível e os objetivos estratégicos |
 | 2 · Visão geral | Ver o tamanho do pedido e o que merece atenção primeiro (cartões de ação, OPEX/CAPEX, times, objetivos) |
-| 3 · Decidir | Aprovar, ajustar, pôr em espera ou reprovar cada despesa **na própria linha**, com comentário. Na linha também se troca **OPEX/CAPEX** e a **prioridade do time** (Comprometido, Prioridade 1 a 3), com o que o time marcou indicado embaixo (1.9). As colunas da linha são configuráveis (botão **Colunas**), inclusive com campos do sistema de origem |
+| 3 · Decidir | Aprovar, ajustar, pôr em espera ou reprovar cada despesa **na própria linha**, com comentário. Na linha também se troca **OPEX/CAPEX** e a **prioridade do time** (Comprometido, Prioridade 1 a 3), com o que o time marcou indicado embaixo (1.9). Em cada grupo, as linhas vêm na prioridade que o time marcou: Comprometido, Prioridade 1, 2, 3 e, por último, as sem classificação (1.9.1). As colunas da linha são configuráveis (botão **Colunas**), inclusive com campos do sistema de origem |
 | 4 · Priorizar | Ordenar as despesas e ver a linha d'água do orçamento, com sugestão do que reprovar. Em cada linha: ↑ subir, ↓ descer e **✕ despriorizar** (1.7), que leva a linha para baixo da linha d'água com o status **despriorizada** e tira o valor dela do revisado (no topo, nos totais e no exportado; 1.7.1). ↩ volta. Embaixo ficam só as reprovadas e em espera que o time pediu: as linhas sem pedido para o ano não aparecem |
 | 5 · Comparar A-B | Comparar o que os times pediram (A) com o revisado (B), em ponte por time, objetivo ou categoria |
 | 6 · Fechar a rodada | Enviar a revisão desta rodada: e-mail `.eml` para o Outlook com base JSON, planilha CSV e resumo executivo |

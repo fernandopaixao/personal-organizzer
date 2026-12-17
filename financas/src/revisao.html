@@ -148,7 +148,7 @@ body.arrastando::after{content:'Solte os arquivos para importar';position:fixed;
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.9.0';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.9.1';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 // Arquivo de dados ao lado do HTML, lido sozinho ao abrir (ADR-0046, item 9), e a pasta onde ele é gravado.
@@ -1436,11 +1436,11 @@ function vRevisao(el, ls) {
           <td class="n">${fm(g.A)}</td>${depA.map(() => '<td></td>').join('')}
           <td><div class="row" style="flex-wrap:nowrap;gap:6px">${pend ? `<button class="btn sm" data-gap="${esc(g.nome)}" title="Aprovar pelo valor pedido as despesas ainda sem decisão">✓ Aprovar ${pend} a decidir</button>` : ''}<span class="qb"><button data-gm="-10" data-g="${esc(g.nome)}" title="Reduzir 10% em todas as despesas aprovadas do grupo">−10% no grupo</button></span></div></td>
           <td class="n">${fm(g.B)}</td><td class="n">${dltHtml(g.B, g.A)}</td>${fim.map(() => '<td></td>').join('')}</tr>
-        ${fe ? '' : g.ls.map(linha).join('')}`;
+        ${fe ? '' : [...g.ls].sort(porPrioTime).map(linha).join('')}`;
       }).join('') || `<tr><td colspan="${nCols}" class="empty" style="text-align:center;padding:30px">Nenhuma despesa com esse filtro.</td></tr>`}</tbody>
       <tfoot><tr class="gh"><td colspan="${1 + antes.length}">Total ${vis.length !== ls.length ? 'filtrado' : ''}</td><td class="n">${fm(somaA)}</td>${depA.map(() => '<td></td>').join('')}<td></td><td class="n">${fm(somaB)}</td><td class="n">${dltHtml(somaB, somaA)}</td>${fim.map(() => '<td></td>').join('')}</tr></tfoot>
     </table></div></div>
-    <p class="small muted">Decida na própria linha. Em Ajustar, digite o valor revisado e tecle Enter para ir à próxima despesa: aceita “480 mil”, “1,2 mi”, “-15%” ou “+10%”. O nome da despesa abre os detalhes, com a justificativa e os campos do sistema de origem.</p>`;
+    <p class="small muted">Decida na própria linha. Em cada grupo, as despesas vêm na prioridade que o time marcou (Comprometido, depois Prioridade 1, 2, 3 e as sem classificação). Em Ajustar, digite o valor revisado e tecle Enter para ir à próxima despesa: aceita “480 mil”, “1,2 mi”, “-15%” ou “+10%”. O nome da despesa abre os detalhes, com a justificativa e os campos do sistema de origem.</p>`;
   $$('[data-f]', el).forEach(x => x.onclick = () => { filtro = x.dataset.f; render(); });
   $('#rAgr').onchange = e => { agrupar = e.target.value; fechados = new Set(); render(); };
   if ($('#rZero')) $('#rZero').onchange = e => mudar(() => { db.ocultarSemPedido = e.target.checked; if (filtro === 'zeradas') filtro = 'todas'; });
@@ -1483,6 +1483,8 @@ function interpretarB(txt, r) {
 }
 // OPEX/CAPEX e prioridade (Comprometido · Prioridade 1 a 3) na linha: vem o que o time marcou; trocar fica salvo
 // na decisão e sai no exportado. Embaixo, o que o time tinha marcado, quando mudou.
+// Dentro de cada grupo do Decidir, as linhas vêm na prioridade que o time marcou: Comprometido, Prioridade 1, 2, 3…, sem classificação; empate, maior pedido primeiro
+const porPrioTime = (a, b) => ORD_REGUA(a.clsOrig) - ORD_REGUA(b.clsOrig) || b.A - a.A;
 const CLASSES = ['Comprometido', 'Prioridade 1', 'Prioridade 2', 'Prioridade 3', 'Sem classificação'];
 const NOME_CLS = c => c === 'Comprometido' ? 'Comprometido' : c === 'Sem classificação' ? 'Sem prioridade' : c;
 function selNat(r) {

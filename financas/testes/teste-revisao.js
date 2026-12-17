@@ -424,6 +424,9 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   console.log('Decidir: OPEX/CAPEX e prioridade do time ajustáveis na linha; mais números na Visão geral');
   await p10.click('.nv[data-v="revisao"]'); await p10.selectOption('#rAgr', 'time');
   const kT1 = await p10.evaluate(() => linhas().find(r => r.l.id === 'T1').key);
+  const ordemDec = await p10.$$eval('tr.ln', trs => trs.map(t => t.dataset.row));
+  const ordemOk = await p10.evaluate(ks => { const m = new Map(linhas().map(r => [r.key, r])); const ls = ks.map(k => m.get(k)); return ls.every((r, i) => i === 0 || ls[i - 1].timeId !== r.timeId || ORD_REGUA(ls[i - 1].clsOrig) <= ORD_REGUA(r.clsOrig)) && new Set(ls.map(r => r.clsOrig)).size > 1; }, ordemDec);
+  ok(ordemOk, 'Decidir: em cada time, as linhas vêm na prioridade que o time marcou (Comprometido, Prioridade 1, 2, 3)');
   ok(await p10.$eval(`[data-cls="${kT1}"]`, s => s.value) === 'Prioridade 1' && await p10.$eval(`[data-nat="${kT1}"]`, s => s.value) === 'OPEX', 'a linha mostra o OPEX/CAPEX e a prioridade que o time marcou');
   const capA = await p10.evaluate(() => totais().capexB);
   await p10.selectOption(`[data-nat="${kT1}"]`, 'CAPEX'); await p10.waitForTimeout(150);
