@@ -1,6 +1,6 @@
 # Jornada do usuário
 
-*15/12/2026 · como cada papel conhece, monta, usa e mantém a Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Revisão de Orçamento 1.8.0, Pedido de Orçamento 1.2.0, assistente 2.9.0*
+*17/12/2026 · como cada papel conhece, monta, usa e mantém a Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Revisão de Orçamento 1.9.1, Pedido de Orçamento 1.2.0, assistente 2.9.0*
 
 A solução tem quatro papéis. A mesma pessoa pode ter mais de um (o gestor costuma ser também o dono das finanças do grupo; o líder do time costuma ser também o responsável financeiro). Quem integra uma **outra solução** pelos contratos tem a jornada própria na [seção 9](#9-jornada-de-quem-integra-outra-solução).
 
@@ -159,7 +159,7 @@ Uma vez por ano, para o orçamento do ano seguinte ([ADR-0046](adr/0046-revisao-
 | Priorizar e comparar | Ordena (sobe, desce ou desprioriza com ✕) e confere o A-B | Linha d'água, sugestão do que reprovar, ponte A-B |
 | Fechar a rodada | Escolhe o modelo do JSON (Remessa ou finanças), gera o e-mail e envia pelo Outlook; devolve a cada time o arquivo dele | Base consolidada, planilha e resumo de uma página anexados; um .json e um .csv por time, que somados dão o consolidado |
 | Depois da rodada | Registra a decisão final da empresa | Separada da rodada no trilho; reparte valores por time, OPEX/CAPEX ou total |
-| A qualquer momento | Fecha a aba, troca de computador, manda o exercício a alguém | "Continuar de onde parei", arquivo de trabalho opcional, senha opcional; **Salvar o exercício** gera o arquivo que vai junto com o HTML |
+| A qualquer momento | Fecha a aba, troca de computador, manda o exercício a alguém | "Continuar de onde parei", arquivo de trabalho opcional, senha opcional; **Salvar o exercício** gera o arquivo que vai junto com o HTML; no Decidir, corrige na linha o OPEX/CAPEX e a prioridade que o time marcou (1.9) |
 
 ## 11. Jornada do pedido de orçamento (responsável pelo pedido do time)
 

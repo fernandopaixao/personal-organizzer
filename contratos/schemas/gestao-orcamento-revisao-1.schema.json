@@ -313,6 +313,14 @@
             "diferenca": {
               "type": "number"
             },
+            "natureza": {
+              "enum": ["OPEX", "CAPEX"],
+              "description": "Só quando quem revisa trocou OPEX/CAPEX da linha: o valor novo (o original continua na linha)."
+            },
+            "classificacao": {
+              "enum": ["Comprometido", "Prioridade 1", "Prioridade 2", "Prioridade 3", null],
+              "description": "Só quando quem revisa trocou a prioridade que o time marcou: Comprometido (compromisso já assumido), Prioridade 1 a 3 ou null (sem classificação)."
+            },
             "despriorizado": {
               "type": "boolean",
               "description": "true quando a executiva despriorizou a linha no Priorizar (fica abaixo da linha d'água)."

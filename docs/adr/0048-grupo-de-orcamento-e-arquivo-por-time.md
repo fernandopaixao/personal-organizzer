@@ -31,4 +31,6 @@ A pedido do Fernando, o **nome do time** e o **responsável** passam a ser corri
 
 Revisão 1.6 (15/12/2026): o nome do time passa a ser dado **na importação**, antes de juntar, porque o nome define o time (`timeId`): renomear depois só troca o rótulo e não separa arquivos que já foram juntados. O `timeId` original vai em `origemOriginal.timeId` quando muda.
 
+Revisão 1.9 (17/12/2026): arquivos de finanças diferentes nunca caem no mesmo time sozinhos (o líder é o nome padrão e os ids se repetem entre times); o que colidiria chega na importação como "Líder · responsável" ou "Líder · arquivo", e juntar exige dar o mesmo nome. O rótulo do time é único em todas as telas e no resumo executivo.
+
 Revisão 1.8 (15/12/2026): o time de cada despesa é sempre o `timeId` do pedido importado, nunca o nome nem o líder. Mesmo nome com responsáveis diferentes, na importação, vira "Nome · Responsável" (times separados); nas telas, dois times com o mesmo nome levam o responsável no rótulo.
