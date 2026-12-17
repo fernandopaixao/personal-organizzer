@@ -148,7 +148,7 @@ body.arrastando::after{content:'Solte os arquivos para importar';position:fixed;
    - Campos que a ferramenta não conhece são preservados e voltam idênticos no exportado (só acrescenta _revisao).
    - Rascunho gravado a cada mudança neste navegador e, se escolhido, num arquivo de trabalho no disco.
    ===================================================================== */
-const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.9.1';
+const TOOL = 'revisao-orcamento', TOOL_NOME = 'Revisão de Orçamento', TOOL_VERSION = '1.9.2';
 const PEDIDO = 'gestao-orcamento-pedido/1', SAIDA = 'gestao-orcamento-revisao/1', TRABALHO = 'gestao-orcamento-trabalho/1', PLANO = 'gestao-financas-plano/1';
 const RASCUNHO = 'revisao-orcamento.rascunho', ARQ_KV = 'revisao-orcamento.arquivo';
 // Arquivo de dados ao lado do HTML, lido sozinho ao abrir (ADR-0046, item 9), e a pasta onde ele é gravado.
@@ -255,11 +255,13 @@ async function editarGrupo(dim, nome, ls) {
 function linhas() {
   const out = [];
   for (const p of db.pedidos) {
-    const fin = p.formato === 'financas', ls = linhasOriginais(p);
+    const fin = p.formato === 'financas', ls = linhasOriginais(p), deOutros = fin ? deOutroResponsavel(p) : null;
     const chave = chaves(p, ls);
     ls.forEach((l0, i) => {
       // Modelo de finanças: as linhas vazias do modelo ficam fora da revisão; as outras são lidas pelo dicionário
       if (fin && !finTemConteudo(l0)) return;
+      // ...e também as linhas sem pedido de outro responsável: são de outro time do mesmo líder, não descontinuadas deste
+      if (deOutros && deOutros(l0)) return;
       const l = fin ? linhaDeFinancas(l0, db.exercicio) : l0, key = chave[i];
       const { A, avisos } = valorPedido(l, p);
       if (A == null || A < 0) return;
@@ -577,6 +579,8 @@ function lerModeloFinancas(nome, o, rel) {
   if (semTipo) rel.avisos.push(`${semTipo} linha${semTipo === 1 ? '' : 's'} com valor e sem classificação (Comprometido ou Prioridade).`);
   rel.avisos.unshift(`Lido como modelo de finanças, ano ${db.exercicio}: grupo vira grupo de orçamento, classe vira categoria, Comprometido vira compromisso, Prioridade 1 a 3 vira a prioridade do time; tudo entra como OPEX.`);
   rel.time = time; rel.vazias = vazias;
+  { const f = deOutroResponsavel(ped), n = f ? rows.filter(r => finTemConteudo(r) && f(r)).length : 0;
+    if (n) { rel.linhas -= n; rel.avisos.push(`${n} linha${n === 1 ? '' : 's'} sem valor de outro${n === 1 ? '' : 's'} responsáve${n === 1 ? 'l' : 'is'} (${[...new Set(rows.filter(r => finTemConteudo(r) && f(r)).map(r => r.resp))].join(', ')}): são de outro time do mesmo líder e ficam fora da revisão, sem contar como descontinuadas. Voltam intactas no exportado.`); } }
   return { rel, ped: rel.linhas ? ped : null };
 }
 async function importarArquivos(files) {
@@ -661,6 +665,15 @@ function separarArquivosDeFinancas(peds) {
     for (let k = 2; !nome; k++) if (livre(`${base} (${k})`)) nome = `${base} (${k})`;
     nomearPedido(p, nome); usados.add(p.timeId);
   }
+}
+// A planilha de finanças do líder traz as linhas de todos os responsáveis dele; cada time preenche só as suas.
+// Linha sem valor no ano, de um responsável que não tem nenhuma linha com valor no arquivo, é de outro time:
+// não entra na revisão (nem como descontinuada deste time) e volta intacta no exportado, como as linhas vazias.
+function deOutroResponsavel(p) {
+  const rows = (p.conteudo.rows || []).filter(r => r && typeof r === 'object');
+  const comValor = new Set(rows.filter(r => finTotal(r) > 0).map(r => String(r.resp || '').trim()).filter(Boolean));
+  if (!comValor.size) return null;
+  return r => !!r && finTotal(r) === 0 && !!String(r.resp || '').trim() && !comValor.has(String(r.resp).trim());
 }
 // Dá a um pedido o nome de time escolhido na importação. O timeId sai do nome: nomes diferentes = times separados.
 function nomearPedido(ped, nome) {

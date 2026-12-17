@@ -450,6 +450,17 @@ const semToasts = p => p.evaluate(() => document.querySelectorAll('.toast').forE
   const pn = await p10.textContent('main');
   ok(/Mais números da rodada/.test(pn) && /Cortado na revisão/.test(pn) && /Em compromissos/.test(pn) && /CAPEX no revisado/.test(pn) && /Valor médio por linha/.test(pn) && /Reclassificadas na revisão/.test(pn), 'Visão geral: mais números (cortado, compromissos, CAPEX, espera, média, reclassificadas)');
 
+  console.log('Planilha do líder: linhas sem valor de outros responsáveis não são descontinuadas deste time');
+  const p11 = await ctxB.newPage(); p11.on('pageerror', e => erros.push(e.message));
+  await p11.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); }); await p11.goto(url);
+  const finL = { v: 1, rows: fin0.rows.map(r => r.resp === 'Luís Prado' ? r : { ...r, m: Array(12).fill(null) }) };
+  await p11.setInputFiles('#arqs', [{ name: 'luis.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(finL)) }]); await p11.waitForSelector('#dlg [data-r="ok"]');
+  ok(/5 linhas sem valor de outros responsáveis/.test(await p11.textContent('#dlg')), 'a importação avisa das linhas de outros responsáveis do mesmo líder');
+  await btn(p11, 'ok'); await p11.waitForSelector('nav.rail');
+  const l11 = await p11.evaluate(() => ({ n: linhas().length, desc: descontinuadasPorTime(linhas()).length, resp: [...new Set(linhas().map(r => r.resp))].join(), rows: montarFinancas().rows.length }));
+  ok(l11.n === 3 && l11.desc === 0 && l11.resp === 'Luís Prado' && l11.rows === 11, 'só as linhas do time entram; as dos outros não viram descontinuadas e voltam no exportado');
+  await p11.close();
+
   console.log('Arquivo de dados na mesma pasta (revisao-orcamento-dados.js)');
   const HTML = fs.readFileSync(path.join(RAIZ, 'financas', 'revisao_orcamento.html'));
   const pasta = (nome, dados) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'revisao-' + nome + '-')); fs.writeFileSync(path.join(d, 'revisao_orcamento.html'), HTML); if (dados) fs.writeFileSync(path.join(d, 'revisao-orcamento-dados.js'), dados); return d; };
