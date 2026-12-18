@@ -28,3 +28,5 @@ O Finanças do Grupo controla o ano corrente: soma os planos que os times public
 ## Ao evoluir
 - Ler a base revisada no Finanças do Grupo (orçamento do ano seguinte como teto inicial) é o próximo passo natural, se o Fernando pedir.
 - O endereço de destino do e-mail pode vir embutido no HTML (marcador `/*EMAIL*/`), como a pré-configuração das outras ferramentas.
+
+Revisão 1.10 (17/12/2026): além do resumo executivo (só valores revisados), a ferramenta gera a **versão de leitura do exercício**: um HTML só de leitura, com os dados embutidos (como o resumo), que mostra por time o que foi pedido, o que ficou e por quê, despesa por despesa. Fica autossuficiente, sem a ferramenta nem senha, para circular entre quem não participou da revisão; a versão de um time leva só os dados daquele time.

@@ -1,6 +1,6 @@
 # Passo a passo · como lidar com a solução
 
-*17/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.9.3, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
+*17/12/2026 · Remessa · Central v15.22, Quadro do Time 2.9.0, Hub 2.4.2, Finanças do Grupo 1.7.2 e do Time 1.5.2, Revisão de Orçamento 1.10.0, Pedido de Orçamento 1.2.0, Mapa de Férias 1.5.2 (dentro da Central), assistente 2.9.0, contratos 1.8 · visual experimental em `experimental/`*
 
 Guia prático, na ordem em que as coisas costumam acontecer. Cada seção é independente. Antes de começar: use **Edge ou Chrome** no computador, abrindo o arquivo com dois cliques (não pela pré-visualização do Outlook, Teams ou OneDrive, nem de dentro do .zip), e tenha à mão um **cofre de senhas** (o gerenciador de senhas da empresa).
 
@@ -310,6 +310,8 @@ Ferramenta: **Revisão de Orçamento** (`revisao_orcamento.html`, no pacote). De
 7. **Devolver a cada time:** no cartão **Um arquivo por time**, baixe o .json e o .csv de um time ou clique em **Baixar um arquivo por time** e escolha a pasta: cada time recebe só o pedido dele, com as decisões. A **base consolidada** (todos os times) fica nos botões **Base consolidada** e **Planilha consolidada**.
 
 **Vários arquivos de finanças do mesmo líder:** traga todos de uma vez (arraste ou marque vários em **Escolher arquivos**). Cada um já chega com nome próprio ("Líder · responsável"); só dê o mesmo nome se quiser juntar dois arquivos num time.
+
+**Para mostrar a outras pessoas o que mudou:** em **Fechar a rodada**, clique em **Baixar (.html)** no cartão **Versão de leitura do exercício** (todos os times) ou em **leitura** ao lado de um time em **Um arquivo por time** (só aquele time). Mande o arquivo: abre em qualquer navegador, só para leitura.
 
 **Para mandar o exercício a outra pessoa:** clique em **💾 Salvar o exercício** (no topo). Envie o `revisao-orcamento-dados.js` junto com o `revisao_orcamento.html` (por exemplo, num .zip com os dois); quem receber deixa os dois na mesma pasta e abre o HTML.
 
